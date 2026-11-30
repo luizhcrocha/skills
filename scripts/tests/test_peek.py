@@ -7,6 +7,7 @@ import tempfile
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -69,6 +70,20 @@ class PeekTest(unittest.TestCase):
     def test_a_markdown_url_ends_in_html_so_quick_look_renders_it(self):
         [url] = self.peek(str(self.doc))
         self.assertTrue(url.endswith("notes.md.html"), url)
+
+    def test_a_link_without_its_html_ending_redirects_to_it(self):
+        [url] = self.peek(str(self.doc))
+        bare = url.removesuffix(".html")
+        class Stay(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args):
+                return None
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.build_opener(Stay).open(bare, timeout=5)
+        self.assertEqual(caught.exception.code, 302)
+        self.assertEqual(caught.exception.headers["Location"], urllib.parse.urlsplit(url).path)
+        status, kind, body = self.get(bare)
+        self.assertEqual((status, kind), (200, "text/html; charset=utf-8"))
+        self.assertIn(b"Title", body)
 
     def test_without_a_tailnet_route_peek_says_the_url_is_local(self):
         self.peek(str(self.doc))
