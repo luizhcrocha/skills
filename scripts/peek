@@ -31,10 +31,10 @@ LibreOffice a docx falls back to pandoc's HTML, and other files go out as they
 are, typed from TYPES (Python's built-in table, all macOS has, lacks docx, xlsx
 and pptx). Quick Look picks its renderer from the URL's extension, not the
 Content-Type, so a converted file's URL ends in .html (notes.md.html,
-report.docx.html). A link without that ending, as an agent may write it,
-serves the file as it is: Quick Look draws a .md link as plain text whatever
-comes back, and shows "cannot be safely displayed" for a redirect (tested from
-Rex on macOS, 2026-11-30), so the Markdown itself is the most it can show. A
+report.docx.html). Quick Look shows "cannot be safely displayed" for a .md
+link whatever comes back, a redirect included (tested from Rex on macOS,
+2026-11-30), so a Markdown link without the ending, as an agent may write it,
+still serves the page: its "Open with" button shows it rendered in the browser. A
 conversion is cached until the file changes.
 """
 
@@ -238,10 +238,10 @@ def pandoc_docx(source):
 
 def convert(source, view):
     suffix = source.suffix.lower()
-    if view != ".html":
-        return None
     if suffix in MARKDOWN:
         return cached(source, "md.html", render_markdown), "text/html; charset=utf-8"
+    if view != ".html":
+        return None
     if suffix in SHEETS:
         body = cached(source, "html", lambda s: office_convert(s, "html:HTML (StarCalc):EmbedImages"))
     elif suffix in DOCUMENTS:

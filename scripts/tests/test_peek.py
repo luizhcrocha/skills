@@ -70,12 +70,11 @@ class PeekTest(unittest.TestCase):
         [url] = self.peek(str(self.doc))
         self.assertTrue(url.endswith("notes.md.html"), url)
 
-    def test_a_link_without_its_html_ending_serves_the_markdown_itself(self):
+    def test_a_markdown_link_without_its_html_ending_still_serves_the_page(self):
         [url] = self.peek(str(self.doc))
         status, kind, body = self.get(url.removesuffix(".html"))
-        self.assertEqual(status, 200)
-        self.assertTrue(kind.startswith("text/"), kind)
-        self.assertEqual(body, self.doc.read_bytes())
+        self.assertEqual((status, kind), (200, "text/html; charset=utf-8"))
+        self.assertEqual(body, self.get(url)[2])
 
     def test_without_a_tailnet_route_peek_says_the_url_is_local(self):
         self.peek(str(self.doc))
