@@ -31,8 +31,10 @@ LibreOffice a docx falls back to pandoc's HTML, and other files go out as they
 are, typed from TYPES (Python's built-in table, all macOS has, lacks docx, xlsx
 and pptx). Quick Look picks its renderer from the URL's extension, not the
 Content-Type, so a converted file's URL ends in .html (notes.md.html,
-report.docx.html): a .md URL showed the rendered page as plain text. A
-link without that ending, as an agent may write it, redirects to it. A
+report.docx.html). A link without that ending, as an agent may write it,
+serves the file as it is: Quick Look draws a .md link as plain text whatever
+comes back, and shows "cannot be safely displayed" for a redirect (tested from
+Rex on macOS, 2026-11-30), so the Markdown itself is the most it can show. A
 conversion is cached until the file changes.
 """
 
@@ -236,10 +238,10 @@ def pandoc_docx(source):
 
 def convert(source, view):
     suffix = source.suffix.lower()
-    if suffix in MARKDOWN:
-        return cached(source, "md.html", render_markdown), "text/html; charset=utf-8"
     if view != ".html":
         return None
+    if suffix in MARKDOWN:
+        return cached(source, "md.html", render_markdown), "text/html; charset=utf-8"
     if suffix in SHEETS:
         body = cached(source, "html", lambda s: office_convert(s, "html:HTML (StarCalc):EmbedImages"))
     elif suffix in DOCUMENTS:
@@ -284,13 +286,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if found is None:
             return self.reply(404, b"not peeked", "text/plain")
         source, view = found
-        ending = view_suffix(source)
-        if ending and view != ending:
-            self.send_response(302)
-            self.send_header("Location", self.path.split("?", 1)[0] + ending)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
         converted = convert(source, view)
         if converted is not None:
             return self.reply(200, *converted)
