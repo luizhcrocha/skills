@@ -66,6 +66,10 @@ class PeekTest(unittest.TestCase):
         self.assertTrue(kind.startswith("text/html"), kind)
         self.assertIn(b"changed after peek", body)
 
+    def test_a_markdown_url_ends_in_html_so_quick_look_renders_it(self):
+        [url] = self.peek(str(self.doc))
+        self.assertTrue(url.endswith("notes.md.html"), url)
+
     def test_without_a_tailnet_route_peek_says_the_url_is_local(self):
         self.peek(str(self.doc))
         self.assertIn("only on this machine", self.stderr)

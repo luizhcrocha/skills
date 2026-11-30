@@ -30,7 +30,8 @@ images inlined, through headless LibreOffice on the serving machine. Without
 LibreOffice a docx falls back to pandoc's HTML, and other files go out as they
 are, typed from TYPES (Python's built-in table, all macOS has, lacks docx, xlsx
 and pptx). Quick Look picks its renderer from the URL's extension, not the
-Content-Type, so a converted file's URL ends in .html (report.docx.html). A
+Content-Type, so a converted file's URL ends in .html (notes.md.html,
+report.docx.html): a .md URL showed the rendered page as plain text. A
 conversion is cached until the file changes.
 """
 
@@ -92,6 +93,8 @@ def view_suffix(source):
     """The extension a converted file adds to its URL: Quick Look picks its
     renderer from the URL's extension, not from the Content-Type."""
     suffix = source.suffix.lower()
+    if suffix in MARKDOWN:
+        return ".html"
     office = shutil.which("soffice") or shutil.which("libreoffice")
     if (suffix in DOCUMENTS or suffix in SHEETS) and office:
         return ".html"
@@ -178,6 +181,7 @@ def render_markdown(source):
     return f"<!doctype html><meta charset=utf-8><title>{html.escape(source.name)}</title><pre>{html.escape(text)}</pre>".encode()
 
 
+MARKDOWN = {".md", ".markdown"}
 DOCUMENTS = {".docx", ".doc", ".odt", ".rtf"}
 SHEETS = {".xlsx", ".xlsm", ".xls", ".ods"}
 OFFICE_LOCK = threading.Lock()
@@ -231,7 +235,7 @@ def pandoc_docx(source):
 
 def convert(source, view):
     suffix = source.suffix.lower()
-    if suffix in (".md", ".markdown"):
+    if suffix in MARKDOWN:
         return cached(source, "md.html", render_markdown), "text/html; charset=utf-8"
     if view != ".html":
         return None
