@@ -1338,9 +1338,12 @@ def _cap_ask(hook, count, limit):
 # docs/models.md's 150k is the early nudge; a session's main thread restarts by tuca-mode's line 7.
 WALL_TOKENS = 200_000
 WALL_TAIL = 1024 * 1024
-WALL_TEXT = ("tstack: past 200k context: write your handoff (tstack:handoff) to /tmp and report; a fresh agent "
-             "continues from it. Only a handoff-*.md under $TMPDIR or /tmp, the handoff skill, ToolSearch, "
-             "SubagentHandback, SendMessage to the agent that spawned you and TaskStop of yourself still run.")
+WALL_TEXT = ("tstack: past 200k context: write your handoff (tstack:handoff) to "
+             "~/.local/state/tstack/work/<slug>/handoff-{agent}.md, with <slug> your work's name, and report its path; "
+             "a fresh agent continues from it. Its links section names your own agent id, {agent}, and your parent's "
+             "session, {session}. Only a handoff-*.md in that folder, the handoff skill, ToolSearch, SubagentHandback, "
+             "SendMessage to the agent that spawned you and TaskStop of yourself still run.")
+WALL_HANDOFF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*/(?:[^/]+/)*handoff-[^/]+\.md")
 WALL_FREE = ("SubagentHandback", "ToolSearch")
 
 
@@ -1358,7 +1361,7 @@ def context_wall(hook):
         return None
     if tokens <= WALL_TOKENS or _wall_allows(hook, agent, meta):
         return None
-    return Deny(WALL_TEXT)
+    return Deny(WALL_TEXT.format(agent=agent, session=hook.session_id or "unknown"))
 
 
 def _wall_context(hook, agent):
@@ -1405,13 +1408,21 @@ def _wall_allows(hook, agent, meta):
     if name == "TaskStop":
         return args.get("task_id") == agent
     if name in ("Write", "Edit"):
-        path = args.get("file_path")
-        if not isinstance(path, str) or not os.path.isabs(path) or "handoff" not in os.path.basename(path).lower():
-            return False
-        real = os.path.realpath(path)
-        roots = {os.path.realpath(r) for r in (hook.env.get("TMPDIR"), "/tmp") if r}
-        return any(real.startswith(r.rstrip("/") + "/") for r in roots)
+        return _wall_handoff(args.get("file_path"), hook.env.get("HOME"))
     return False
+
+
+def _wall_handoff(path, home):
+    """Whether path is a handoff-*.md in a work folder, spelled without `..` and reached through no symlink below HOME:
+    the temp dir it replaced is wiped by a reboot, and a work folder's handoff.md is the parent's."""
+    if not isinstance(path, str) or not home or not os.path.isabs(home):
+        return False
+    below = "/.local/state/tstack/work/"
+    root = home.rstrip("/") + below
+    if not path.startswith(root) or os.path.normpath(path) != path:
+        return False
+    rel = path[len(root):]
+    return bool(WALL_HANDOFF.fullmatch(rel)) and os.path.realpath(path) == os.path.realpath(home) + below + rel
 
 
 def rm_guard(hook):

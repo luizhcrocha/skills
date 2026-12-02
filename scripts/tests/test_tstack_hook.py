@@ -1199,17 +1199,16 @@ class AgentCapTest(HookCase):
 
 
 class ContextWallTest(HookCase):
-    """context_wall (PreToolUse, every tool): a subagent past 200k tokens of context may only write its handoff to the
-    temp dir and report back (Luiz, 2026-11-20). Its context: the last assistant message's usage in its own transcript,
+    """context_wall (PreToolUse, every tool): a subagent past 200k tokens of context may only write its handoff to its
+    work folder, which a reboot keeps, and report back (Luiz, 2026-11-20). Its context: the last assistant message's usage in its own transcript,
     <session>/subagents/agent-<id>.jsonl. A session's main thread is tuca-mode's line 7's to restart."""
 
     def setUp(self):
         super().setUp()
         self.subagents = self.tmp / "transcript" / "subagents"
         self.subagents.mkdir(parents=True)
-        self.tmpdir = self.tmp / "tmpdir"
-        self.tmpdir.mkdir()
-        self.env["TMPDIR"] = str(self.tmpdir)
+        self.work = self.tmp / "home" / ".local/state/tstack/work"
+        self.work.mkdir(parents=True)
 
     def context(self, tokens, agent="a1", **meta):
         line = {"type": "assistant", "agentId": agent, "message": {"role": "assistant", "content": [], "usage": {
@@ -1237,22 +1236,40 @@ class ContextWallTest(HookCase):
         for tool, args in (("Bash", {"command": "ls"}), ("Read", {"file_path": str(self.repo / "x")}),
                            ("Edit", {"file_path": str(self.repo / "x"), "old_string": "a", "new_string": "b"}),
                            ("Write", {"file_path": str(ROOT / "handoff.md"), "content": "x"}),
-                           ("Write", {"file_path": f"{self.tmpdir}{'/..' * 12}/etc/handoff.md", "content": "x"}),
-                           ("Write", {"file_path": "/tmp/notes.md", "content": "x"}),
+                           ("Write", {"file_path": "/tmp/handoff-cap.md", "content": "x"}),
+                           *(("Write", {"file_path": f"{self.work}/{name}", "content": "x"}) for name in (
+                               "handoff-cap.md", "a/handoff.md", "a/notes.md", "a/handoff-cap.sh", ".a/handoff-cap.md",
+                               "../handoff-cap.md", "a/../handoff-cap.md", "a/../../x/handoff-cap.md",
+                               "a/../b/handoff-cap.md", "a//handoff-cap.md")),
                            ("Agent", {"description": "x", "prompt": "p", "model": "opus", "effort": "high"}),
                            ("SendMessage", {"to": "someone-else", "message": "x"}),
                            ("TaskStop", {"task_id": "a2"})):
             with self.subTest(tool, **args):
                 d = self.call(tool, args)
                 self.assertEqual(d.get("permissionDecision"), "deny")
-                self.assertIn("past 200k context: write your handoff (tstack:handoff) to /tmp and report; a fresh "
-                              "agent continues from it", d["permissionDecisionReason"])
+                reason = d["permissionDecisionReason"]
+                self.assertIn("past 200k context: write your handoff (tstack:handoff) to "
+                              "~/.local/state/tstack/work/<slug>/handoff-a1.md", reason)
+                self.assertIn("your own agent id, a1, and your parent's session, sess-1", reason)
+
+    def test_past_the_wall_a_handoff_through_a_symlink_is_refused(self):
+        self.context(210_000)
+        other = self.tmp / "other"
+        other.mkdir()
+        (self.work / "out").symlink_to(other)
+        (self.work / "a").mkdir()
+        (self.work / "a/handoff-l.md").symlink_to(other / "handoff-l.md")
+        (self.work / "a/pieces").symlink_to(other)
+        for name in ("out/handoff-x.md", "a/handoff-l.md", "a/pieces/handoff-x.md"):
+            with self.subTest(name):
+                d = self.call("Write", {"file_path": f"{self.work}/{name}", "content": "x"})
+                self.assertEqual(d.get("permissionDecision"), "deny")
 
     def test_past_the_wall_the_handoff_and_the_report_pass(self):
         self.context(210_000)
-        for tool, args in (("Write", {"file_path": str(self.tmpdir / "handoff-cap.md"), "content": "x"}),
-                           ("Write", {"file_path": "/tmp/handoff-cap.md", "content": "x"}),
-                           ("Edit", {"file_path": "/tmp/handoff-cap.md", "old_string": "a", "new_string": "b"}),
+        for tool, args in (("Write", {"file_path": f"{self.work}/new-slug/handoff-cap.md", "content": "x"}),
+                           ("Write", {"file_path": f"{self.work}/a/pieces/handoff-cap.md", "content": "x"}),
+                           ("Edit", {"file_path": f"{self.work}/a/handoff-cap.md", "old_string": "a", "new_string": "b"}),
                            ("Skill", {"skill": "tstack:handoff"}),
                            ("ToolSearch", {"query": "select:SendMessage"}),
                            ("SubagentHandback", {"message": "report"}),
