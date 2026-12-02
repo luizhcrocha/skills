@@ -472,6 +472,109 @@ class StoreTest(TapeCase):
         self.assertEqual((ROOT / "bin" / "tape").resolve(), SCRIPT.resolve())
 
 
+class SessionTest(TapeCase):
+    A, B = "aaaa1111-0000", "aaaa2222-0000"
+
+    def session(self, sid, turns, repo=None):
+        w = Writer(sid, repo or self.repo)
+        path = self.transcript(repo or self.repo, sid)
+        for n in range(turns):
+            append(path, [w.prompt(f"ask {n} of {sid}"), w.reply(f"answer {n} of {sid}")])
+        return path, w
+
+    def soon(self):
+        return T0 + timedelta(hours=1)
+
+    def test_an_open_turn_is_read_and_not_stored(self):
+        _, w = self.session(self.A, 2)
+        self.ok("build", now=self.soon())
+        out = self.ok("session", "aaaa1111", now=self.soon(), cwd=self.tmp)
+        self.assertLess(out.index("answer 0"), out.index("answer 1"))
+        self.assertIn("open turn, unfinished", out)
+        self.assertEqual(out.count("ask 0 of"), 1)
+        con = sqlite3.connect(self.store / "tape.db")
+        self.assertEqual(con.execute("select count(*) from turns").fetchone()[0], 1)
+        con.close()
+
+    def test_a_session_tape_has_no_turn_of(self):
+        self.session(self.A, 1)
+        out = self.ok("session", self.A, now=self.soon())
+        self.assertIn("answer 0", out)
+        self.assertFalse(self.store.exists())
+
+    def test_a_finished_turn_is_printed_once_from_another_projects_directory(self):
+        self.session(self.A, 1)
+        self.ok("build")
+        out = self.ok("session", self.A, cwd=self.other)
+        self.assertEqual(out.count("ask 0 of"), 1)
+        self.assertIn("acme/widget", out)
+        self.assertNotIn("unfinished", out)
+
+    def test_a_missing_transcript_prints_the_digests_and_says_so(self):
+        path, _ = self.session(self.A, 2)
+        self.ok("build")
+        path.unlink()
+        out = self.ok("session", self.A)
+        self.assertIn("answer 1", out)
+        self.assertIn("is gone", out)
+
+    def test_an_ambiguous_prefix_and_an_unknown_id(self):
+        self.session(self.A, 1)
+        self.session(self.B, 1, self.other)
+        code, out, err = self.run_tape("session", "aaaa")
+        self.assertEqual((code, out), (tape.EXIT_INVALID, ""))
+        self.assertIn(self.A, err)
+        self.assertIn(self.B, err)
+        code, _, err = self.run_tape("session", "ffff")
+        self.assertEqual(code, tape.EXIT_INVALID)
+        self.assertIn("no session ffff", err)
+        self.assertEqual(self.run_tape("session", "*")[0], tape.EXIT_INVALID)
+
+    def test_an_exact_id_wins_over_a_longer_one(self):
+        self.session("aaaa", 1)
+        self.session(self.A, 1)
+        self.assertIn("ask 0 of aaaa\n", self.ok("session", "aaaa"))
+
+    def test_the_budget_holds_and_the_cut_is_stated(self):
+        path, w = self.session(self.A, 60)
+        append(path, [w.prompt("the last ask")] + [w.reply("word " * 100) for _ in range(40)]
+               + [w.reply("the last answer")])
+        for build in (False, True):
+            if build:
+                self.ok("build")
+            for size in (1024, 4096, 16384, 1 << 20):
+                out = self.ok("session", self.A, "--bytes", size)
+                self.assertLessEqual(len(out.encode()), size + 1)
+                self.assertIn("the last ask", out)
+                self.assertEqual("cut to" in out, size < 1 << 20)
+            self.assertIn("ask 0 of", out)
+        out = self.ok("session", self.A, "--bytes", 4096)
+        self.assertIn("oldest turns left out", out)
+        self.assertIn("the last answer", out)
+
+    def test_another_projects_turns_stay_out(self):
+        path, w = self.session(self.A, 1)
+        append(path, [w.prompt("secret ask", cwd=self.other), w.reply("secret answer")])
+        out = self.ok("session", self.A)
+        self.assertNotIn("secret", out)
+        self.assertIn("1 turns left out", out)
+
+    def test_a_removed_workspace_is_still_read(self):
+        self.session(self.A, 1)
+        self.ok("build", now=self.soon())
+        shutil.rmtree(self.repo)
+        tape._keys.clear()
+        tape.memo._repo_cache.clear()
+        self.assertIn("answer 0", self.ok("session", self.A, now=self.soon(), cwd=self.tmp))
+
+    def test_an_excluded_project_is_refused(self):
+        self.session(self.A, 1)
+        self.config.write_text('exclude = ["acme/widget"]\n')
+        code, out, err = self.run_tape("session", self.A)
+        self.assertEqual((code, out), (tape.EXIT_REFUSED, ""))
+        self.assertIn("excluded", err)
+
+
 class ModelTest(TapeCase):
     """Random ingest sequences against a model of the turn rule. The model reads each transcript's
     complete records from where its last build stopped: a segment runs from a prompt to the next

@@ -8,6 +8,7 @@ Design: docs/design/tape.md. One file, standard library only (Python >= 3.11).
     tape summarize                 Phase 1b, this project: ingest, then Haiku merges and leaves under the daily cap
     tape view [--bytes N]          coarse to fine: merged lines for old turns, leaves for recent ones, within N bytes
     tape zoom S+N | I [--raw]      a merged node's two children; one turn: its digest, or --raw its records
+    tape session ID [--bytes N]    one session's turns in order, from any project's store, its open turn included
     tape search [--nodes] WORDS... full-text search over this project's leaves (--nodes: the Haiku lines too)
     tape status                    what the store holds; calls today against the cap and what they cost
 
@@ -24,7 +25,7 @@ subagent transcripts and headless (`claude -p`) sessions are left out.
 
 Every project gets its own store, $XDG_DATA_HOME/tstack/tape/<owner>__<repo>/tape.db (mode 0700); a
 repo with no origin is keyed by its path, as memo does, and a session outside any repo gets none.
-Nothing reads across stores. Which projects: $XDG_CONFIG_HOME/tstack/tape.toml, `projects = "all"`
+Nothing reads across stores but `tape session`, for the one session it is given. Which projects: $XDG_CONFIG_HOME/tstack/tape.toml, `projects = "all"`
 (written when absent) or a list of keys, and `exclude = [...]`. The transcript -> project map is
 cached in $XDG_DATA_HOME/tstack/tape/index.db.
 
@@ -59,6 +60,9 @@ DIGEST_MAX = 32 * 1024
 DIGEST_WIDTH = 8000  # sessions.py's width: replies and errors to 8000 characters, prompts to 16000
 FINISH_AFTER = 24 * 3600
 VIEW_BYTES = 8 * 1024
+SESSION_BYTES = 16 * 1024
+CUT_ROOM = 120  # the line that states the cut
+SESSION_PART_MIN = 1024  # with less room than this a turn of `tape session` stays its leaf
 EDITED_MAX = 120
 HEAD_SCAN = 200  # lines read to find a new transcript's cwd
 SCHEMA = 2
@@ -143,7 +147,7 @@ def turn_digest(lines):
     return out
 
 
-def clip_digest(lines, limit=DIGEST_MAX):
+def clip_digest(lines, limit=DIGEST_MAX, where="tape zoom --raw"):
     """The digest as text of at most limit bytes: the prompt first, then the head and the tail."""
     text = "\n".join(lines)
     if nbytes(text) <= limit:
@@ -162,7 +166,7 @@ def clip_digest(lines, limit=DIGEST_MAX):
         tail.append(rest[j])
         tail_room -= nbytes(rest[j]) + 1
         j -= 1
-    marker = f"… {j - i + 1} lines clipped; tape zoom --raw has them …"
+    marker = f"… {j - i + 1} lines clipped; {where} has them …"
     parts = ([first] if first else []) + head + [marker] + tail[::-1]
     return clip_bytes("\n".join(parts), limit)
 
@@ -1241,6 +1245,177 @@ def raw_turn(t):
     return data.decode(errors="replace").rstrip("\n")
 
 
+# --- one session ------------------------------------------------------------------------
+
+def _under(path, root):
+    return path == root or path.startswith(root.rstrip("/") + "/")
+
+
+def _read_only(path):
+    return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=10)
+
+
+def find_session(env, prefix):
+    """(session id, its stores, its transcripts by name) of the one session prefix names, in any project."""
+    if not re.fullmatch(r"[0-9A-Za-z_-]+", prefix):
+        raise TapeError(f"tape: {prefix!r} is not a session id or the start of one")
+    stores, files = {}, {}
+    for db in sorted(index_path(env).parent.glob("*/tape.db")):
+        con = _read_only(db)
+        try:
+            for (sid,) in con.execute("select distinct session from turns where substr(session, 1, ?) = ?",
+                                      (len(prefix), prefix)):
+                stores.setdefault(sid, []).append(db)
+        finally:
+            con.close()
+    for f in sorted(sessions.projects_dir(env).glob(f"*/{prefix}*.jsonl")):
+        files.setdefault(f.stem, []).append(f)
+    found = sorted(stores.keys() | files.keys())
+    if prefix in found:
+        found = [prefix]
+    if not found:
+        raise TapeError(f"tape: no session {prefix} on this machine: no turn in any store and no transcript under "
+                        f"{sessions.projects_dir(env)}")
+    if len(found) > 1:
+        more = f" and {len(found) - 10} more" if len(found) > 10 else ""
+        raise TapeError(f"tape: {prefix} is the start of {len(found)} sessions: {', '.join(found[:10])}{more}")
+    return found[0], stores.get(found[0], []), files.get(found[0], [])
+
+
+def stored_turns(db, sid):
+    con = _read_only(db)
+    try:
+        rows = con.execute("select turns.i, turns.file, turns.from_uuid, turns.at, turns.end, turns.digest,"
+                           " turns.leaf, files.key from turns left join files on files.path = turns.file"
+                           " where turns.session = ? order by turns.i", (sid,)).fetchall()
+    finally:
+        con.close()
+    return [{"i": i, "file": f, "uuid": u, "at": at, "end": end, "lines": digest.split("\n"), "leaf": leaf,
+             "key": key or ""} for i, f, u, at, end, digest, leaf, key in rows]
+
+
+def transcript_key(env, path):
+    """(project key, first cwd) of a transcript: the index's answer, which outlives a removed workspace."""
+    if index_path(env).exists():
+        con = _read_only(index_path(env))
+        try:
+            row = con.execute("select key, cwd from transcripts where path = ?", (str(path),)).fetchone()
+        finally:
+            con.close()
+        if row:
+            return row
+    cwd, _ = head_of(path)
+    return (key_of(cwd) if cwd else ""), cwd or ""
+
+
+def read_offset(env, key, path):
+    """How far the key's store has read a transcript; 0 when it never did or the file is shorter now."""
+    db = store_dir(env, key) / "tape.db"
+    if not key or not db.exists():
+        return 0
+    con = _read_only(db)
+    try:
+        row = con.execute("select offset from files where path = ?", (str(path),)).fetchone()
+    finally:
+        con.close()
+    return row[0] if row and row[0] <= path.stat().st_size else 0
+
+
+def unstored_turns(env, sid, path, seen, now):
+    """(a session's turns no store holds, read from its transcript, turns left out as another project's)."""
+    key, home = transcript_key(env, path)
+    mtime, turns, foreign = path.stat().st_mtime, [], 0
+    for seg, last in Segments(path, read_offset(env, key, path)):
+        uuid = seg.uuids[0] if seg.uuids else f"{path}:{seg.start}"
+        session = (seg.prompt or {}).get("sessionId") or seg.session or path.stem
+        if uuid in seen or sid not in (session, path.stem):
+            continue
+        lines = turn_digest(seg.lines)
+        if not any(parse_line(ln)[0] for ln in lines):
+            continue
+        cwd = (seg.prompt or {}).get("cwd") or seg.cwd
+        if cwd and not (home and _under(cwd, home)) and key_of(cwd) != key:
+            foreign += 1
+            continue
+        seen.add(uuid)
+        turns.append({"i": None, "file": str(path), "uuid": uuid, "at": seg.first_ts or "", "end": seg.last_ts or "",
+                      "lines": lines, "leaf": make_leaf(sid, seg.first_ts, lines, cwd or ""), "key": key,
+                      "open": not finished(seg, last, mtime, now)})
+    return turns, foreign
+
+
+def turn_head(t):
+    if t["i"] is not None:
+        state = f"turn {t['i']}"
+    else:
+        state = "open turn, unfinished" if t["open"] else "finished turn, not in tape yet"
+    return f"## {state}  {t['at'][:16].replace('T', ' ') or '?'} .. {t['end'][:16].replace('T', ' ') or '?'}"
+
+
+def session_parts(turns, budget):
+    """(printed turns, turns cut short, turns left out) within budget bytes. Every turn gets its leaf, the oldest
+    left out when the leaves alone do not fit; then, newest first, its digest while there is room."""
+    parts, room = [], budget
+    for t in reversed(turns):
+        text = turn_head(t) + "\n" + t["leaf"]
+        if nbytes(text) + 1 > room:
+            break
+        parts.append(text)
+        room -= nbytes(text) + 1
+    cut = 0
+    for n, (t, leaf) in enumerate(zip(reversed(turns), parts)):
+        head = turn_head(t) + "\n"
+        allowed = room + nbytes(leaf)
+        text = head + "\n".join(t["lines"])
+        if nbytes(text) > allowed:
+            cut += 1
+            if room < SESSION_PART_MIN:
+                continue
+            where = f"tape --project {t['key']} zoom {t['i']}" if t["i"] is not None else t["file"]
+            text = head + clip_digest(t["lines"], allowed - nbytes(head), where)
+        room -= nbytes(text) - nbytes(leaf)
+        parts[n] = text
+    return parts[::-1], cut, len(turns) - len(parts)
+
+
+def session_text(env, prefix, budget, now):
+    sid, dbs, named = find_session(env, prefix)
+    cfg = load_config(env)
+    turns, seen = [], set()
+    for db in dbs:
+        for t in stored_turns(db, sid):
+            if t["uuid"] not in seen:
+                seen.add(t["uuid"])
+                turns.append(t)
+    paths = {Path(t["file"]) for t in turns} | set(named)
+    keys = {t["key"] for t in turns} | {transcript_key(env, f)[0] for f in named}
+    for key in sorted(keys - {""}):
+        if not cfg.allows(key):
+            raise TapeError(cfg.why_not(key) + ", and `tape session` does not read it.", EXIT_REFUSED)
+    gone, foreign = [], 0
+    for f in sorted(paths):
+        try:
+            more, skipped = unstored_turns(env, sid, f, seen, now)
+        except FileNotFoundError:
+            gone.append(f)
+            continue
+        turns += more
+        foreign += skipped
+    turns.sort(key=lambda t: (t["end"], t["at"]))
+    head = [f"session {sid}  {', '.join(sorted(keys - {''})) or 'no project'}  {len(turns)} turns"]
+    head += [f"transcript {f}" + (" is gone: only the digests tape kept are below" if f in gone else "")
+             for f in sorted(paths)]
+    if foreign:
+        head.append(f"{foreign} turns left out: they ran in another project")
+    top = "\n".join(head)
+    parts, cut, dropped = session_parts(turns, budget - nbytes(top) - 1 - CUT_ROOM)
+    out = [top]
+    if cut or dropped:
+        out.append(f"cut to {budget} bytes: {cut} turns shortened, {dropped} oldest turns left out; "
+                   "--bytes N shows more")
+    return "\n".join(out + parts)
+
+
 # --- commands --------------------------------------------------------------------------
 
 def cmd_build(ctx, a, out):
@@ -1271,6 +1446,12 @@ def cmd_search(ctx, a, out):
         return 1
     for line in hits:
         print(line, file=out)
+
+
+def cmd_session(ctx, a, out):
+    if a.bytes < SESSION_PART_MIN:
+        raise TapeError(f"tape: --bytes must be at least {SESSION_PART_MIN}")
+    print(session_text(ctx.env, a.id, a.bytes, ctx.now), file=out)
 
 
 def cmd_zoom(ctx, a, out):
@@ -1413,6 +1594,10 @@ def build_parser():
     s = add("zoom", cmd_zoom, "a merged node's two children, or one turn: its digest, or --raw its records")
     s.add_argument("id")
     s.add_argument("--raw", action="store_true", help="the records from the transcript, while it exists")
+    s = sub.add_parser("session", help="one session's turns in order, from any project, its open turn included")
+    s.set_defaults(fn=cmd_session)
+    s.add_argument("id", help="a session id, or enough of its start to name one session")
+    s.add_argument("--bytes", type=int, default=SESSION_BYTES, help=f"the budget (default: {SESSION_BYTES})")
     s = add("search", cmd_search, "full-text search over this project's leaves")
     s.add_argument("words", nargs="+")
     s.add_argument("--limit", type=int, default=20)

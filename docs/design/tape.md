@@ -75,7 +75,8 @@ $XDG_DATA_HOME/tstack/tape/<owner>__<repo>/      mode 0700
   transcripts and headless (`claude -p`) sessions are left out.
 - **Every project, one store each.** A repo with no origin is keyed by its
   path, as memo's key is; a session outside any repo gets no store. No
-  search or view crosses projects. `index.db` beside the stores caches which
+  search or view crosses projects; `tape session` (section 5) reads the one
+  session it is given. `index.db` beside the stores caches which
   project each transcript belongs to.
 - **Multi-machine.** Each machine summarizes its own transcripts. A session
   on the Mac does not see the Linux box's tape. memo already carries what
@@ -312,9 +313,23 @@ CLI (`scripts/tape`, one Python file, standard library only, like memo):
 | `tape zoom <id+n>` | the node's line, then the two lines under it, each with its id; a turn under it also shows its Haiku leaf |
 | `tape zoom <i>` | the turn's stored digest |
 | `tape zoom <i> --raw` | the turn's records from the transcript, while it exists |
+| `tape session <id> [--bytes N]` | one session's turns in order, by its id or a unique start of it, from any project on this machine; see below |
 | `tape search [--nodes] <words>` | FTS5 over the deterministic leaves; `--nodes` adds the Haiku lines (merges and Haiku leaves) |
 | `tape build [--project KEY]` | ingest every project, or one; idempotent; refuses an excluded project |
 | `tape status` | turns, open turns, skipped transcripts, store size, last build; calls today against the cap, cost today and in all, retries, nodes built and queued, the last usage limit |
+
+**`tape session`** (Luiz, 2026-12-02, handoff-chain) is for an agent looking
+back through a handoff: it has an old session's id, not its project. It is the
+one command that reads across stores, for the one session named, and it
+refuses a project the config excludes. Turns tape holds come from their
+digests. Turns it does not hold yet, the open last one included, are read from
+the transcript when the command runs and never stored: an open turn can still
+grow, and a stored turn never changes. Turns that ran in another project stay
+out, counted. If the transcript is gone, it prints the digests and says so.
+
+It prints at most `--bytes` (default 16 KB). Over that, every turn keeps its
+leaf, the newest turns get their digests first, and one line says how many
+turns were shortened and how many of the oldest were left out.
 
 The wake block tells the agent: a tape line is evidence of what happened,
 zoom before acting on it, and memo's rulings win.
