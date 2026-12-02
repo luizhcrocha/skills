@@ -72,11 +72,14 @@ Start B through fleet, from this session, so its tab opens in this Rex session r
 
 ```bash
 fleet agent start <slug> --dir "$ws" --model <model> --effort <effort> --class <class> \
+  --handoff <handoff file> \
   --opening "/tstack:tuca-mode Continue the work in <handoff file>. Run jj workspace update-stale first, then load the skills it lists." \
   --waits <full change id>   # one per `waits` line; none when B waits on nothing
 ```
 
 fleet wakes you when every change B waits on has landed (B is Ready) and when B suspends done; no note from B is needed, and you never poll. `Started <slug>@<machine>`, `Already` or `Queued <slug>@<machine>` is success. `Queued` means you already run 3 lanes: B starts when one of them ends or suspends, and fleet wakes you then as for any lane, so end your turn; `fleet agent cancel <slug>` takes it back. `Refused` (exit 1) prints why: a name in use takes `-2` on the slug, as in step 2.
+
+`--handoff` takes the handoff's real file (it must exist), not the `~/.local/state/fleet/handoffs` link. fleet records your session as B's parent, so B reads in this order, each only if the one before does not answer: the handoff and its notes; the restart summary; `fleet agent chain`; `tape session <id>`; the transcript. A fleet whose `fleet agent start --help` lacks the flag: run the command without `--handoff`.
 
 `<model>` and `<effort>` are the first pair of the handoff's `class` row in [models.md](../../../docs/models.md), the model in lower case (`Implementer: tested-fix` is `--model opus --effort medium`, `Implementer: mechanical` is `--model sonnet --effort medium`). `<class>` is the row's task: `tested-fix`, `spec-to-code` or `mechanical` for those Implementer rows, `other` for plain `Implementer`; a `Designer` or `Coordinator` takes no `--class`. fleet books it on B, and `fleet report classes` splits spend by it, which is how the effort trial is judged. A design opens with `/tstack:designer <handoff file>` and a designer's coordinator with `/tstack:coordinator <handoff file>`. If Luiz names a model, use his.
 
