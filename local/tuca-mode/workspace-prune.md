@@ -20,8 +20,8 @@ After your work lands (Land step 7) or is abandoned on purpose (`jj abandon`), r
 
 ## Work folders
 
-`~/.local/state/tstack/work/<slug>/` holds a piece of work's handoff and notes, and its records stay for good: never `rm` one. The session that finishes the work runs `work-end <slug>`, which keeps the documents, removes builds, data and the rest, and writes the marker file `ended`.
+`~/.local/state/tstack/work/<slug>/` holds a piece of work's handoff and notes, and its records stay for good: never `rm` one. The session that finishes the work ends it: run `work-end <slug> --dry-run` first and read its list: move a record it would remove (a `.txt` research file, say) to a `.md`, and name any client data it would keep with `--remove PATH` (repeatable); then run `work-end <slug>` with the same `--remove` flags. It keeps the documents, removes builds, data and the rest, and writes the marker file `ended`.
 
-The sweep lists folders with no `ended` file in its dry-run table, each with its handoff's goal line. A folder is a candidate when nothing names it (no workspace `<slug>` under any `.ws/<repo>/`, no Rex tab labeled `<slug>` in `rex window ls`, no row of `fleet suspended` mentioning `work/<slug>`) and nothing under it changed in 7 days. Show `work-end <slug> --dry-run` for each, and run `work-end <slug>` only with the same yes, by name.
+The sweep lists folders with no `ended` file in its dry-run table, each with its handoff's goal line. A folder is a candidate when nothing names it (no workspace `<slug>` under any `.ws/<repo>/`, no Rex tab labeled `<slug>` in `rex window ls`, no row of `fleet suspended` mentioning `work/<slug>`) and nothing under it changed in 7 days. For each, show the `--dry-run` list, the records you would move to a `.md` and the `--remove` flags you would pass; move them and run `work-end <slug>` with those flags only with the same yes, by name.
 
 **Reply:** the table (removed, archived, kept and why), and the commands run.

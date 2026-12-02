@@ -10,10 +10,13 @@ from pathlib import Path
 
 WORK_END = Path(__file__).resolve().parents[2] / "bin" / "work-end"
 RECORDS = ("handoff.md", "coordinator.md", "notes.md", "table.md", "page.html", "pieces/a.md", "handoffs/b.md",
-           "research/r.md", "research/deep/r2.md", "page/design.html", "page/style.css", "old/o.md")
+           "research/r.md", "research/deep/r2.md", "page/design.html", "page/style.css", "page/app.js", "page/shot.png",
+           "page/img/a.JPG", "page/img/b.jpeg", "page/img/c.webp", "page/d.svg", "old/o.md", "iris-lanes/notes.md",
+           "lab/narrative/units/u.md", "proto/report.html", "gold/page/g.css")
 REST = ("rows.csv", "case.pdf", "t.py", "voice.env", "node_modules/x/README.md", "data/client.md", "bin/tool",
-        "proto/notes.md", "page/node_modules/x/README.md", "page/dist/index.html", "research/rows.json",
-        "research/data/client.md", "pieces/x.xlsx")
+        "page/node_modules/x/README.md", "page/dist/index.html", "page/rows.json", "research/rows.json", "shots/a.png",
+        "lib/app.js", "research/data/client.md", "pieces/x.xlsx", "lab/out/o.md", "lab/.cache/c.md", ".git/d.md",
+        "build/b.md", "target/t.md", "__pycache__/p.md", "venv/lib/v.md", "lab/site-packages/s.md", "research/raw.txt")
 
 
 class WorkEnd(unittest.TestCase):
@@ -46,6 +49,38 @@ class WorkEnd(unittest.TestCase):
         for name in RECORDS:
             self.assertEqual((self.folder / name).read_text(), name)
         self.assertFalse((self.folder / "node_modules").exists())
+
+    def test_a_folder_left_empty_goes(self):
+        self.ended()
+        for name in ("shots", "bin", "lib", "research/data"):
+            self.assertFalse((self.folder / name).exists(), name)
+
+    def test_remove_takes_a_document_or_a_folder_the_type_would_keep(self):
+        out = self.ended("--remove", "lab/narrative", "--remove", "research/r.md", "--remove", "rows.csv")
+        self.assertIn("remove  lab/narrative/", out)
+        self.assertEqual(self.files(), {*RECORDS, "ended"} - {"lab/narrative/units/u.md", "research/r.md"})
+
+    def test_a_dry_run_shows_what_remove_takes_and_every_file_that_would_go(self):
+        out = self.ended("--dry-run", "--remove", "research/r.md")
+        self.assertIn("remove  research/r.md", out)
+        self.assertIn("remove  shots/a.png", out)
+        self.assertEqual(self.files(), {*RECORDS, *REST})
+
+    def test_a_bad_remove_is_refused_and_nothing_changes(self):
+        other = self.home / "other"
+        other.mkdir()
+        (other / "x.md").write_text("x")
+        (self.folder / "research/link").symlink_to(other)
+        (self.folder / "linked.md").symlink_to(other / "x.md")
+        before = self.files()
+        for path in ("", ".", "..", "../b-slug", "research/../notes.md", "/etc", str(self.folder / "notes.md"),
+                     "research/link", "research/link/x.md", "linked.md", "missing.md", "notes.md/x"):
+            with self.subTest(path):
+                r = self.run_it("a-slug", "--remove", "notes.md", "--remove", path)
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn("refused", r.stderr)
+                self.assertEqual(self.files(), before)
+        self.assertTrue((other / "x.md").exists())
 
     def test_only_the_user_can_read_what_stays(self):
         self.folder.chmod(0o755)
