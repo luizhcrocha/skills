@@ -1,7 +1,6 @@
 ---
 name: heads-up
-description: "A session's own status report for Luiz: done, doing, blocked, waiting on him, and loose ends; when nothing is left, offer cleanup, then suspend. Use for /heads-up."
-disable-model-invocation: true
+description: "A session's own status report for Luiz: done, doing, blocked, waiting on him, and loose ends; when nothing is left, offer cleanup, then suspend. Use for /heads-up, when Luiz asks where a session stands, or when your work is done and you are about to stop."
 ---
 
 # Heads-up
