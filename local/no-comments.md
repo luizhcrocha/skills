@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: ~
 description: "Strip narrating comments from a diff and fix what they papered over. Use before landing, or for \"no comments\", \"deslop the comments\"."
 ---
 
