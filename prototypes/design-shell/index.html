@@ -1,0 +1,553 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway: three shells for tstack's design page (designer/references/page-shell.html), switchable with ?v=1..4.
+     Content: the Knowledge door design (troti-cores v1) as data in data.js. Brief = decision first; Review = annotate in place; Workbench = one seam at a time; Story = the design built up, the copy's life you can drive, picks you can switch. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design shell prototype</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131416);--fg:light-dark(#1b1c1e,#e7e7e9);--muted:light-dark(#62666d,#9b9fa6);--line:light-dark(#dcdde0,#2e3034);
+--surface:light-dark(#f5f5f3,#1b1c1f);--accent:light-dark(#1f5fd6,#7aa7ff);--rec:light-dark(#1f5fd6,#7aa7ff);--copy:light-dark(#c2410c,#fb923c);
+--open:light-dark(#a35200,#f0a35c);--ok:light-dark(#1d7a46,#5cc98a);--tint:color-mix(in srgb,var(--accent) 12%,transparent)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+code{font:.88em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font:.84rem/1.45 ui-monospace,Menlo,monospace;margin:0}
+a{color:var(--accent)}
+h1{font-size:clamp(26px,3.6vw,38px);line-height:1.12;letter-spacing:-.02em;margin:0 0 .5rem;text-wrap:balance}
+h2{font-size:1.3rem;margin:0 0 .5rem;line-height:1.25}
+h3{font-size:1.02rem;margin:1rem 0 .3rem}
+p{margin:.4rem 0 .8rem;max-width:70ch}
+.muted{color:var(--muted)}
+.wide{overflow-x:auto}
+table{border-collapse:collapse;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.82rem}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.pick td{background:var(--tint)}tr.pick td:first-child{font-weight:600}
+figure{margin:0}figure svg{width:100%;height:auto;display:block;color:var(--fg)}
+svg text{font:12px system-ui,sans-serif;fill:currentColor}svg .t{font-weight:600;font-size:13px}svg .m{fill:var(--muted);font-size:11px}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.2}svg .box.rec{stroke:var(--rec);stroke-width:2}svg .box.copy{stroke:var(--copy);stroke-width:2}svg .box.door{stroke:var(--fg);stroke-width:2}
+svg .ln{fill:none;stroke:var(--muted);stroke-width:1.5}svg .ln.rec{stroke:var(--rec)}svg .ln.copy{stroke:var(--copy)}
+.k-rec{color:var(--rec);font-weight:600}.k-copy{color:var(--copy);font-weight:600}
+.chip{display:inline-block;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--tint);color:var(--accent);white-space:nowrap}
+.chip.open{background:color-mix(in srgb,var(--open) 14%,transparent);color:var(--open)}
+.chip.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+button{font:inherit;cursor:pointer}
+.sample{font-size:.8rem;color:var(--muted)}
+
+/* ---------- 1 Brief: decision first, depth on demand ---------- */
+.b-bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(16px,4vw);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.b-bar b{font-weight:600}.b-bar .grow{flex:1}
+.b-main{max-width:1320px;margin:0 auto;padding:24px max(16px,4vw) 120px;display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:40px;align-items:start}
+.b-col{min-width:0}
+.b-out{position:sticky;top:64px;font-size:.88rem;border-left:1px solid var(--line);padding:2px 0 2px 14px;max-height:calc(100vh - 88px);overflow:auto}
+.b-out h4{font-size:.75rem;font-weight:600;color:var(--muted);margin:14px 0 4px}.b-out h4:first-child{margin-top:0}
+.b-out a{display:flex;gap:8px;align-items:baseline;color:var(--muted);text-decoration:none;padding:3px 0;line-height:1.35}
+.b-out a .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--line);transform:translateY(-1px)}
+.b-out a .dot.open{background:var(--open)}
+.b-out a[aria-current=true]{color:var(--fg);font-weight:600}
+@media(hover:hover) and (pointer:fine){.b-out a:hover{color:var(--fg)}}
+.b-out .count{font-size:.8rem;color:var(--muted);margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:1100px){.b-main{grid-template-columns:minmax(0,1fr)}.b-out{display:none}}
+.b-more summary{position:relative;padding-left:18px}
+.b-more summary::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.b-more details[open] summary::before{transform:rotate(45deg)}
+.b-seg button,.b-card a{transition:transform 160ms cubic-bezier(.23,1,.32,1)}.b-seg button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.b-more summary::before{transition:none}}
+[id]{scroll-margin-top:64px}
+.b-ask{font-size:1.05rem;margin:.2rem 0 1.2rem;max-width:75ch}
+.b-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 28px}
+@media(max-width:1280px){.b-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.b-cards{grid-template-columns:minmax(0,1fr)}}
+.b-card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.b-card .q{font-size:.85rem;color:var(--muted)}.b-card .p{font-weight:650;line-height:1.3}
+.b-card .why{font-size:.9rem}.b-card .risk{font-size:.85rem;color:var(--muted)}
+.b-card a{font-size:.85rem;margin-top:auto}
+.b-lint{border:1px solid var(--line);background:none;border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--muted);transition:transform 160ms cubic-bezier(.23,1,.32,1)}.b-lint:active{transform:scale(.97)}
+.b-lint[aria-pressed=true]{border-color:var(--open);color:var(--open);font-weight:600}
+[data-lint] [data-over]{outline:1.5px dashed var(--open);outline-offset:3px;border-radius:3px}
+[data-lint] [data-over]::after{content:attr(data-over);display:block;font:600 .72rem/1.3 ui-monospace,monospace;color:var(--open);margin-top:3px}
+.b-fig{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px}
+.b-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;margin-bottom:8px}
+.b-seg button{border:0;background:none;padding:3px 12px;border-radius:999px;color:var(--muted)}
+.b-seg button[aria-pressed=true]{background:var(--surface);color:var(--fg);font-weight:600}
+.b-pieces{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 28px;font-size:.88rem}
+.b-pieces .pc{border:1px solid var(--line);border-radius:6px;padding:4px 10px}.b-pieces .pc.now{border-color:var(--ok);color:var(--ok);font-weight:600}
+.b-pieces .ar{color:var(--muted)}
+.b-more details{border-top:1px solid var(--line);padding:10px 0}
+.b-more summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:baseline}
+.b-more summary::-webkit-details-marker{display:none}
+.b-more summary b{font-weight:600}.b-more summary span{color:var(--muted)}
+.b-more details[open] summary span{color:var(--fg)}
+.b-more .body{padding:10px 0 6px 180px}
+@media(max-width:700px){.b-more summary{grid-template-columns:1fr;gap:0}.b-more .body{padding-left:0}}
+
+/* ---------- 2 Review: the document, marks beside it ---------- */
+.r-top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.r-top .grow{flex:1}.r-top b{font-weight:600}
+.r-top button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:4px 12px;font-size:.88rem}
+.r-top button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+.r-wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;min-height:calc(100vh - 50px)}
+.r-doc{padding:28px max(16px,5vw) 140px;position:relative}
+.r-doc article{max-width:46rem;margin:0 auto}
+.r-doc section{padding-top:1.6rem;scroll-margin-top:60px}
+.r-rail{position:fixed;right:336px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;z-index:4}
+.r-rail a{display:block;width:16px;height:3px;border-radius:2px;background:var(--line)}
+.r-rail a.cur{background:var(--accent);width:22px}
+.r-rail a:hover::after{content:attr(data-l);position:absolute;right:28px;margin-top:-9px;background:var(--fg);color:var(--bg);font-size:.75rem;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.r-side{border-left:1px solid var(--line);background:var(--surface);padding:14px;position:sticky;top:50px;height:calc(100vh - 50px);overflow:auto}
+.r-side h2{font-size:.95rem}
+.r-note{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:.88rem;cursor:pointer}
+.r-note q{display:block;color:var(--muted);font-size:.8rem;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-note q::before,.r-note q::after{content:""}
+.r-note .kind{margin-right:6px}
+mark.r-hl{background:color-mix(in srgb,#f5b800 30%,transparent);color:inherit;border-radius:2px}
+mark.r-hl.del{background:color-mix(in srgb,var(--copy) 22%,transparent);text-decoration:line-through}
+mark.r-hl.flash{outline:2px solid var(--accent)}
+.r-tool{position:absolute;z-index:20;background:#18191b;color:#fff;border-radius:8px;padding:4px;display:flex;gap:2px;flex-wrap:wrap;max-width:420px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.r-tool button{background:none;border:0;color:#fff;padding:4px 9px;border-radius:5px;font-size:.82rem}
+.r-tool button:hover{background:rgba(255,255,255,.14)}
+.r-tool .sep{width:1px;background:rgba(255,255,255,.2);margin:3px 2px}
+.r-tool textarea{width:100%;min-height:54px;border-radius:6px;border:0;padding:6px;font:.88rem system-ui;margin:4px 0 0}
+.r-opts{display:grid;gap:8px;margin:.5rem 0 1rem}
+.r-opt{border:1px solid var(--line);border-radius:8px;padding:8px 12px}.r-opt.pick{border-color:var(--accent);background:var(--tint)}
+.r-opt dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:6px 0 0;font-size:.86rem}.r-opt dt{color:var(--muted)}.r-opt dd{margin:0}
+@media(max-width:900px){.r-wrap{grid-template-columns:1fr}.r-side{position:static;height:auto;border-left:0;border-top:1px solid var(--line)}.r-rail{display:none}}
+
+/* ---------- 3 Workbench: one seam at a time ---------- */
+.w{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.w-nav{border-right:1px solid var(--line);background:var(--surface);padding:16px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.w-nav .id{font-weight:600;font-size:.9rem}.w-nav .meta{font-size:.8rem;color:var(--muted);margin-bottom:14px}
+.w-nav h4{font-size:.75rem;color:var(--muted);margin:14px 6px 4px;font-weight:600}
+.w-nav button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--fg);padding:6px 8px;border-radius:6px;font-size:.9rem}
+.w-nav button[aria-current=true]{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.w-nav .prog{font-size:.8rem;color:var(--muted);margin:14px 6px 0}
+.w-main{padding:0 0 120px}
+.w-head{border-bottom:1px solid var(--line);padding:14px max(16px,3vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:20px;align-items:center}
+.w-head h1{font-size:clamp(20px,2.2vw,26px);margin:0}
+.w-head figure{border:1px solid var(--line);border-radius:6px;padding:4px}
+.w-pane{padding:20px max(16px,3vw);max-width:1100px}
+.w-q{font-size:.85rem;color:var(--muted)}
+.w-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.w-col{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.w-col.pick{border:2px solid var(--accent)}
+.w-col h3{margin:0;font-size:.95rem;line-height:1.3}
+.w-col dl{margin:0;display:grid;gap:6px;font-size:.86rem}.w-col dt{color:var(--muted);font-size:.78rem}.w-col dd{margin:0}
+.w-why{border-left:3px solid var(--accent);padding:4px 12px;margin:10px 0}
+.w-foot{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.w-foot button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:5px 12px;font-size:.88rem}
+@media(max-width:800px){.w{grid-template-columns:1fr}.w-nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.w-head{grid-template-columns:1fr}}
+
+/* ---------- 4 Story: the design told in pieces you can drive ---------- */
+.s-main{max-width:1240px}
+.s-ask{font-size:1.1rem;margin:.2rem 0 1.6rem}
+.s-sec{margin:0 0 40px}
+.s-sec>h2{display:flex;gap:10px;align-items:baseline}.s-sec>h2 .n{font-size:.8rem;color:var(--muted);font-weight:600}
+.s-fig{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.s-fig [data-s]{transition:opacity 180ms cubic-bezier(.23,1,.32,1)}
+.s-fig [data-s].off{opacity:0;pointer-events:none}.s-fig [data-s].past{opacity:.38}
+@media (prefers-reduced-motion:reduce){.s-fig [data-s]{transition:none}}
+.s-ctl{display:flex;gap:10px;align-items:center;margin:10px 0 4px;flex-wrap:wrap}
+.s-ctl button,.s-ev button,.s-opt button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:5px 12px;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.s-ctl button:active,.s-ev button:active,.s-opt button:active{transform:scale(.97)}
+.s-ctl button:disabled,.s-ev button:disabled{opacity:.4;cursor:default;transform:none}
+.s-dots{display:flex;gap:6px}.s-dots button{width:22px;height:22px;padding:0;border-radius:50%;font-size:.72rem;color:var(--muted)}
+.s-dots button[aria-current=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.s-cap{font-size:1rem;min-height:3.2em;margin:6px 0 0;max-width:70ch}
+.s-sm{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.s-sm{grid-template-columns:minmax(0,1fr)}}
+.s-sm svg .node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.s-sm svg .node.on rect{stroke:var(--fg);stroke-width:3}
+.s-sm svg .node.cur.on rect{stroke:var(--ok)}.s-sm svg .node.owed.on rect{stroke:var(--open)}.s-sm svg .node.draw.on rect{stroke:var(--accent)}
+.s-sm svg .edge{fill:none;stroke:var(--line);stroke-width:1.6}.s-sm svg .edge.hot{stroke:var(--fg);stroke-width:2.6}.s-sm svg .edge.fail{stroke-dasharray:5 4}
+.s-sm svg .ah{fill:var(--line)}.s-sm svg .alert{fill:var(--open);font-weight:600}
+.s-ev{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.s-read{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem;display:grid;gap:6px}
+.s-read .row{display:flex;justify-content:space-between;gap:10px}
+.s-log{font-size:.82rem;color:var(--muted);margin:8px 0 0;padding-left:18px;max-height:9.5em;overflow:auto}
+.s-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.s-picks{grid-template-columns:minmax(0,1fr)}}
+.s-pk{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.s-pk .q{font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.s-opt{display:grid;gap:4px;margin-bottom:8px}.s-opt button{text-align:left;font-size:.86rem;line-height:1.35;background:none}
+.s-opt button[aria-pressed=true]{background:var(--surface);border-color:var(--fg);font-weight:600}
+.s-opt .tag{font-size:.7rem;font-weight:700;color:var(--ok);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+.s-pk dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;font-size:.85rem}.s-pk dt{color:var(--muted)}.s-pk dd{margin:0}
+.s-note{font-size:.8rem;color:var(--muted);margin-top:6px}
+.s-ev button,.s-ctl button{font-size:.85rem}
+.s-sm svg text{font-size:15px}.s-sm svg .t{font-size:16px}
+@media(max-width:600px){.s-fig{overflow-x:auto}.s-fig svg{min-width:620px}}
+
+/* ---------- picker (PICKER.md, verbatim) ---------- */
+.proto-picker{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(10,10,10,.82);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 8px 24px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;line-height:1;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.proto-picker-highlight{position:absolute;top:4px;left:0;height:28px;border-radius:999px;background:rgba(255,255,255,.12)}
+.proto-picker[data-ready] .proto-picker-highlight{transition:transform 250ms cubic-bezier(.23,1,.32,1),width 250ms cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){.proto-picker[data-ready] .proto-picker-highlight{transition:none}}
+.proto-picker-item{position:relative;display:flex;align-items:center;height:28px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.55);font:inherit;cursor:pointer;transition:color 150ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){.proto-picker-item:hover{color:rgba(255,255,255,.85)}}
+.proto-picker-item:active{transform:scale(.97)}
+.proto-picker-item:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}
+.proto-picker-item[data-active]{color:#fff}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<nav class="proto-picker" aria-label="Prototype variants">
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  <button class="proto-picker-item" data-active aria-current="true">Brief</button>
+  <button class="proto-picker-item">Review</button>
+  <button class="proto-picker-item">Workbench</button>
+  <button class="proto-picker-item">Story</button>
+</nav>
+<script src="data.js"></script>
+<script>
+{
+const esc = s => String(s);
+const table = (cols, rows, opts = {}) => `<div class="wide"><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr${opts.pick && opts.pick(i) ? ' class="pick"' : ''}>${r.map((c, j) => `<td${opts.num && opts.num(j) ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const seamTable = s => table(["Option", ...s.cols], s.options.map(o => [o.label, ...o.cells]), { pick: i => s.options[i].pick });
+const opsTable = () => table(D.ops.cols, D.ops.rows.map(r => [r[0], r[1], `<span class="${r[2].startsWith('Neo4j') ? 'k-copy' : 'k-rec'}">${r[2]}</span>`, r[3]]), { num: j => j === 3 });
+const proofTable = () => table(D.proof.cols, D.proof.rows, { num: j => j > 0 });
+const failTable = () => table(["What happened", "In design A"], D.failures);
+const obsTable = () => table(["Piece that runs", "Signal", "Alert"], D.observe);
+const piecesTable = () => table(["#", "Piece", "Done when", "Waits on"], D.pieces.map(p => [p.n, `<code>${p.slug}</code>`, p.done, p.waits.length ? p.waits.join(', ') : 'nothing']));
+const door = () => `<div class="wide"><pre>${D.door.code}</pre></div>${D.door.text.map(t => `<p>${t}</p>`).join('')}`;
+
+/* ---------- shape: caps on the fields an agent fills ---------- */
+const SHAPE = { title: 12, ask: 25, q: 8, pick: 10, why: 20, risk: 14 };
+const words = h => h.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+const ASK = "I need a yes on four picks; piece 1 can land at once as a fix under your rule of 2026-11-18. " + D.lead;
+function shapeCheck() {
+  const out = [], f = (key, cap, text, sentences) => {
+    const n = words(text), ss = (text.replace(/<[^>]+>/g, '').match(/[.;](\s|$)/g) || []).length;
+    const why = n > cap ? `${n}/${cap} words` : sentences && ss > 1 ? `${ss} sentences, cap 1` : '';
+    if (why) out.push({ key, why });
+  };
+  f('title', SHAPE.title, D.title); f('ask', SHAPE.ask, ASK, true);
+  D.seams.forEach((s, i) => ['q', 'pick', 'why', 'risk'].forEach(k => f(`seams.${i}.${k}`, SHAPE[k], s[k], k === 'why')));
+  return out;
+}
+
+/* ---------- 1 Brief ---------- */
+const brief = {
+  html: () => `
+<header class="b-bar"><b>${D.slug}</b><span class="muted">${D.version} · ${D.date}</span><span class="grow"></span><button class="b-lint" aria-pressed="false" title="Caps: title 12 words, ask 1 sentence/25, question 8, pick 10, why 1 sentence/20, risk 14">Shape check</button><span class="chip open">4 picks wait on you</span></header>
+<main class="b-main"><div class="b-col">
+  <h1 data-f="title">${D.title}</h1>
+  <p class="b-ask" data-f="ask">${ASK}</p>
+  <div class="b-cards" id="b-needs">${D.seams.map((s, i) => `
+    <div class="b-card"><div class="q" data-f="seams.${i}.q">${i + 1}. ${s.q}</div><div class="p" data-f="seams.${i}.pick">${s.pick}</div><div class="why" data-f="seams.${i}.why">${s.why}</div><div class="risk" data-f="seams.${i}.risk">Risk: ${s.risk}</div><a href="#d-${s.id}" data-open="d-${s.id}">${s.options.length - 1} other options</a></div>`).join('')}
+  </div>
+  <div id="b-model"></div><div class="b-seg" role="group" aria-label="Model"><button aria-pressed="false" data-fig="today">Today</button><button aria-pressed="true" data-fig="a">Design A</button></div>
+  <figure class="b-fig"><div id="b-figure">${FIG.a}</div></figure>
+  <p class="muted" style="font-size:.9rem">Three places choose a store today, and Hermes and claude.ai answer the same question from different copies. Design A: one door chooses; Neo4j becomes a copy with one writer.</p>
+  <h2 style="margin-top:24px" id="b-plan">Pieces, in order</h2>
+  <div class="b-pieces">${D.pieces.map((p, i) => `${i ? '<span class="ar">→</span>' : ''}<span class="pc${p.now ? ' now' : ''}">${p.n} ${p.slug}${p.now ? ' · can land now' : ''}</span>`).join('')}</div>
+  <div class="b-more">
+    <details id="d-settled"><summary><b>Settled</b><span>${D.settled.length} decisions from before this page, in your words.</span></summary><div class="body"><ul>${D.settled.map(s => `<li>${s}</li>`).join('')}</ul></div></details>
+    <details id="d-door"><summary><b>The door</b><span>A caller names the question, never the store; one table picks it.</span></summary><div class="body">${door()}</div></details>
+    <details id="d-ops"><summary><b>Operations</b><span>Every operation but cypher and ask moves to Postgres.</span></summary><div class="body">${opsTable()}</div></details>
+    <details id="d-proof"><summary><b>Proof</b><span>${D.proof.finding}</span></summary><div class="body">${proofTable()}<h3>Each failure replayed</h3>${failTable()}</div></details>
+    ${D.seams.map((s, i) => `<details id="d-${s.id}"><summary><b>Seam ${i + 1}</b><span>${s.q}: ${s.pick}.</span></summary><div class="body">${seamTable(s)}<p class="muted">${s.why}</p></div></details>`).join('')}
+    <details id="d-obs"><summary><b>Observability</b><span>One log line per read, a nightly parity check, three alerts.</span></summary><div class="body">${obsTable()}</div></details>
+    <details id="d-pieces"><summary><b>Pieces</b><span>Five pieces; the files each owns and its done.</span></summary><div class="body">${piecesTable()}</div></details>
+    <details id="d-later"><summary><b>Not in A</b><span>The object model and the tenant in every key: design B.</span></summary><div class="body"><p>${D.later}</p></div></details>
+  </div>
+</div>
+<nav class="b-out" aria-label="Outline">
+  <h4>Needs you</h4>${D.seams.map((s, i) => `<a href="#d-${s.id}" data-open="d-${s.id}" data-spy="d-${s.id}"><span class="dot open"></span>${i + 1}. ${s.q}</a>`).join('')}
+  <h4>The design</h4>
+  <a href="#b-model" data-spy="b-model"><span class="dot"></span>Model</a>
+  <a href="#b-plan" data-spy="b-plan"><span class="dot"></span>Pieces, in order</a>
+  ${[["d-settled","Settled"],["d-door","The door"],["d-ops","Operations"],["d-proof","Proof"],["d-obs","Observability"],["d-pieces","Pieces in detail"],["d-later","Not in A"]].map(([id, l]) => `<a href="#${id}" data-open="${id}" data-spy="${id}"><span class="dot"></span>${l}</a>`).join('')}
+  <div class="count">${D.seams.length} picks open · piece 1 can land now</div>
+</nav>
+</main>`,
+  init(root) {
+    const over = shapeCheck(), lint = root.querySelector('.b-lint');
+    over.forEach(o => { const el = root.querySelector(`[data-f="${o.key}"]`); if (el) el.dataset.over = o.why; });
+    lint.textContent = over.length ? `Shape check · ${over.length} over` : 'Shape check · clean';
+    const setLint = on => { lint.setAttribute('aria-pressed', on); on ? root.dataset.lint = '' : delete root.dataset.lint; };
+    setLint(new URLSearchParams(location.search).has('lint'));
+    lint.onclick = () => setLint(lint.getAttribute('aria-pressed') !== 'true');
+    root.querySelectorAll('[data-fig]').forEach(b => b.onclick = () => {
+      root.querySelectorAll('[data-fig]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      root.querySelector('#b-figure').innerHTML = FIG[b.dataset.fig];
+    });
+    root.querySelectorAll('[data-open]').forEach(a => a.onclick = () => { root.querySelector('#' + a.dataset.open).open = true; });
+    const spies = [...root.querySelectorAll('.b-out [data-spy]')], seen = new Map();
+    const targets = spies.map(a => root.querySelector('#' + a.dataset.spy));
+    const io = new IntersectionObserver(es => { es.forEach(e => seen.set(e.target, e.isIntersecting));
+      const i = targets.findIndex(t => seen.get(t)); spies.forEach((a, j) => a.setAttribute('aria-current', j === i)); }, { rootMargin: '-70px 0px -55% 0px' });
+    targets.forEach(t => io.observe(t));
+  }
+};
+
+/* ---------- 2 Review ---------- */
+const LABELS = [["Clarify", "Say this more plainly, with an example."], ["Out of scope", "Drop this from the design."], ["Alternatives?", "Show the alternatives you weighed here."], ["Looks good", "Keep as is."]];
+const STORE = 'proto-design-shell-notes';
+let notes = [];
+const review = {
+  html: () => `
+<div class="r-top"><b>${D.slug}</b><span class="muted">${D.version} · ${D.date}</span><span class="grow"></span><span class="muted" id="r-count"></span><button id="r-copy">Copy feedback</button><button class="primary" id="r-ok">Copy approval</button></div>
+<div class="r-wrap">
+  <div class="r-doc"><nav class="r-rail" id="r-rail"></nav><article id="r-art">
+    <h1>${D.title}</h1><p>${D.lead}</p>
+    <section id="s-needs" data-l="Needs you"><h2>What I need from you</h2><ol>${D.seams.map(s => `<li><a href="#s-${s.id}">${s.q}</a>: ${s.pick}.</li>`).join('')}</ol><p>Piece 1 is a fix for a broken thing and can land at once.</p></section>
+    <section id="s-model" data-l="Model"><h2>The model</h2><figure>${FIG.today}</figure><figure style="margin-top:12px">${FIG.a}</figure></section>
+    <section id="s-door" data-l="Door"><h2>The door, as a caller uses it</h2>${door()}<h3>Where each operation goes</h3>${opsTable()}</section>
+    <section id="s-proof" data-l="Proof"><h2>Proof</h2><p>${D.proof.finding}</p>${proofTable()}<h3>Each failure replayed</h3>${failTable()}</section>
+    ${D.seams.map((s, i) => `<section id="s-${s.id}" data-l="Seam ${i + 1}"><h2>Seam ${i + 1}: ${s.q}</h2><div class="r-opts">${s.options.map(o => `<div class="r-opt${o.pick ? ' pick' : ''}"><b>${o.label}</b>${o.pick ? ' <span class="chip">my pick</span>' : ''}<dl>${s.cols.map((c, j) => `<dt>${c}</dt><dd>${o.cells[j]}</dd>`).join('')}</dl></div>`).join('')}</div><p>${s.why}</p></section>`).join('')}
+    <section id="s-obs" data-l="Observability"><h2>Observability</h2>${obsTable()}</section>
+    <section id="s-pieces" data-l="Pieces"><h2>Pieces</h2>${piecesTable()}</section>
+    <section id="s-later" data-l="Not in A"><h2>Not in design A</h2><p>${D.later}</p></section>
+  </article></div>
+  <aside class="r-side"><h2>Your marks</h2><p class="sample">Select any text to mark it. The two below are samples.</p><div id="r-notes"></div></aside>
+</div>`,
+  init(root) {
+    try { notes = JSON.parse(localStorage.getItem(STORE)) || null; } catch { notes = null; }
+    if (!notes) notes = [
+      { kind: "Comment", quote: "about 11 statements, same answer shapes", note: "Which 11? List them on the page.", sec: "s-mapa" },
+      { kind: "Out of scope", quote: "a 3,000-case bench", note: "Drop this from the design.", sec: "s-bench" } ];
+    const art = root.querySelector('#r-art'), side = root.querySelector('#r-notes');
+    const save = () => { try { localStorage.setItem(STORE, JSON.stringify(notes)); } catch {} };
+    const draw = () => {
+      side.innerHTML = notes.map((n, i) => `<div class="r-note" data-i="${i}"><q>${n.quote}</q><span class="chip${n.kind === 'Remove' || n.kind === 'Out of scope' ? ' open' : n.kind === 'Looks good' ? ' ok' : ''} kind">${n.kind}</span>${n.note}</div>`).join('');
+      root.querySelector('#r-count').textContent = notes.length + ' marks';
+      side.querySelectorAll('.r-note').forEach(el => el.onclick = () => { const m = art.querySelectorAll('mark.r-hl')[+el.dataset.i]; if (m) { m.scrollIntoView({ block: 'center', behavior: 'smooth' }); m.classList.add('flash'); setTimeout(() => m.classList.remove('flash'), 1200); } });
+    };
+    const highlight = (n) => {
+      const w = document.createTreeWalker(art, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const t = w.currentNode, at = t.data.indexOf(n.quote); if (at < 0) continue;
+        const r = document.createRange(); r.setStart(t, at); r.setEnd(t, at + n.quote.length);
+        const m = document.createElement('mark'); m.className = 'r-hl' + (n.kind === 'Remove' || n.kind === 'Out of scope' ? ' del' : ''); r.surroundContents(m); return; }
+    };
+    notes.forEach(highlight); draw();
+    let tool = null;
+    const close = () => { tool?.remove(); tool = null; };
+    root.querySelector('.r-doc').addEventListener('mouseup', e => {
+      if (tool && tool.contains(e.target)) return;
+      const sel = getSelection(); const q = sel.toString().trim(); close();
+      if (!q || q.length > 300 || !art.contains(sel.anchorNode)) return;
+      const rect = sel.getRangeAt(0).getBoundingClientRect(), host = root.querySelector('.r-doc').getBoundingClientRect();
+      tool = document.createElement('div'); tool.className = 'r-tool';
+      tool.style.left = Math.max(8, rect.left - host.left) + 'px'; tool.style.top = (rect.bottom - host.top + 8) + 'px';
+      tool.innerHTML = `<button data-k="Comment">Comment</button><button data-k="Remove">Remove</button><button data-k="Replace">Replace</button><span class="sep"></span>${LABELS.map(l => `<button data-k="${l[0]}">${l[0]}</button>`).join('')}`;
+      root.querySelector('.r-doc').appendChild(tool);
+      const sec = sel.anchorNode.parentElement.closest('section')?.id || '';
+      const add = (kind, note) => { const n = { kind, quote: q.slice(0, 160), note, sec }; notes.push(n); save(); highlight(n); draw(); close(); getSelection().removeAllRanges(); };
+      tool.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const k = b.dataset.k, label = LABELS.find(l => l[0] === k);
+        if (label) return add(k, label[1]);
+        if (k === 'Remove') return add(k, 'Remove this.');
+        tool.innerHTML = `<textarea placeholder="${k === 'Replace' ? 'Replace with…' : 'Your note'}"></textarea><button data-s>Save ⌘↵</button>`;
+        const ta = tool.querySelector('textarea'); ta.focus();
+        const go = () => ta.value.trim() && add(k, (k === 'Replace' ? 'Replace with: ' : '') + ta.value.trim());
+        tool.querySelector('[data-s]').onclick = go; ta.onkeydown = ev => { if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) go(); if (ev.key === 'Escape') close(); };
+      });
+    });
+    const copy = text => navigator.clipboard?.writeText(text);
+    root.querySelector('#r-copy').onclick = () => copy(`Review of ${D.slug} ${D.version}: not approved. Address every mark below, then republish with "Changed since ${D.version}".\n\n` + notes.map((n, i) => `${i + 1}. [${n.kind}] #${n.sec} "${n.quote}"\n   ${n.note}`).join('\n'));
+    root.querySelector('#r-ok').onclick = () => copy(`Approved ${D.slug} ${D.version} with your picks.` + (notes.length ? ' Fold in these marks:\n' + notes.map(n => `- [${n.kind}] "${n.quote}": ${n.note}`).join('\n') : ''));
+    const rail = root.querySelector('#r-rail'), secs = [...art.querySelectorAll('section')];
+    rail.innerHTML = secs.map(s => `<a href="#${s.id}" data-l="${s.dataset.l}" aria-label="${s.dataset.l}"></a>`).join('');
+    const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting && rail.querySelectorAll('a').forEach(a => a.classList.toggle('cur', a.getAttribute('href') === '#' + e.target.id))); }, { rootMargin: '-40% 0px -55% 0px' });
+    secs.forEach(s => io.observe(s));
+  }
+};
+
+/* ---------- 3 Workbench ---------- */
+const PANES = [
+  ...D.seams.map((s, i) => ({ id: s.id, group: "Needs you", name: s.q, chip: '<span class="chip open">open</span>', html: () => `
+    <div class="w-q">Seam ${i + 1} of ${D.seams.length}</div><h2>${s.q}</h2>
+    <div class="w-cols">${s.options.map(o => `<div class="w-col${o.pick ? ' pick' : ''}"><h3>${o.label}</h3>${o.pick ? '<span class="chip" style="align-self:start">my pick</span>' : ''}<dl>${s.cols.map((c, j) => `<div><dt>${c}</dt><dd>${o.cells[j]}</dd></div>`).join('')}</dl></div>`).join('')}</div>
+    <div class="w-why"><b>Why:</b> ${s.why}<br><span class="muted">Risk: ${s.risk}</span></div>` })),
+  { id: "model", group: "The design", name: "Model", html: () => `<h2>The model</h2><figure>${FIG.today}</figure><figure style="margin-top:12px">${FIG.a}</figure>` },
+  { id: "door", group: "The design", name: "The door", html: () => `<h2>The door, as a caller uses it</h2>${door()}<h3>Where each operation goes</h3>${opsTable()}` },
+  { id: "proof", group: "The design", name: "Proof", html: () => `<h2>Proof</h2><p>${D.proof.finding}</p>${proofTable()}<h3>Each failure replayed</h3>${failTable()}` },
+  { id: "obs", group: "The design", name: "Observability", html: () => `<h2>Observability</h2>${obsTable()}` },
+  { id: "pieces", group: "Plan", name: "Pieces", html: () => `<h2>Pieces</h2>${piecesTable()}` },
+  { id: "settled", group: "Plan", name: "Settled", html: () => `<h2>Settled before this page</h2><ul>${D.settled.map(s => `<li>${s}</li>`).join('')}</ul>` },
+  { id: "later", group: "Plan", name: "Not in A", html: () => `<h2>Not in design A</h2><p>${D.later}</p>` } ];
+let wCur = 0;
+const workbench = {
+  html: () => `<div class="w"><nav class="w-nav" id="w-nav"></nav><main class="w-main">
+    <div class="w-head"><div><h1>${D.title}</h1><p class="muted" style="margin:.3rem 0 0;font-size:.9rem">${D.seams.length} picks wait on you · piece 1 can land now · j / k to move</p></div><figure>${FIG.a}</figure></div>
+    <div class="w-pane" id="w-pane"></div></main></div>`,
+  init(root) {
+    const nav = root.querySelector('#w-nav'), pane = root.querySelector('#w-pane');
+    const show = i => { wCur = (i + PANES.length) % PANES.length; const p = PANES[wCur];
+      pane.innerHTML = p.html() + `<div class="w-foot">${wCur ? `<button data-go="${wCur - 1}">← ${PANES[wCur - 1].name}</button>` : ''}${wCur < PANES.length - 1 ? `<button data-go="${wCur + 1}">${PANES[wCur + 1].name} →</button>` : ''}</div>`;
+      pane.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(+b.dataset.go));
+      nav.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-current', j === wCur));
+      history.replaceState(null, '', location.pathname + location.search + '#' + p.id); };
+    let g = '';
+    nav.innerHTML = `<div class="id">${D.slug}</div><div class="meta">${D.version} · ${D.date}</div>` + PANES.map((p, i) => (p.group !== g ? `<h4>${g = p.group}</h4>` : '') + `<button data-i="${i}"><span>${p.name}</span>${p.chip || ''}</button>`).join('') + `<div class="prog">0 of ${D.seams.length} picks answered</div>`;
+    nav.querySelectorAll('button').forEach(b => b.onclick = () => show(+b.dataset.i));
+    document.onkeydown = e => { if (variantNow !== 2 || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; if (e.key === 'j') show(wCur + 1); if (e.key === 'k') show(wCur - 1); };
+    const h = PANES.findIndex(p => '#' + p.id === location.hash); show(h >= 0 ? h : 0);
+  }
+};
+
+/* ---------- 4 Story ---------- */
+// Build-up figure: each part carries data-s="from[-to]"; parts after the step hide, earlier ones dim.
+const STEPS = [
+  "Today four callers read the graph, and each picks a store itself. Hermes and claude.ai answer \"who is this party\" from different copies, and writers write Neo4j inline with no retry: 86 failed writes in 30 days.",
+  "Design A puts one door in front of both stores. A caller names the question, never the store; one checked-in table picks it.",
+  "The door sends every read to Postgres, the record. The id-level check found nothing current in Neo4j that Postgres lacks.",
+  "Neo4j becomes a copy with one writer: the case pass draws each case whole, and a case stays owed until its version matches the record's.",
+  "Only cypher and ask still read the copy, while a 3,000-case bench decides whether Neo4j stays.",
+  "The whole of design A. Writers write the record in one transaction, as today; nothing else writes Neo4j."
+];
+const STORY_FIG = `<svg viewBox="0 0 960 250" role="img" aria-label="Design A, built one part at a time">
+<g data-s="1"><rect class="box" x="10" y="30" width="170" height="36" rx="5"/><text x="20" y="53">Casos screens</text>
+<rect class="box" x="10" y="80" width="170" height="36" rx="5"/><text x="20" y="103">Hermes</text>
+<rect class="box" x="10" y="130" width="170" height="36" rx="5"/><text x="20" y="153">claude.ai (MCP)</text>
+<rect class="box" x="10" y="180" width="170" height="36" rx="5"/><text x="20" y="203">Pipeline writers</text>
+<rect class="box rec" x="640" y="40" width="300" height="64" rx="6"/><text x="655" y="66" class="t">Postgres (the record)</text>
+<rect class="box copy" x="640" y="150" width="300" height="64" rx="6"/><text x="655" y="176" class="t">Neo4j</text></g>
+<g data-s="1-1"><path d="M180,48 C400,48 400,170 638,170" class="ln copy"/><path d="M180,98 C420,98 420,180 638,180" class="ln copy"/>
+<path d="M180,148 C420,148 420,80 638,80" class="ln rec"/><path d="M180,200 L638,205" class="ln copy" stroke-dasharray="5 4"/>
+<text x="250" y="92" class="m">Hermes: Neo4j</text><text x="250" y="142" class="m">claude.ai: Postgres</text><text x="260" y="234" class="m">writers also write Neo4j inline</text></g>
+<g data-s="2"><rect class="box door" x="300" y="30" width="200" height="136" rx="6"/><text x="315" y="55" class="t">Knowledge door</text><text x="315" y="78" class="m">one table: operation → store</text><text x="315" y="98" class="m">logs knowledge.read</text>
+<path d="M180,48 L298,60" class="ln"/><path d="M180,98 L298,98" class="ln"/><path d="M180,148 L298,140" class="ln"/>
+<path d="M180,200 C420,225 420,100 638,100" class="ln rec"/><text x="200" y="240" class="m">record write only</text></g>
+<g data-s="3"><path d="M500,72 L638,72" class="ln rec" stroke-width="3"/><text x="515" y="64" class="m">all reads</text><text x="655" y="88" class="m">answers every operation but two</text></g>
+<g data-s="4"><path d="M880,104 L880,148" class="ln copy" stroke-dasharray="5 4"/><text x="760" y="128" class="m">case pass draws it</text><text x="708" y="176" class="t">(the copy, on trial)</text></g>
+<g data-s="5"><path d="M500,140 C570,140 570,175 638,175" class="ln copy"/><text x="515" y="160" class="m">cypher, ask</text><text x="655" y="198" class="m">cypher, ask; bench arms</text></g>
+</svg>`;
+// The copy's life for one case: states, events, and what each read sees.
+const SM = {
+  states: { cur: "Current", owed: "Owed", draw: "Drawing" },
+  events: [
+    { id: "change", label: "Content changes in the record", from: "cur", to: "owed" },
+    { id: "pass", label: "Case pass starts a draw", from: "owed", to: "draw" },
+    { id: "nightly", label: "Nightly check redraws it", from: "owed", to: "draw" },
+    { id: "ok", label: "Draw succeeds", from: "draw", to: "cur" },
+    { id: "fail", label: "Draw fails (HTTP 408)", from: "draw", to: "owed" },
+    { id: "wait", label: "6 hours pass", from: "owed", to: "owed" } ],
+  edges: { "cur>owed": "M190,70 C300,20 420,20 520,70", "owed>draw": "M560,110 C560,170 470,200 400,205", "draw>cur": "M260,205 C180,200 140,160 140,110", "draw>owed": "M400,225 C520,235 610,190 600,110" },
+  replay: ["change", "pass", "fail", "wait", "nightly", "ok"]
+};
+const SM_SVG = `<svg viewBox="0 0 700 250" role="img" aria-label="The copy's life for one case">
+<defs><marker id="s-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+${Object.entries(SM.edges).map(([k, d]) => `<path id="e-${k.replace('>', '-')}" d="${d}" class="edge${k === 'draw>owed' ? ' fail' : ''}" marker-end="url(#s-ah)"/>`).join('')}
+<text x="300" y="22" class="m">content changes</text><text x="580" y="170" class="m">pass or nightly</text><text x="110" y="185" class="m">draw succeeds</text><text x="470" y="245" class="m">draw fails</text>
+<g class="node cur" data-n="cur"><rect x="70" y="70" width="140" height="44" rx="22"/><text x="140" y="97" text-anchor="middle" class="t">Current</text></g>
+<g class="node owed" data-n="owed"><rect x="500" y="70" width="140" height="44" rx="22"/><text x="570" y="97" text-anchor="middle" class="t">Owed</text></g>
+<g class="node draw" data-n="draw"><rect x="260" y="185" width="140" height="44" rx="22"/><text x="330" y="212" text-anchor="middle" class="t">Drawing</text></g>
+<text x="500" y="140" class="alert" id="s-alert" visibility="hidden">alert: owed over 6 h</text>
+</svg>`;
+const story = {
+  html: () => `
+<header class="b-bar"><b>${D.slug}</b><span class="muted">${D.version} · ${D.date}</span><span class="grow"></span><span class="chip open">4 picks wait on you</span></header>
+<main class="b-main s-main"><div class="b-col">
+  <h1>${D.title}</h1>
+  <p class="s-ask">Four picks need your yes. Piece 1 can land now, as a fix under your rule of 2026-11-18.</p>
+  <section class="s-sec" id="s-build"><h2><span class="n">1</span>The design, one part at a time</h2>
+    <figure class="s-fig">${STORY_FIG}</figure>
+    <div class="s-ctl"><button data-step="-1" aria-label="Previous part">←</button><div class="s-dots">${STEPS.map((_, i) => `<button data-go="${i}" aria-label="Part ${i + 1}">${i + 1}</button>`).join('')}</div><button data-step="1" aria-label="Next part">→</button></div>
+    <p class="s-cap" aria-live="polite"></p></section>
+  <section class="s-sec" id="s-life"><h2><span class="n">2</span>The copy's life, for one case</h2>
+    <div class="s-sm"><figure class="s-fig">${SM_SVG}</figure>
+      <div><div class="s-read" aria-live="polite"></div>
+        <div class="s-ev">${SM.events.map(e => `<button data-ev="${e.id}">${e.label}</button>`).join('')}</div>
+        <div class="s-ctl"><button data-replay>Replay CA1014's HTTP 408</button><button data-reset>Reset</button></div>
+        <ol class="s-log"></ol></div></div>
+    <p class="s-note">Drawn by hand for this prototype. A real page plays the statechart skill's checked model, with its failure paths marked.</p></section>
+  <section class="s-sec" id="s-picks"><h2><span class="n">3</span>Four picks</h2>
+    <div class="s-picks">${D.seams.map((s, i) => `<div class="s-pk" id="s-pk-${i}" data-seam="${i}"><div class="q">${i + 1}. ${s.q}</div>
+      <div class="s-opt">${s.options.map((o, j) => `<button data-o="${j}" aria-pressed="${!!o.pick}">${o.label}${o.pick ? '<span class="tag">pick</span>' : ''}</button>`).join('')}</div><dl></dl></div>`).join('')}</div></section>
+  <div class="b-more">
+    <details id="s-proof"><summary><b>Proof</b><span>${D.proof.finding}</span></summary><div class="body">${proofTable()}<h3>Each failure replayed</h3>${failTable()}</div></details>
+    <details id="s-obs"><summary><b>Observability</b><span>One log line per read, a nightly parity check, three alerts.</span></summary><div class="body">${obsTable()}</div></details>
+    <details id="s-pieces"><summary><b>Pieces</b><span>Five pieces; piece 1 can land now.</span></summary><div class="body">${piecesTable()}</div></details>
+  </div>
+</div>
+<nav class="b-out" aria-label="Outline">
+  <h4>Needs you</h4>${D.seams.map((s, i) => `<a href="#s-pk-${i}" data-spy="s-pk-${i}"><span class="dot open"></span>${i + 1}. ${s.q}</a>`).join('')}
+  <h4>The story</h4>${[["s-build","The design, built up"],["s-life","The copy's life"],["s-picks","Four picks"],["s-proof","Proof"],["s-obs","Observability"],["s-pieces","Pieces"]].map(([id, l]) => `<a href="#${id}" data-spy="${id}"${/^s-(proof|obs|pieces)$/.test(id) ? ` data-open="${id}"` : ''}><span class="dot"></span>${l}</a>`).join('')}
+  <div class="count">4 picks open · piece 1 can land now</div>
+</nav>
+</main>`,
+  init(root) {
+    root.querySelectorAll('.b-out [data-open]').forEach(a => a.onclick = () => { root.querySelector('#' + a.dataset.open).open = true; });
+    const spies = [...root.querySelectorAll('.b-out [data-spy]')], targets = spies.map(a => root.querySelector('#' + a.dataset.spy)), seen = new Map();
+    const io = new IntersectionObserver(es => { es.forEach(e => seen.set(e.target, e.isIntersecting));
+      const i = targets.findIndex(t => seen.get(t)); spies.forEach((a, j) => a.setAttribute('aria-current', j === i)); }, { rootMargin: '-70px 0px -55% 0px' });
+    targets.forEach(t => t && io.observe(t));
+    // 1 build-up
+    const parts = [...root.querySelectorAll('#s-build [data-s]')], cap = root.querySelector('#s-build .s-cap'), dots = [...root.querySelectorAll('.s-dots button')];
+    let step = 0; const last = STEPS.length - 1;
+    const show = n => { step = Math.max(0, Math.min(last, n));
+      parts.forEach(p => { const [a, b = 99] = p.dataset.s.split('-').map(Number), s = step + 1;
+        p.classList.toggle('off', s < a || s > b); p.classList.toggle('past', step < last && s > a && s <= b); });
+      dots.forEach((d, i) => d.setAttribute('aria-current', i === step)); cap.textContent = STEPS[step];
+      root.querySelector('[data-step="-1"]').disabled = step === 0; root.querySelector('[data-step="1"]').disabled = step === last; };
+    root.querySelectorAll('[data-step]').forEach(b => b.onclick = () => show(step + +b.dataset.step));
+    dots.forEach((d, i) => d.onclick = () => show(i)); show(0);
+    // 2 state machine
+    let st = 'cur', hours = 0, timer = null; const log = root.querySelector('.s-log'), read = root.querySelector('.s-read');
+    const paint = (edge) => {
+      root.querySelectorAll('.s-sm .node').forEach(n => n.classList.toggle('on', n.dataset.n === st));
+      root.querySelectorAll('.s-sm .edge').forEach(e => e.classList.toggle('hot', e.id === 'e-' + edge));
+      root.querySelector('#s-alert').setAttribute('visibility', st === 'owed' && hours >= 6 ? 'visible' : 'hidden');
+      root.querySelectorAll('[data-ev]').forEach(b => b.disabled = SM.events.find(e => e.id === b.dataset.ev).from !== st);
+      const copy = st === 'cur' ? '<span class="chip ok">current</span>' : `<span class="chip open">stale${hours ? `, ${hours} h` : ''}</span>`;
+      read.innerHTML = `<div class="row"><span>party, timeline, Mapa → Postgres</span><span class="chip ok">current</span></div><div class="row"><span>cypher, ask → the copy</span>${copy}</div>`; };
+    const fire = id => { const e = SM.events.find(x => x.id === id); if (!e || e.from !== st) return;
+      hours = e.id === 'wait' ? hours + 6 : e.to === 'owed' && st === 'cur' ? 0 : hours; if (e.to === 'cur') hours = 0;
+      const edge = e.from === e.to ? '' : `${e.from}-${e.to}`; st = e.to;
+      log.insertAdjacentHTML('beforeend', `<li>${e.label} → <b>${SM.states[st]}</b>${st === 'owed' && hours >= 6 ? ' · alert fires' : ''}</li>`); log.scrollTop = log.scrollHeight; paint(edge); };
+    const reset = () => { clearInterval(timer); st = 'cur'; hours = 0; log.innerHTML = ''; paint(''); };
+    root.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { clearInterval(timer); fire(b.dataset.ev); });
+    root.querySelector('[data-reset]').onclick = reset;
+    root.querySelector('[data-replay]').onclick = () => { reset(); let i = 0; timer = setInterval(() => { fire(SM.replay[i++]); if (i >= SM.replay.length) clearInterval(timer); }, 900); };
+    reset();
+    // 3 option switcher
+    root.querySelectorAll('.s-pk').forEach(card => { const s = D.seams[+card.dataset.seam], dl = card.querySelector('dl');
+      const pick = j => { card.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.o === j));
+        dl.innerHTML = s.cols.slice(-s.options[j].cells.length).map((c, k) => `<dt>${c}</dt><dd>${s.options[j].cells[k]}</dd>`).join(''); };
+      card.querySelectorAll('[data-o]').forEach(b => b.onclick = () => pick(+b.dataset.o)); pick(Math.max(0, s.options.findIndex(o => o.pick))); });
+  }
+};
+
+const variants = [brief, review, workbench, story];
+let variantNow = 0;
+
+// Picker wiring, PICKER.md's reference with an init call after each mount.
+const stage = document.getElementById('stage');
+const picker = document.querySelector('.proto-picker');
+const highlight = picker.querySelector('.proto-picker-highlight');
+const items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+let current = 0;
+function moveHighlight() { const el = items[current]; highlight.style.width = el.offsetWidth + 'px'; highlight.style.transform = `translateX(${el.offsetLeft}px)`; }
+function mount(i) { stage.innerHTML = ''; variantNow = i; requestAnimationFrame(() => { stage.innerHTML = variants[i].html(); variants[i].init?.(stage); }); }
+function setActive(i) {
+  if (i < 0 || i >= variants.length) return;
+  current = i;
+  items.forEach((el, j) => { el.toggleAttribute('data-active', j === i); if (j === i) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current'); });
+  moveHighlight();
+  const url = new URL(location); url.searchParams.set('v', i + 1); if (i !== 2) url.hash = ''; history.replaceState(null, '', url);
+  mount(i);
+}
+items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
+window.addEventListener('resize', moveHighlight);
+document.addEventListener('keydown', (e) => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const num = parseInt(e.key, 10);
+  if (num >= 1 && num <= variants.length) setActive(num - 1);
+  else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length);
+  else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length);
+});
+const requested = parseInt(new URLSearchParams(location.search).get('v'), 10);
+setActive(requested >= 1 && requested <= variants.length ? requested - 1 : 0);
+requestAnimationFrame(() => requestAnimationFrame(() => picker.setAttribute('data-ready', '')));
+}
+</script>
+</body>
+</html>

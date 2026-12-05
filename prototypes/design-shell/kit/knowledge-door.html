@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>troti-cores · design A design</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #141414); --fg: light-dark(#1c1c1c, #e8e8e8); --muted: light-dark(#656565, #a0a0a0);
+  --line: light-dark(#d8d8d8, #333333); --surface: light-dark(#f6f6f4, #1d1d1d); --accent: light-dark(#1f6feb, #6ea8ff);
+  --open: light-dark(#b85a06, #f0a35c); --ok: light-dark(#1d7a46, #5cc98a);
+  --tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ease: cubic-bezier(.23, 1, .32, 1);
+}
+:root[data-theme="light"] { color-scheme: light; } :root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; overflow-x: clip; }
+a { color: var(--accent); }
+code { font: .88em ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+h1 { font-size: clamp(26px, 3.6vw, 38px); line-height: 1.12; letter-spacing: -.02em; margin: 0 0 .5rem; text-wrap: balance; }
+h2 { font-size: 1.3rem; margin: 0 0 .5rem; line-height: 1.25; }
+p { max-width: 70ch; }
+[id] { scroll-margin-top: 64px; }
+button { font: inherit; cursor: pointer; }
+.muted { color: var(--muted); }
+.chip { font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--tint); color: var(--accent); white-space: nowrap; }
+.chip.open { background: color-mix(in srgb, var(--open) 14%, transparent); color: var(--open); }
+
+.bar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px max(16px, 4vw); display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.bar .grow { flex: 1; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 24px max(16px, 4vw) 6rem; display: grid; grid-template-columns: minmax(0, 1fr) 224px; gap: 40px; align-items: start; }
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } .outline { display: none; } }
+section { padding-top: 1.5rem; }
+
+.ask { font-size: 1.1rem; margin: .2rem 0 1.4rem; }
+.cards { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 12px; margin: 0 0 1.5rem; }
+@media (max-width: 1280px) { .cards { --n: 2 !important; } }
+@media (max-width: 600px) { .cards { --n: 1 !important; } }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card .q { font-size: .85rem; color: var(--muted); } .card .p { font-weight: 650; line-height: 1.3; }
+.card .why { font-size: .9rem; } .card .risk { font-size: .85rem; color: var(--muted); } .card a { font-size: .85rem; margin-top: auto; }
+
+.outline { position: sticky; top: 64px; font-size: .88rem; border-left: 1px solid var(--line); padding: 2px 0 2px 14px; max-height: calc(100vh - 88px); overflow: auto; }
+.outline h4 { font-size: .75rem; font-weight: 600; color: var(--muted); margin: 14px 0 4px; } .outline h4:first-child { margin-top: 0; }
+.outline a { display: flex; gap: 8px; align-items: baseline; color: var(--muted); text-decoration: none; padding: 3px 0; line-height: 1.35; }
+.outline a::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--line); transform: translateY(-1px); }
+.outline a.open::before { background: var(--open); }
+.outline a[aria-current="true"] { color: var(--fg); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .outline a:hover { color: var(--fg); } }
+
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .9rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .82rem; }
+tr.pick td { background: var(--tint); }
+details { border-top: 1px solid var(--line); padding: 8px 0; }
+details > summary { cursor: pointer; list-style: none; position: relative; padding-left: 18px; }
+details > summary::before { content: ""; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform 160ms var(--ease); }
+details[open] > summary::before { transform: rotate(45deg); }
+
+figure { margin: 1rem 0; } figure svg { max-width: 100%; height: auto; display: block; }
+.pele { --pele-bg: var(--bg); --pele-fg: var(--fg); --pele-muted: var(--muted); --pele-line: var(--muted);
+  --pele-surface: var(--surface); --pele-surface-alt: var(--surface); --pele-border: var(--line); }
+.kit-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.kit-ctl button { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 4px 12px; font-size: .85rem; transition: transform 160ms var(--ease); }
+.kit-ctl button:active { transform: scale(.97); }
+.kit-ctl button:disabled { opacity: .4; cursor: default; transform: none; }
+
+.frames { display: grid; gap: 16px; counter-reset: frame; }
+.frames .frame { border: 1px solid var(--line); border-radius: 8px; padding: 10px; counter-increment: frame; }
+.frames .frame::after { content: counter(frame) ". " attr(data-caption); display: block; margin-top: 8px; font-size: .92rem; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 1rem 0; }
+.options > [data-option] { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.options > [data-option]::before { content: attr(data-option); display: block; font-weight: 650; margin-bottom: 6px; }
+.options > [data-pick] { background: var(--tint); border-color: var(--accent); }
+.options > [data-pick]::before { content: attr(data-option) " · pick"; }
+@media (max-width: 600px) { .frames .frame, .machine .chart { overflow-x: auto; } .frames .frame svg, .machine .chart svg { min-width: 560px; } }
+
+.machine { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .machine { grid-template-columns: minmax(0, 1fr); } }
+.machine .pele-node.on rect, .machine .pele-node.on path { stroke: var(--accent) !important; stroke-width: 3px !important; }
+.machine .pele-edge.hot path { stroke: var(--fg) !important; stroke-width: 2.6px !important; }
+.machine dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0 0 8px; font-size: .9rem; }
+.machine dt { font-weight: 600; } .machine dd { margin: 0; }
+.machine dt.on { color: var(--accent); } .machine dt.on + dd { color: var(--fg); font-weight: 600; }
+.machine ol { font-size: .82rem; color: var(--muted); padding-left: 18px; max-height: 9.5em; overflow: auto; }
+
+@media (prefers-reduced-motion: reduce) { details > summary::before, .kit-ctl button { transition: none; } }
+</style>
+</head>
+<body>
+<header class="bar"><b id="slug"></b><span class="muted" id="meta"></span><span class="grow"></span><span class="chip open" id="waiting"></span></header>
+<div class="layout">
+<main id="main">
+  <div id="first"></div>
+  <section id="model" data-nav="The model">
+    <h2>The model</h2>
+    <figure class="frames">
+      <div class="frame" data-caption="Today each caller picks a store, so Hermes and claude.ai answer one question from different copies."><svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 414 334" width="414" height="334" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="flowchart"><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="L_S_N_0"><path d="M152.46,32L252.58,32C273.1,32 273.1,108 293.61,108L299.61,108"/><path class="pele-marker" d="M306.61,108L298.61,111.36L298.61,104.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_H_N_0"><path d="M152.46,120L299.61,120"/><path class="pele-marker" d="M306.61,120L298.61,123.36L298.61,116.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_C_P_0"><path d="M152.46,208L279.11,208C286.8,208 286.8,292 294.49,292L299.61,292"/><path class="pele-marker" d="M306.61,292L298.61,295.36L298.61,288.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_W_P_0"><path d="M152.46,308L299.61,308"/><path class="pele-marker" d="M306.61,308L298.61,311.36L298.61,304.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_W_N_0"><path d="M152.46,292C162.71,292 162.71,167 172.96,167L279.11,167C286.8,167 286.8,132 294.49,132L299.61,132" stroke-dasharray="3 4"/><path class="pele-marker" d="M306.61,132L298.61,135.36L298.61,128.64Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-edge-labels" font-size="14"><g class="pele-edge-label" data-id="L_H_N_0"><rect x="184.3" y="109.5" width="83.47" height="21" rx="3" fill="var(--_bg)"/><text x="226.04" y="124.9" text-anchor="middle">party: Neo4j</text></g><g class="pele-edge-label" data-id="L_C_P_0"><rect x="174.96" y="197.5" width="102.15" height="21" rx="3" fill="var(--_bg)"/><text x="226.04" y="212.9" text-anchor="middle">party: Postgres</text></g><g class="pele-edge-label" data-id="L_W_N_0"><rect x="178.08" y="156.5" width="95.92" height="21" rx="3" fill="var(--_bg)"/><text x="226.04" y="171.9" text-anchor="middle">inline, no retry</text></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rect" data-id="S" transform="translate(81.56,32)"><rect x="-70.9" y="-24" width="141.81" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Casos screens</text></g><g class="pele-node pele-shape-cyl" data-id="N" transform="translate(345.51,120)"><path d="M-38.9,-24A38.9,6 0 0 1 38.9,-24V24A38.9,6 0 0 1 -38.9,24Z" fill="var(--_s)" stroke="var(--_b)"/><path d="M-38.9,-24A38.9,6 0 0 0 38.9,-24" fill="none" stroke="var(--_b)"/><text class="pele-label" x="0" y="8.6" text-anchor="middle">Neo4j</text></g><g class="pele-node pele-shape-rect" data-id="H" transform="translate(106.46,120)"><rect x="-46" y="-24" width="92" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Hermes</text></g><g class="pele-node pele-shape-rect" data-id="C" transform="translate(102.45,208)"><rect x="-50.02" y="-24" width="100.03" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">claude.ai</text></g><g class="pele-node pele-shape-cyl" data-id="P" transform="translate(356.18,294.92)"><path d="M-49.57,-24A49.57,7.08 0 0 1 49.57,-24V24A49.57,7.08 0 0 1 -49.57,24Z" fill="var(--_s)" stroke="var(--_b)"/><path d="M-49.57,-24A49.57,7.08 0 0 0 49.57,-24" fill="none" stroke="var(--_b)"/><text class="pele-label" x="0" y="9.14" text-anchor="middle">Postgres</text></g><g class="pele-node pele-shape-rect" data-id="W" transform="translate(80.23,296)"><rect x="-72.23" y="-24" width="144.46" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Pipeline writers</text></g></g></svg></div>
+      <div class="frame" data-caption="Design A: one door picks the store; Neo4j becomes a copy with one writer, the case pass."><svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 973 240" width="973" height="240" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_r:var(--pele-radius,4px);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="flowchart"><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge" data-id="L_S_K_0"><path d="M149.81,32C167.31,32 167.31,108 184.81,108L190.81,108"/><path class="pele-marker" d="M197.81,108L189.81,111.36L189.81,104.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_H_K_0"><path d="M149.81,120L190.81,120"/><path class="pele-marker" d="M197.81,120L189.81,123.36L189.81,116.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_C_K_0"><path d="M149.81,208C167.31,208 167.31,132 184.81,132L190.81,132"/><path class="pele-marker" d="M197.81,132L189.81,135.36L189.81,128.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_K_P_0"><path d="M349.42,112C359.67,112 359.67,81.75 369.92,81.75L455.33,81.75"/><path class="pele-marker" d="M462.33,81.75L454.33,85.11L454.33,78.39Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_K_N_0"><path d="M349.42,128C405.88,128 405.88,158.25 462.33,158.25L642.39,158.25C723.47,158.25 723.47,128 804.54,128L810.54,128"/><path class="pele-marker" d="M817.54,128L809.54,131.36L809.54,124.64Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge" data-id="L_P_N_0"><path d="M642.39,81.75L790.04,81.75C797.73,81.75 797.73,112 805.42,112L810.54,112" stroke-dasharray="3 4"/><path class="pele-marker" d="M817.54,112L809.54,115.36L809.54,108.64Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-edge-labels" font-size="14"><g class="pele-edge-label" data-id="L_K_P_0"><rect x="371.92" y="71.25" width="60.91" height="21" rx="3" fill="var(--_bg)"/><text x="402.38" y="86.65" text-anchor="middle">all reads</text></g><g class="pele-edge-label" data-id="L_K_N_0"><rect x="512.57" y="147.75" width="79.58" height="21" rx="3" fill="var(--_bg)"/><text x="552.36" y="163.15" text-anchor="middle">cypher, ask</text></g><g class="pele-edge-label" data-id="L_P_N_0"><rect x="664.89" y="71.25" width="123.15" height="21" rx="3" fill="var(--_bg)"/><text x="726.47" y="86.65" text-anchor="middle">case pass draws it</text></g></g><g class="pele-nodes"><g class="pele-node pele-shape-rect" data-id="S" transform="translate(78.9,32)"><rect x="-70.9" y="-24" width="141.81" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Casos screens</text></g><g class="pele-node pele-shape-rect" data-id="K" transform="translate(273.62,120)"><rect x="-75.81" y="-24" width="151.62" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Knowledge door</text></g><g class="pele-node pele-shape-rect" data-id="H" transform="translate(103.81,120)"><rect x="-46" y="-24" width="92" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Hermes</text></g><g class="pele-node pele-shape-rect" data-id="C" transform="translate(99.79,208)"><rect x="-50.02" y="-24" width="100.03" height="48" fill="var(--_s)" stroke="var(--_b)" style="rx:var(--_r)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">claude.ai</text></g><g class="pele-node pele-shape-cyl" data-id="P" transform="translate(552.36,81.75)"><path d="M-90.03,-24A90.03,12 0 0 1 90.03,-24V24A90.03,12 0 0 1 -90.03,24Z" fill="var(--_s)" stroke="var(--_b)"/><path d="M-90.03,-24A90.03,12 0 0 0 90.03,-24" fill="none" stroke="var(--_b)"/><text class="pele-label" x="0" y="11.6" text-anchor="middle">Postgres, the record</text></g><g class="pele-node pele-shape-cyl" data-id="N" transform="translate(891.13,120)"><path d="M-73.58,-24A73.58,10.51 0 0 1 73.58,-24V24A73.58,10.51 0 0 1 -73.58,24Z" fill="var(--_s)" stroke="var(--_b)"/><path d="M-73.58,-24A73.58,10.51 0 0 0 73.58,-24" fill="none" stroke="var(--_b)"/><text class="pele-label" x="0" y="10.86" text-anchor="middle">Neo4j, the copy</text></g></g></svg></div>
+    </figure>
+  </section>
+  <section id="life" data-nav="The copy's life">
+    <h2>The copy's life, for one case</h2>
+    <figure class="machine"><div class="chart"><svg xmlns="http://www.w3.org/2000/svg" class="pele pele-state" viewBox="0 0 345 344" width="345" height="344" style="max-width:100%;height:auto;--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg);--_fm:var(--pele-font-mono,monospace);font:16px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;font-family:var(--pele-font,sans-serif)" fill="var(--_fg)" role="graphics-document document" aria-roledescription="state"><g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round"><g class="pele-edge pele-transition" data-id="edge0"><path d="M224.7,22L224.7,59"/><path class="pele-marker" d="M224.7,66L221.34,58L228.06,58Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge1"><path d="M216.7,110L216.7,118.09C216.7,123.3 165.91,123.3 165.91,128.5L165.91,172"/><path class="pele-marker" d="M165.91,179L162.55,171L169.27,171Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge2"><path d="M157.91,223L157.91,232.63C157.91,238.81 96.09,238.81 96.09,245L96.09,270C96.09,274.09 219.74,277.16 219.74,281.25L219.74,285"/><path class="pele-marker" d="M219.74,292L216.38,284L223.1,284Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge3"><path d="M251.74,292L251.74,279.69C251.74,271.72 283.49,271.72 283.49,263.75L283.49,134.75C283.49,128.09 232.7,128.09 232.7,121.44L232.7,117"/><path class="pele-marker" d="M232.7,110L236.06,118L229.34,118Z" fill="var(--_l)" stroke="none"/></g><g class="pele-edge pele-transition" data-id="edge4"><path d="M235.74,292L235.74,245C235.74,239.38 173.91,239.38 173.91,233.75L173.91,230"/><path class="pele-marker" d="M173.91,223L177.27,231L170.55,231Z" fill="var(--_l)" stroke="none"/></g></g><g class="pele-edge-labels" font-size="14"><g class="pele-edge-label" data-id="edge1"><rect x="110.55" y="130.5" width="110.73" height="21" rx="3" fill="var(--_bg)"/><text x="165.91" y="145.9" text-anchor="middle">content changes</text></g><g class="pele-edge-label" data-id="edge2"><rect x="10" y="247" width="172.18" height="21" rx="3" fill="var(--_bg)"/><text x="96.09" y="262.4" text-anchor="middle">case pass or nightly check</text></g><g class="pele-edge-label" data-id="edge3"><rect x="232.81" y="190.5" width="101.37" height="21" rx="3" fill="var(--_bg)"/><text x="283.49" y="205.9" text-anchor="middle">draw succeeds</text></g><g class="pele-edge-label" data-id="edge4"><rect x="202.18" y="247" width="67.12" height="21" rx="3" fill="var(--_bg)"/><text x="235.74" y="262.4" text-anchor="middle">draw fails</text></g></g><g class="pele-nodes"><g class="pele-node pele-state-start" data-id="root_start" transform="translate(224.7,15)"><circle r="7" fill="var(--_l)"/></g><g class="pele-node pele-state" data-id="Current" transform="translate(224.7,88)"><rect x="-42.67" y="-22" width="85.34" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Current</text></g><g class="pele-node pele-state" data-id="Owed" transform="translate(165.91,201)"><rect x="-36.9" y="-22" width="73.79" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Owed</text></g><g class="pele-node pele-state" data-id="Drawing" transform="translate(235.74,314)"><rect x="-45.34" y="-22" width="90.67" height="44" rx="10" fill="var(--_s)" stroke="var(--_b)"/><text class="pele-label" x="0" y="5.6" text-anchor="middle">Drawing</text></g></g></svg></div><script type="application/json">{"start":"Current","say":{"Current":"cypher and ask read the same as the record.","Owed":"cypher and ask read an older copy; every other read is Postgres and current. Owed over 6 h alerts.","Drawing":"the case pass is redrawing the whole case."},"events":[{"label":"Content changes in the record","from":"Current","to":"Owed","edge":"edge1"},{"label":"Case pass or nightly check draws it","from":"Owed","to":"Drawing","edge":"edge2"},{"label":"Draw succeeds","from":"Drawing","to":"Current","edge":"edge3"},{"label":"Draw fails (HTTP 408)","from":"Drawing","to":"Owed","edge":"edge4"}],"replays":[{"label":"Replay CA1014's HTTP 408","events":["Content changes in the record","Case pass or nightly check draws it","Draw fails (HTTP 408)","Case pass or nightly check draws it","Draw succeeds"]}]}</script></figure>
+  </section>
+  <section id="seams" data-nav="The seams">
+    <h2>The seams</h2>
+    <details id="seam-store"><summary><b>What picks the store</b>: A checked-in table, operation to store.</summary><div class="wide"><table><tr><th>Option</th><th>Build</th><th>Change, rollback</th><th>Seen by</th><th>Failure</th></tr><tr class="pick"><td>A checked-in table, operation → store</td><td>one file in the door</td><td>a deploy; revert the line</td><td><code>knowledge.read</code> store field</td><td>a wrong row shows in the diff and the tests</td></tr><tr><td>A firm setting (agent-tool-settings)</td><td>a setting with bounds</td><td>no deploy</td><td>its change record</td><td>a person flips a store with no parity check</td></tr><tr><td>A per-call flag</td><td>a parameter on every operation</td><td>each caller</td><td>callers</td><td>callers pick stores again: today's problem</td></tr></table></div></details>
+    <details id="seam-feed"><summary><b>How the copy is fed</b>: The case pass draws it; owed until it matches.</summary><div class="wide"><table><tr><th>Option</th><th>Build</th><th>Freshness</th><th>Failure</th><th>Cost</th></tr><tr class="pick"><td>Case pass draws it; owed while its version ≠ the record's; nightly check redraws every stale case</td><td>delete the per-document writes; widen the nightly check from 3 rebuilds to all</td><td>minutes</td><td>a failed draw stays owed and is retried</td><td>fewer writes than today</td></tr><tr><td>An owed-row table in the record's transaction, drained with retry</td><td>a new table, a drainer, a parity check</td><td>seconds</td><td>retried per row</td><td>a third copy mechanism</td></tr><tr><td>Keep inline writes, add retries</td><td>retry wrappers in six modules</td><td>seconds</td><td>still no owed record</td><td>today's drift, slower</td></tr></table></div></details>
+    <details id="seam-mapa"><summary><b>Mapa reads in Postgres</b>: Port graph-read's statements one for one.</summary><div class="wide"><table><tr><th>Option</th><th>Build</th><th>Screens change?</th><th>Risk</th></tr><tr class="pick"><td>Port graph-read's statements one-for-one to SQL behind the door</td><td>about 11 statements, same answer shapes</td><td>no</td><td>low; parity test on three cases</td></tr><tr><td>One Ficha route (person and every tie in one answer)</td><td>a new route and a Ficha rewrite</td><td>yes</td><td>larger; better for the Ficha's fan-out</td></tr><tr><td>Read the Casos synced copy in the browser</td><td>new Electric shapes</td><td>yes</td><td>access is per case; the shape is firm-wide</td></tr></table></div></details>
+    <details id="seam-bench"><summary><b>Where the bench's 3,000 cases come from</b>: The 350 real cases copied to about 3,000.</summary><div class="wide"><table><tr><th>Option</th><th>Realism</th><th>Effort</th></tr><tr class="pick"><td>The 350 production cases copied with new case codes until ~3,000</td><td>real shapes and real hubs</td><td>one loader for both stores</td></tr><tr><td>A synthetic generator</td><td>only as good as its model</td><td>a model of our graphs first</td></tr><tr><td>Wait for real growth</td><td>exact</td><td>months</td></tr></table></div></details>
+  </section>
+  <details id="proof" data-nav="Proof"><summary><b>Proof</b>: Neo4j holds nothing current that Postgres lacks: what only it holds is about 1% and old.</summary><div class="wide"><table><tr><th>Failure</th><th>Through design A</th></tr><tr><td>Hermes and claude.ai answer "who is this party" from different copies</td><td>Both call the door; the table says Postgres. Piece 1 fixes it before the door exists.</td></tr><tr><td>~17,600 things missing in Neo4j; 86 failed writes in 30 days</td><td>No reader depends on the copy for those answers; the copy is drawn whole and owed.</td></tr><tr><td>Person view 1.0 to 2.3 s; a Ficha ~210 statements</td><td>Same reads in Postgres beside the Worker: 0.08 to 0.9 ms each (measured 2026-12-03).</td></tr><tr><td>A hub runs Neo4j out of memory at depth 1</td><td>Neighbours read Postgres only, derived edges included.</td></tr><tr><td>CA1014 drawn whole hit HTTP 408</td><td>The draw keeps its chunks; a failure leaves the case owed.</td></tr></table></div></details>
+  <details id="obs" data-nav="Observability"><summary><b>Observability</b>: one log line per read, a nightly parity check, three alerts.</summary><div class="wide"><table><tr><th>Piece that runs</th><th>Signal</th><th>Alert</th></tr><tr><td>The door</td><td><code>knowledge.read</code> to Axiom</td><td>p95 over 1 s for an hour, or errors over 5%</td></tr><tr><td>The copy's feed</td><td><code>knowledge.copy</code>; nightly owed count</td><td>a case owed over 6 h</td></tr><tr><td>Parity</td><td>nightly id-level check, <code>projection.drift</code></td><td>any only-in-Neo4j row in a matched case</td></tr><tr><td>The bench</td><td>bench runs with their jj revision</td><td>n/a</td></tr></table></div></details>
+</main>
+<nav class="outline" id="outline" aria-label="Outline"></nav>
+</div>
+<script type="application/json" id="page">
+{
+  "slug": "knowledge-door",
+  "version": 1,
+  "date": "2026-12-05",
+  "title": "One door to the graph: Postgres answers, Neo4j is a copy",
+  "ask": "I need a yes on four picks; piece 1 can land now as a fix under your rule of 2026-11-18.",
+  "changed": [],
+  "seams": [
+    {
+      "id": "seam-store",
+      "question": "What picks the store",
+      "pick": "A checked-in table, operation to store",
+      "why": "A store change goes through review and parity tests, not a switch.",
+      "risk": "A wrong row ships; the diff and the tests show it."
+    },
+    {
+      "id": "seam-feed",
+      "question": "How the copy is fed",
+      "pick": "The case pass draws it; owed until it matches",
+      "why": "It is the Casos copy's mechanism and needs no new kind of table.",
+      "risk": "Minutes stale after a change; a failed draw stays owed."
+    },
+    {
+      "id": "seam-mapa",
+      "question": "Mapa reads in Postgres",
+      "pick": "Port graph-read's statements one for one",
+      "why": "Each answers in under 1 ms beside the Worker, so the fan-out stops mattering.",
+      "risk": "Low: a parity test on three cases per statement."
+    },
+    {
+      "id": "seam-bench",
+      "question": "Where the bench's 3,000 cases come from",
+      "pick": "The 350 real cases copied to about 3,000",
+      "why": "Real shapes and real hubs, with identified things kept so hubs grow.",
+      "risk": "A Neon branch and an Aura instance for a few days."
+    }
+  ]
+}
+</script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, props = {}, html = "") => Object.assign(document.createElement(tag), props, html ? { innerHTML: html } : {});
+  const page = JSON.parse($("#page").textContent), open = page.seams.filter(s => s.open !== false);
+
+  $("#slug").textContent = page.slug + " design";
+  $("#meta").textContent = `v${page.version} · ${page.date}`;
+  $("#waiting").textContent = open.length ? `${open.length} pick${open.length > 1 ? "s" : ""} wait on you` : "nothing waits on you";
+  const across = open.length <= 4 ? open.length : [4, 3].find(n => open.length % n === 0) || 3;
+  const cards = open.map((s, i) => `<div class="card"><div class="q">${i + 1}. ${s.question}</div><div class="p">${s.pick}</div>
+    <div class="why">${s.why}</div><div class="risk">Risk: ${s.risk}</div><a href="#${s.id}">The options</a></div>`).join("");
+  $("#first").innerHTML = `<h1>${page.title}</h1><p class="ask">${page.ask}</p>` +
+    (cards ? `<div class="cards" id="needs" style="--n:${across}">${cards}</div>` : "") +
+    (page.changed.length ? `<h2>Changed since v${page.version - 1}</h2><ul>${page.changed.map(c => `<li>${c}</li>`).join("")}</ul>` : "");
+
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]'), t = a && document.getElementById(a.getAttribute("href").slice(1));
+    if (t && t.tagName === "DETAILS") t.open = true;
+  });
+
+  const outline = $("#outline");
+  outline.innerHTML = (open.length ? `<h4>Needs you</h4>${open.map((s, i) => `<a class="open" href="#${s.id}">${i + 1}. ${s.question}</a>`).join("")}` : "") +
+    `<h4>The page</h4>${$$("[data-nav]").map(p => `<a href="#${p.id}">${p.dataset.nav}</a>`).join("")}`;
+  const spies = $$("a", outline), targets = spies.map(a => document.getElementById(a.getAttribute("href").slice(1))), seen = new Map();
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => seen.set(e.target, e.isIntersecting));
+    const i = targets.findIndex(t => seen.get(t));
+    spies.forEach((a, j) => a.setAttribute("aria-current", j === i));
+  }, { rootMargin: "-70px 0px -55% 0px" });
+  targets.forEach(t => t && io.observe(t));
+
+  $$(".machine").forEach(fig => {
+    const m = JSON.parse($('script[type="application/json"]', fig).textContent);
+    const side = el("div"), log = el("ol");
+    const states = el("dl", {}, Object.entries(m.say || {}).map(([k, v]) => `<dt data-id="${k}">${k}</dt><dd>${v}</dd>`).join(""));
+    const evs = el("div", { className: "kit-ctl" }), runs = el("div", { className: "kit-ctl" });
+    let st = m.start, timer;
+    const paint = edge => {
+      $$(".pele-node", fig).forEach(n => n.classList.toggle("on", n.dataset.id === st));
+      $$(".pele-edge", fig).forEach(e => e.classList.toggle("hot", !!edge && e.dataset.id === edge));
+      $$("dt", states).forEach(d => d.classList.toggle("on", d.dataset.id === st));
+      $$("button", evs).forEach((b, i) => { b.disabled = m.events[i].from !== st; });
+    };
+    const fire = ev => {
+      if (!ev || ev.from !== st) return false;
+      st = ev.to;
+      log.append(el("li", {}, `${ev.label} → <b>${st}</b>`)); log.scrollTop = log.scrollHeight;
+      paint(ev.edge); return true;
+    };
+    const reset = () => { clearInterval(timer); st = m.start; log.replaceChildren(); paint(); };
+    m.events.forEach(ev => evs.append(el("button", { textContent: ev.label, onclick: () => { clearInterval(timer); fire(ev); } })));
+    (m.replays || []).forEach(r => runs.append(el("button", { textContent: r.label, onclick: () => {
+      reset();
+      let i = 0;
+      timer = setInterval(() => {
+        if (!fire(m.events.find(e => e.label === r.events[i] && e.from === st)) || ++i >= r.events.length) clearInterval(timer);
+      }, 900);
+    } })));
+    runs.append(el("button", { textContent: "Reset", onclick: reset }));
+    side.append(states, evs, runs, log); fig.append(side); reset();
+  });
+})();
+</script>
+</body>
+</html>
