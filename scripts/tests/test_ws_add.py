@@ -44,6 +44,33 @@ class WsAdd(unittest.TestCase):
         path = self.ws_add("--path", "later", cwd=self.repo)
         self.assertFalse(path.exists())
 
+    def with_prepare_hook(self, body):
+        hook = self.repo / ".fleet" / "ws-add"
+        hook.parent.mkdir()
+        hook.write_text("#!/bin/sh\n" + body)
+        hook.chmod(0o755)
+        subprocess.run(["jj", "commit", "-m", "hook"], cwd=self.repo, env=ENV, check=True, capture_output=True)
+
+    def test_the_repos_own_prepare_hook_runs_in_the_new_workspace(self):
+        self.with_prepare_hook('echo noise; printf "%s %s" "$1" "$2" > "$1/prepared"\n')
+        r = subprocess.run([sys.executable, str(SCRIPT), "lane", "-r", "@-"], cwd=self.repo, env=ENV, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        path = Path(r.stdout.strip())
+        self.assertEqual((path / "prepared").read_text(), f"{path} {self.repo.resolve()}")
+        self.assertIn("noise", r.stderr)
+
+    def test_a_failed_prepare_hook_still_yields_the_workspace_and_says_so(self):
+        self.with_prepare_hook("exit 3\n")
+        r = subprocess.run([sys.executable, str(SCRIPT), "lane", "-r", "@-"], cwd=self.repo, env=ENV, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((Path(r.stdout.strip()) / ".jj").is_dir())
+        self.assertIn("exited 3", r.stderr)
+
+    def test_no_prepare_skips_the_hook(self):
+        self.with_prepare_hook('touch "$1/prepared"\n')
+        path = self.ws_add("lane", "-r", "@-", "--no-prepare", cwd=self.repo)
+        self.assertFalse((path / "prepared").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,8 @@ Two agents never share one jj workspace, so B gets its own workspace, based wher
 ws=$(ws-add <slug> -r @-)   # <repos>/.ws/<repo>/<slug>
 ```
 
+ws-add also runs the repo's `.fleet/ws-add` when it has one (devenv, venv, node_modules), so B starts ready to test.
+
 When B has touched files, move those files out of `@` into the new workspace's change:
 
 ```sh
