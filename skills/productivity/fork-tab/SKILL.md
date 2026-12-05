@@ -72,12 +72,14 @@ Start B through fleet, from this session, so its tab opens in this Rex session r
 
 ```bash
 fleet agent start <slug> --dir "$ws" --model <model> --effort <effort> --class <class> \
-  --handoff <handoff file> \
+  --about "<what B is for>" --handoff <handoff file> \
   --opening "/tstack:tuca-mode Continue the work in <handoff file>. Run jj workspace update-stale first, then load the skills it lists." \
   --waits <full change id>   # one per `waits` line; none when B waits on nothing
 ```
 
 fleet wakes you when every change B waits on has landed (B is Ready) and when B suspends done; no note from B is needed, and you never poll. `Started <slug>@<machine>`, `Already` or `Queued <slug>@<machine>` is success. `Queued` means you already run 3 lanes: B starts when one of them ends or suspends, and fleet wakes you then as for any lane, so end your turn; `fleet agent cancel <slug>` takes it back. `Refused` (exit 1) prints why: a name in use takes `-2` on the slug, as in step 2.
+
+`--about` is B's scope in one line of at most 120 characters, the outcome its `goal` names without the next step ("Íris never repeats a refused 'boleto enviado' claim"). `fleet inbox` lists every lane by it (`i`, `I`) and `fleet agent show` prints it, so Luiz reads it to know what the lane is for. A fleet whose `fleet agent start --help` lacks `--about`: run the command without it.
 
 `--handoff` takes the handoff's real file (it must exist), not the `~/.local/state/fleet/handoffs` link. fleet records your session as B's parent, so B reads in this order, each only if the one before does not answer: the handoff and its notes; the restart summary; `fleet agent chain`; `tape session <id>`; the transcript. A fleet whose `fleet agent start --help` lacks the flag: run the command without `--handoff`.
 
