@@ -1,6 +1,6 @@
 ---
 name: lang-html
-description: "HTML rules and taste: modern-web-guidance first, native elements before ARIA and JS, accessible forms and media, Oxfmt and html-validate gates. Use for any HTML, and for markup in JSX, Vue or templates."
+description: "HTML rules and taste: modern-web-guidance before a new UI pattern, native elements before ARIA and JS, accessible forms and media, Oxfmt and html-validate gates. Use for any HTML, and for markup in JSX, Vue or templates."
 paths: ["**/*.html", "**/*.htm"]
 ---
 
@@ -12,10 +12,12 @@ The HTML Living Standard, with Baseline Widely available as the floor: a Newly a
 
 These rules hold for markup wherever it lives: `.html`, JSX/TSX (with `tstack:lang-ts`), Vue and other templates.
 
+**Pages outside a repo** (reports, artifacts, handoff and scratch pages) keep the Non-negotiables' markup rules and skip modern-web-guidance, html-validate, axe-core and the keyboard pass.
+
 ## Non-negotiables
 
-- **modern-web-guidance first.** Before building a UI pattern or platform feature (dialog, popover, form and validation, autofill, table, custom select, image loading, passkeys, sanitizing HTML), run `npx -y modern-web-guidance@latest search "<2-5 word capability>"` (one capability per search, no framework or app names: "confirmation modal dialog", not "React delete confirm"), then `npx -y modern-web-guidance@latest retrieve "<id>[,<id>]"` for each match. Follow the guide over remembered patterns and over a new dependency. Copy and attribute fixes skip it.
-- **Native before ARIA, ARIA before script.** `<button>`, `<a href>`, `<dialog>`, `popover`, `<details>`, `<select>`, form validation attributes: a `div` with a click handler or a hand-built focus trap needs a reason the native element cannot meet. No ARIA that repeats or contradicts the element's own role.
+- **modern-web-guidance first.** Before building a UI pattern or platform feature (dialog, popover, form and validation, autofill, table, custom select, image loading, passkeys, sanitizing HTML), search Google's modern-web-guidance and follow the guide that fits: when, how and the failure path in [modern-web-guidance.md](references/modern-web-guidance.md). Copy and attribute fixes skip it.
+- **Native before ARIA, ARIA before script.** `<button>`, `<a href>`, `<dialog>`, `<details>`, `popover` (Newly available: keep a fallback until it is Widely), `<select>`, form validation attributes: a `div` with a click handler or a hand-built focus trap needs a reason the native element cannot meet. No ARIA that repeats or contradicts the element's own role.
 - **Every control has a name**: an `<input>` its `<label>`, an icon button its accessible name, and `autocomplete` on personal-data fields.
 - **Images carry `alt`** (empty for decoration) **and `width`/`height`**; below-the-fold images `loading="lazy"`.
 - **Untrusted text never reaches `innerHTML`** or its framework twins (`dangerouslySetInnerHTML`, `v-html`) unsanitized.

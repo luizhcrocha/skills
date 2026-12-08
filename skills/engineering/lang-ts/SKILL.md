@@ -22,6 +22,7 @@ A project's pinned version wins: read `package.json` (`engines`, `packageManager
 - Type escape hatches (`as`, rare `any`) are local, hidden behind precise interfaces, and carry a `// SAFETY:` comment naming the invariant. No non-null `!`, no `as unknown as`, no `@ts-ignore`.
 - Raw platform bindings and framework types stay at composition seams or in External Adapter Modules. Dependencies are explicit; ambient time, randomness and IDs do not drive service behavior.
 - Promises are owned: awaited, returned, collected, or handed to explicit detached-work machinery.
+- Client-side UI work (markup, styles, browser APIs) searches Google's modern-web-guidance first and follows the guide that fits ([modern-web-guidance.md](../lang-html/references/modern-web-guidance.md)); markup follows `tstack:lang-html` and styles `tstack:lang-css`. Server, tooling and test code skip it.
 - Tests prove observable behavior through module interfaces or real seams; `vi.mock` and `vi.spyOn` are out.
 - `vp check` passes with zero warnings and no unused suppressions; strictness is never weakened to admit changed code.
 - Broad migrations, backwards compatibility, rollout plans, backfills and dual-write paths need Luiz's explicit ask. New designs are the target state.
@@ -42,7 +43,6 @@ When local code breaks one of these, keep compatibility at the seam and improve 
 - **Errors are values.** `Schema` tagged errors in the Effect error channel for new code; `better-result`'s `Result` and `TaggedError` in existing non-Effect code; precise local unions at module interfaces, broad unions only near entrypoints. Throw only for defects and framework-required translation.
 - **Contracts.** `readonly` by default; `satisfies` over `as`; derived types (`z.infer`, `Pick`, `ReturnType`, `typeof table.$inferSelect`) over parallel interfaces; a named input object when arguments could be swapped; `??` for defaults; `import type`; JSDoc on every export; no barrels, `utils.ts` or `namespace`.
 - **Modules.** Deep modules at real seams; functional core, imperative shell; resources are created and closed in composition roots or managed layers, and no module does I/O at import time.
-- **Web platform first.** Before writing or changing HTML, CSS or client-side JS (dialogs, forms, tables, layout, animation, accessibility, performance, dates), run `npx -y modern-web-guidance@latest search "<2-5 word capability>"` (one capability per search, no framework or app names: "light dismiss dialog", not "close React modal"), then `npx -y modern-web-guidance@latest retrieve "<id>[,<id>]"` for each match, and follow the guide over remembered patterns or a new dependency. Skip it for server, tooling and test code. Markup in TSX follows `tstack:lang-html`, and styles `tstack:lang-css`.
 - **Concurrency.** The caller's `AbortSignal` in a final options object; independent work started concurrently, unbounded collections with bounded concurrency; retried commands safe to repeat; no transaction held across a network call.
 
 ## Toolchain and gates
