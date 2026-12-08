@@ -1989,6 +1989,15 @@ def _lang_loaded(transcript, skills):
     return False
 
 
+def _scratch(path, env):
+    """True for a file under a temp folder (/tmp, $TMPDIR, so the session scratchpad too): a probe script or a report
+    page that never ships. 168 of lang_skill's 1,722 denials from 11-20 to 12-08 were such files (unhobbling review,
+    2026-12-08)."""
+    temps = {"/tmp", env.get("TMPDIR") or "/tmp"}
+    real = os.path.realpath(path)
+    return any(real == t or real.startswith(os.path.realpath(t).rstrip("/") + "/") for t in temps)
+
+
 def lang_skill(hook):
     """PreToolUse (Edit, Write, MultiEdit): an edit of a file in a language that has a lang-* skill is refused until
     this agent has loaded it. Fails open: a transcript it cannot read lets the edit through, logged. Reads the whole
@@ -1998,7 +2007,7 @@ def lang_skill(hook):
         return None
     path = args.get("file_path")
     skills = LANG_SKILLS.get(os.path.splitext(path)[1].lower()) if isinstance(path, str) else None
-    if not skills:
+    if not skills or _scratch(path, hook.env):
         return None
     try:
         if _lang_loaded(_own_transcript(hook), skills):

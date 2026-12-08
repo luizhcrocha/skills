@@ -1321,6 +1321,13 @@ class LangSkillTest(HookCase):
     def test_an_edit_before_the_skill_is_denied_naming_it(self):
         self.assertIn("tstack:lang-go", self.denied(self.edit("/r/main.go")))
 
+    def test_an_edit_under_a_temp_folder_passes(self):
+        for path in ("/tmp/probe.py", "/tmp/claude-1000/s/1/scratchpad/report.html"):
+            with self.subTest(path=path):
+                result = self.edit(path)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), "")
+
     def test_each_language_names_its_own_skill(self):
         for path, skill in (("a.py", "lang-py"), ("a.nix", "lang-nix"), ("a.nu", "lang-nu"), ("a.rs", "lang-rust"),
                             ("a.tsx", "lang-ts"), ("a.c", "lang-c"), ("a.hpp", "lang-cpp"), ("a.zig", "lang-zig"),
