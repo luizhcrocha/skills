@@ -175,8 +175,10 @@ map = [
   # local/tuca-mode.md and its playbooks in local/tuca-mode/ (Land, Hotfix,
   # Workspace prune); Cursor's terms map through local/NAMES.md.
   { from = "skills/poteto-mode", to = "skills/engineering/tuca-mode", mode = "overlay" },
-  # tuca-agent: poteto-agent plus local/agents/tuca-agent.md (Opus high, our path).
-  { from = "agents/poteto-agent.md", to = "agents/tuca-agent.md", mode = "overlay" },
+  # tuca-agent: ours since 2026-12-07 (Luiz m66759): poteto-agent's order to
+  # read poteto-mode's SKILL.md in full cost every worker ~4k tokens, so ours
+  # reads worker.md only, with a tools allowlist; upstream's is mirrored.
+  { from = "agents/poteto-agent.md", to = "agents/tuca-agent.md", mode = "mirror" },
 ]
 
 # Cursor's cursor-team-kit (MIT), same repo as pstack. Only deslop is taken
