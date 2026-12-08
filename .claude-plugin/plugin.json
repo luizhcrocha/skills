@@ -9,6 +9,8 @@
   "skills": [
     "./skills/engineering/lang-c",
     "./skills/engineering/lang-cpp",
+    "./skills/engineering/lang-css",
+    "./skills/engineering/lang-html",
     "./skills/engineering/lang-refresh",
     "./skills/engineering/lang-py",
     "./skills/engineering/lang-go",

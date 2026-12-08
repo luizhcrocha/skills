@@ -1928,7 +1928,9 @@ LANG_SKILLS = {
     ".nuon": ("lang-nu",), ".rs": ("lang-rust",), ".ts": ("lang-ts",), ".tsx": ("lang-ts",), ".mts": ("lang-ts",),
     ".cts": ("lang-ts",), ".c": ("lang-c",), ".h": ("lang-c", "lang-cpp"), ".cc": ("lang-cpp",),
     ".cpp": ("lang-cpp",), ".cxx": ("lang-cpp",), ".hpp": ("lang-cpp",), ".hh": ("lang-cpp",), ".hxx": ("lang-cpp",),
-    ".zig": ("lang-zig",), ".swift": ("lang-swift",), ".cs": ("lang-cs",),
+    ".zig": ("lang-zig",), ".swift": ("lang-swift",), ".cs": ("lang-cs",), ".css": ("lang-css",),
+    ".scss": ("lang-css",), ".less": ("lang-css",), ".pcss": ("lang-css",), ".html": ("lang-html",),
+    ".htm": ("lang-html",),
 }
 LANG_EDITS = ("Edit", "Write", "MultiEdit")
 

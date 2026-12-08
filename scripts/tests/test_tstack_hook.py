@@ -1323,7 +1323,8 @@ class LangSkillTest(HookCase):
     def test_each_language_names_its_own_skill(self):
         for path, skill in (("a.py", "lang-py"), ("a.nix", "lang-nix"), ("a.nu", "lang-nu"), ("a.rs", "lang-rust"),
                             ("a.tsx", "lang-ts"), ("a.c", "lang-c"), ("a.hpp", "lang-cpp"), ("a.zig", "lang-zig"),
-                            ("a.swift", "lang-swift"), ("a.cs", "lang-cs")):
+                            ("a.swift", "lang-swift"), ("a.cs", "lang-cs"), ("a.css", "lang-css"),
+                            ("a.scss", "lang-css"), ("a.html", "lang-html")):
             with self.subTest(path=path):
                 self.assertIn(f"tstack:{skill}", self.denied(self.edit(f"/r/{path}")))
 
