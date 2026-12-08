@@ -133,6 +133,8 @@ map = [
   { from = "skills/how", to = "skills/engineering/how", mode = "overlay" },
   { from = "skills/why", to = "skills/engineering/why", mode = "overlay" },
   { from = "skills/teach", to = "skills/engineering/teach", mode = "overlay" },
+  # reframe: the expert words for what Luiz builds, user-invoked (Luiz, 2026-12-08).
+  { from = "skills/reframe", to = "skills/engineering/reframe", mode = "overlay" },
   { from = "skills/architect", to = "skills/engineering/architect", mode = "overlay" },
   { from = "skills/arena", to = "skills/engineering/arena", mode = "overlay" },
   { from = "skills/swarm", to = "skills/engineering/swarm", mode = "overlay" },
