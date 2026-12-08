@@ -1050,7 +1050,8 @@ class SpawnEffortTest(HookCase):
     def test_a_spawn_with_its_pair_a_fork_or_a_definition_that_carries_it_passes(self):
         for given in ({"subagent_type": "general-purpose", "model": "opus", "effort": "high"},
                       {"subagent_type": "fork"}, {"subagent_type": "tstack:reader"},
-                      {"subagent_type": "fleet:advisor"}):
+                      {"subagent_type": "fleet:advisor"}, {"subagent_type": "web-fetch"},
+                      {"subagent_type": "claude-code-guide"}, {"subagent_type": "statusline-setup"}):
             with self.subTest(given):
                 self.assertEqual(self.decision(description="x", prompt="p", **given), {})
 

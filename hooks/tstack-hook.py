@@ -1139,15 +1139,22 @@ def _defined_pair(kind):
     return bool(re.search(r"^model:", head, re.M) and re.search(r"^effort:", head, re.M))
 
 
+# Claude Code's built-in agents that stand in for a tool and pick their own model: web-fetch is the only way to read a
+# URL where there is no WebFetch, and its description calls a spawn "ordinary tool use". 130 of 481 spawn_effort
+# denials from 11-20 to 12-08 were web-fetch, each costing a round trip (unhobbling review, 2026-12-08).
+TOOL_AGENTS = frozenset({"web-fetch", "claude-code-guide", "statusline-setup"})
+
+
 def spawn_effort(hook):
     """PreToolUse (Agent): a spawn passes its role's `model` and `effort` from docs/models.md, since the Agent tool sets
     effort only when asked and a bare spawn inherits the session's. A fork inherits by design; a tstack definition
-    whose frontmatter carries the pair passes bare; another plugin's agent is that plugin's to check."""
+    whose frontmatter carries the pair passes bare; another plugin's agent is that plugin's to check; a built-in
+    agent that stands in for a tool (TOOL_AGENTS) is no role."""
     args = hook.input.get("tool_input")
     if hook.input.get("tool_name") != "Agent" or not isinstance(args, dict):
         return None
     kind = str(args.get("subagent_type") or "")
-    if kind == "fork" or (":" in kind and not kind.startswith("tstack:")):
+    if kind == "fork" or kind in TOOL_AGENTS or (":" in kind and not kind.startswith("tstack:")):
         return None
     if kind.startswith("tstack:") and _defined_pair(kind.split(":", 1)[1]):
         return None
