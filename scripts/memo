@@ -34,7 +34,9 @@ FOLDERS = ("notes", "summaries", "retired")
 SCHEMA = 4
 RENDER = 3  # bump when select, count_line or the hint words change: the cached sections are keyed by it
 
-HEADER, USER, MACHINE, GROUPS, REPO = 600, 3000, 1900, 2500, 6000
+# Claude Code keeps 10,000 characters of a hook's additionalContext and swaps a longer one for a 2 KB preview, which
+# cut the Repo section from 88% of start reads in the 14 days to 2026-12-07. TOTAL leaves the hook's jj hints room.
+HEADER, USER, MACHINE, GROUPS, REPO = 600, 1300, 900, 2500, 2600
 TOTAL = HEADER + USER + MACHINE + GROUPS + REPO
 MAX_GROUPS = 2
 GROUP_MAX = 12
@@ -1705,12 +1707,14 @@ def unread_line(names):
 
 
 def start_parts(m):
-    """The header, then one section per store, from the local stores. No git and no network call."""
+    """The header, then one section per store, repo first and user last, from the local stores. No git and no network
+    call."""
     s = m.session
     groups_read = max(1, len(s.read_groups))
     unread = unread_line(s.unread_groups) if s.unread_groups else None
     parts, sections = [START_HEADER], []
-    for store in s.stores:
+    kinds = {"repo": 0, "group": 1, "machine": 2, "user": 3}
+    for store in sorted(s.stores, key=lambda st: kinds[st.scope.kind]):
         sl = slice_of(store.scope, groups_read)
         first_group = store.scope.kind == "group" and store.scope.name == s.read_groups[0]
         if unread and first_group:

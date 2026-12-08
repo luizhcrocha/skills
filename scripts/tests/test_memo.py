@@ -7,6 +7,7 @@ Run: just test-scripts (Hypothesis comes from `uv run --with hypothesis`, as the
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 SCRIPT = Path(__file__).resolve().parent.parent / "memo"
+HOOK = Path(__file__).resolve().parent.parent.parent / "hooks" / "tstack-hook.py"
 
 
 def load_memo():
@@ -651,6 +653,24 @@ class StartRead(CliCase):
             text = memo.start_text(self.env, str(self.repo))
         self.assertEqual(stats, [])
         self.assertLessEqual(len(text.encode()), memo.TOTAL)
+        self.assertIn("not shown", text)
+
+    def test_a_full_start_read_fits_the_hook_cap_beside_the_jj_hints_with_the_repo_first(self):
+        # Claude Code keeps 10,000 characters of a hook's additionalContext in context and swaps a longer one for
+        # a 2 KB preview: over 14 days, 88% of start reads lost the Repo section that way (2026-12-07).
+        self.configure()
+        home = self.tmp / "data/tstack/memo/home"
+        for scope, folder in ((memo.Scope("user"), "user"), (memo.Scope("machine", "box"), "machine/box"),
+                              (memo.Scope("group", "tooling"), "group/tooling"), (SCOPE, "repo/acme/widget")):
+            store = memo.Store(scope, home / folder)
+            for i in range(300):
+                r = memo.Note(uid(i), scope, "s/interactive", "", f"{folder} note {i} " + "x" * 200)
+                memo.atomic_write(store.path_of("notes", r.id), memo.render_record(r))
+        text = memo.start_text(self.env, str(self.repo))
+        hints = re.search(r'JJ_HINTS = """\\\n(.*?)"""', HOOK.read_text(), re.S).group(1)
+        where = " This is a secondary workspace; the main one is " + "/w" * 100 + "."
+        self.assertLessEqual(len(text) + len("\n\n") + len(hints.format(where=where)), 10_000)
+        self.assertLess(text.index("## Repo"), text.index("## User"))
         self.assertIn("not shown", text)
 
     @unittest.skipUnless(os.environ.get("MEMO_TIMING"), "MEMO_TIMING=1 times the start read on 42,000 notes")
