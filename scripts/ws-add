@@ -13,7 +13,13 @@ When the new workspace holds an executable .fleet/ws-add, ws-add runs `.fleet/ws
 roots) before it prints the path, so the workspace is ready to test when the agent opens it; its output goes to
 stderr, and a failure is reported there without undoing the workspace. Luiz, 2026-12-05: lanes forked with ws-add
 each began by finding no node_modules and preparing their own workspace.
+
+Inside a Claude Code session ws-add records who made the workspace: .jj/fleet-made-by in the new workspace holds
+{"conversation": CLAUDE_CODE_SESSION_ID} (a subagent's Bash carries its parent's id), so a fleet rein runs the
+maker's commands there; fleet owns the format. Without the variable it writes none. Luiz, m68578: a rein left
+gpu-view-sender-3's build in the workspace it had made for its own subagent.
 """
+import json
 import argparse
 import os
 import subprocess
@@ -41,6 +47,15 @@ def path_for(start: Path, slug: str) -> Path:
     assert slug and "/" not in slug and not slug.startswith("."), f"a slug is one plain name, not {slug!r}"
     main = main_root(workspace_root(start))
     return main.parent / ".ws" / main.name / slug
+
+
+MADE_BY = Path(".jj") / "fleet-made-by"
+
+
+def record_maker(new: Path) -> None:
+    conversation = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    if conversation:
+        (new / MADE_BY).write_text(json.dumps({"conversation": conversation}) + "\n")
 
 
 def prepare(new: Path, source: Path) -> None:
@@ -78,6 +93,7 @@ def main(argv: list[str]) -> int:
     if r.returncode != 0:
         sys.stderr.write(r.stderr)
         return r.returncode
+    record_maker(dest)
     if not a.no_prepare:
         prepare(dest, workspace_root(a.repository))
     print(dest)

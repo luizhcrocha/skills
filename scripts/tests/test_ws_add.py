@@ -1,5 +1,6 @@
 """ws-add puts every workspace of a repo in <repos>/.ws/<repo>/<slug>, from the main workspace or a secondary one."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -10,7 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "ws-add"
-ENV = {**os.environ, "JJ_USER": "Test", "JJ_EMAIL": "test@example.com", "JJ_CONFIG": ""}
+ENV = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"} | {
+    "JJ_USER": "Test", "JJ_EMAIL": "test@example.com", "JJ_CONFIG": ""}
 
 
 @unittest.skipUnless(shutil.which("jj"), "jj not installed")
@@ -24,8 +26,8 @@ class WsAdd(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def ws_add(self, *args, cwd):
-        r = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd, env=ENV, capture_output=True, text=True)
+    def ws_add(self, *args, cwd, env=ENV):
+        r = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=cwd, env=env, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         return Path(r.stdout.strip())
 
@@ -70,6 +72,14 @@ class WsAdd(unittest.TestCase):
         self.with_prepare_hook('touch "$1/prepared"\n')
         path = self.ws_add("lane", "-r", "@-", "--no-prepare", cwd=self.repo)
         self.assertFalse((path / "prepared").exists())
+
+    def test_inside_a_session_the_workspace_records_its_maker(self):
+        path = self.ws_add("lane", cwd=self.repo, env=ENV | {"CLAUDE_CODE_SESSION_ID": "conv-1"})
+        self.assertEqual(json.loads((path / ".jj" / "fleet-made-by").read_text()), {"conversation": "conv-1"})
+
+    def test_outside_a_session_no_maker_is_recorded(self):
+        path = self.ws_add("lane", cwd=self.repo)
+        self.assertFalse((path / ".jj" / "fleet-made-by").exists())
 
 
 if __name__ == "__main__":
