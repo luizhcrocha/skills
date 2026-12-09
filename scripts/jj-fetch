@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""`jj git fetch` under the repo's fetch lock, so it waits its turn behind fleet land's fetches and the nightly gc.
+
+  jj-fetch [ARGS...]   ARGS go to `jj git fetch` as they are (--remote, --branch, -R ...)
+
+Every workspace of a repo shares one git store. fleet land fetches holding <git dir>/fleet-fetch.lock (an exclusive
+flock), and so does cr-sede-pc's nightly git-maintenance-shared gc; a bare `jj git fetch` beside them takes no turn.
+This takes the same lock, at the git dir `jj git root` names, for the fetch alone, then lets it go. A git dir jj does
+not name, or a lock it cannot open, fetches unlocked, as a bare fetch does. The exit is jj's. Stdlib only.
+"""
+import fcntl
+import os
+import subprocess
+import sys
+
+LOCK = "fleet-fetch.lock"
+
+
+def git_root(args):
+    at = []
+    for i, a in enumerate(args):
+        if a in ("-R", "--repository") and i + 1 < len(args):
+            at = [a, args[i + 1]]
+        elif a.startswith("--repository="):
+            at = [a]
+    r = subprocess.run(["jj", *at, "git", "root", "--ignore-working-copy"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def main(args):
+    root = git_root(args)
+    fd = None
+    if root:
+        try:
+            fd = os.open(os.path.join(root, LOCK), os.O_CREAT | os.O_RDWR, 0o600)
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except OSError as e:
+            print(f"jj-fetch: {LOCK} not taken ({e}); fetching unlocked", file=sys.stderr)
+    try:
+        return subprocess.run(["jj", "git", "fetch", *args]).returncode
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

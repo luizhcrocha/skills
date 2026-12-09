@@ -42,6 +42,7 @@ The repo is shared by every workspace. `jj undo` reverts the newest operation, w
 
 ## Beside other agents
 
+- Fetch with `jj-fetch` (same arguments as `jj git fetch`): it fetches holding the repo's `fleet-fetch.lock`, which `fleet land` and the nightly gc take, so fetches into the shared git store take turns.
 - Look into another workspace from your own: `jj log -r '<workspace>@'`, or `jj -R <path> --at-op=@ st`, which reads its last snapshot without taking one. A plain `jj st` run there snapshots its files into its owner's change.
 - Name changes by change id in commands. A commit id pins one moment: evidence, stale after the next rewrite.
 - Before rewriting a change, run `jj log -r '<rev>+::'`: describing or editing a commit someone stacked on rebases their stack under them. Tell the owner.
