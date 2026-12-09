@@ -220,10 +220,9 @@ def _ask_flag(hook):
 # A word match cannot tell Luiz asking from Luiz quoting or reporting a suspend ("asked the fleet to suspend this
 # session", 2026-11-24), so the hint says what suspending means and never says that he asked.
 SUSPEND = (
-    "If Luiz is asking this session to suspend: stop your background tasks (TaskStop), say in two lines where the "
-    "work stands and where its state is written, then run `fleet suspend me --why \"<what you were on, and where to "
-    "pick up>\"`: it frees this session's memory once the turn ends. Stopping the tasks alone is not suspending. If "
-    "he only mentions suspending, ignore this."
+    "If Luiz is asking this session to suspend, run the `tstack:seeya` skill: it stops your background tasks, says "
+    "where the work stands, tells whoever waits on it, then runs `fleet suspend me`, which frees this session's "
+    "memory once the turn ends. Stopping the tasks alone is not suspending. If he only mentions suspending, ignore this."
 )
 _SUSPEND = re.compile(r"\bsuspen\w*\s+(?:your\s*self|you|this\s+session)\b|\bfleet\s+suspend\s+me\b", re.I)
 
@@ -362,10 +361,9 @@ def _side_pane_lines(hook, me, deadline):
 JJ_HINTS = """\
 # jj
 This repo is jj, colocated with git; a detached git HEAD is normal here, leave it as it is.
-- History goes through jj: `jj status/log/diff/describe/new/split/squash/rebase/abandon`. git checkout, stash, commit and reset stay unused: they fight jj's working copy.
-- Publish to this repo's landing bookmark (its docs name it: master): `jj git fetch`, `jj rebase -b @ -d <b>@origin`, then `land-check -b <b>` says whether the push may go (one that deploys waits for a yes); then `jj bookmark set <b> -r <head>` and `jj git push --bookmark <b>`.
-- After a push, @ sits on a fresh empty commit. jj makes one itself when the push turns @ immutable (trunk); for any other bookmark, `jj log -r @` and `jj new` if @ is the pushed commit.
+- History goes through jj, by the `tstack:jj` skill's rules. git checkout, stash, commit and reset stay unused: they fight jj's working copy.
 - One jj workspace per agent (`ws-add <lane> -r <base>`: <repos>/.ws/<repo>/<lane>); rebases, bookmark moves and pushes belong to whoever holds the landing turn.
+- Landing is tuca-mode's Land: `fleet land` where fleet is on PATH, else `land-check -b <b>` before `jj git push --bookmark <b>`.
 - `gh` runs from the main workspace: a secondary workspace has no .git.{where}
 - @ holding several unrelated edits, or about to land: run /tstack:worktree-janitor to shape it into a described stack."""
 
