@@ -34,13 +34,13 @@ For each row below record **exists / on where / in the landing proof**, with cou
 | 6 Feedback | proof time, caching (Bazel, Nix), hermetic tool source (devenv), `test-changed`, evals |
 | 7 Judgment | AGENTS.md, REVIEW.md, project skills; which lang-* rules live only as prose |
 
-Dead code per language, the checks the ladder most often lacks:
+The tool to reach for, per layer and language, with sources: [references/tools.md](references/tools.md). Dead code per language, the checks the ladder most often lacks:
 
 | Language | Check | Note |
 |---|---|---|
-| TypeScript | `knip` (unused files, exports, dependencies) | oxlint `no-unused-vars` sees one file only |
+| TypeScript | `knip` (unused files, exports, dependencies) | oxlint `no-unused-vars` sees one file only; knip has no baseline file, so ratchet with `rules` and `--max-issues` |
 | Go | `deadcode -test ./...` (golang.org/x/tools), `unparam` | golangci's `unused` skips exported names, so `internal/` dead code goes unseen |
-| Python | ruff `F401`/`F841`, `vulture` | |
+| Python | ruff `F401`/`F841`, `vulture` | vulture's whitelist file is the baseline |
 | Rust | `dead_code` (on by default), `cargo-machete` | |
 | Nix | `deadnix`, `statix` | |
 
