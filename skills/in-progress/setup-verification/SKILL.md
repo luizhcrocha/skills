@@ -1,0 +1,73 @@
+---
+name: setup-verification
+description: "Audit a repo's verification against the seven-layer ladder (shape, static analysis, tests, formal methods, runtime, feedback loop, judgment), then add what is missing through devenv and the landing proof. Use for /setup-verification, \"what checks does this repo enforce?\", \"set this repo up\", or before trusting agents with a repo."
+disable-model-invocation: true
+---
+
+# Set up verification
+
+Nothing pushes checks into Luiz's repos any more (aimgr is gone). The one thing enforced from above is `fleet land`: a change lands only when the repo's landing proof passes. So a check protects the repo only when it **exists**, is **switched on where the code is**, and **runs in the landing proof**. Audit all three; most gaps are in the second and third.
+
+Two modes. **Audit** (default) reads the repo and writes nothing in it. **Setup** closes gaps Luiz picked from an audit, as jj changes in the repo's own workspace.
+
+## Audit
+
+### 1. Find the landing proof
+
+Read `.fleet/line.json`: `proof` and `targetedProof` name what `fleet land` runs. Follow it to the commands it really executes (a script, `pnpm check`, a gate's tier list). Write down which tiers or suites it runs and which exist but sit outside it. CI workflows and `just` recipes are not enforcement unless the proof runs them.
+
+### 2. Inventory
+
+Languages (by tracked files), packages or modules, `devenv.nix` (tools it provides), lint configs and where each applies (`files`/`overrides` globs, per-package configs), vendored lint packs (`tools/lint/tstack/manifest.toml`: its `revision` and `updated` against this repo's `master`).
+
+### 3. Score every layer, per package
+
+For each row below record **exists / on where / in the landing proof**, with counts, per package when the repo has several. A rule on in one package of thirty is a gap in twenty-nine.
+
+| Layer | Look for |
+|---|---|
+| 1 Shape | strict compiler settings (lang-* skill baseline); branded or refined types; escape hatches (`as unknown as`, `any`, `@ts-ignore`, `unsafe`, `# type: ignore`) per package; codemod tooling (ast-grep, ts-morph, gopls rename) |
+| 2 Static | type check; formatter; linter and its rule set; the tstack pack's rules enabled (`lint/registry.toml` ids); **dead code and unused exports** (table below); import or architecture boundaries and a canary test that fails when a ban stops firing; unused dependencies |
+| 3 Tests | count of test files against source; integration and end-to-end (real DB, workerd, browser); golden or snapshot; property-based; model-based; fuzzing; differential and contract; mutation; mocking of own modules (`vi.mock`, `vi.spyOn`, monkeypatch) |
+| 4 Formal | TLA+/Quint/Alloy/Lean specs, and whether any gate model-checks them; specs only in `docs/` are records, not checks |
+| 5 Runtime | assertion or invariant helpers and their call sites; tracing and logs; feature flags; gradual or canary deploys; record and replay |
+| 6 Feedback | proof time, caching (Bazel, Nix), hermetic tool source (devenv), `test-changed`, evals |
+| 7 Judgment | AGENTS.md, REVIEW.md, project skills; which lang-* rules live only as prose |
+
+Dead code per language, the checks the ladder most often lacks:
+
+| Language | Check | Note |
+|---|---|---|
+| TypeScript | `knip` (unused files, exports, dependencies) | oxlint `no-unused-vars` sees one file only |
+| Go | `deadcode -test ./...` (golang.org/x/tools), `unparam` | golangci's `unused` skips exported names, so `internal/` dead code goes unseen |
+| Python | ruff `F401`/`F841`, `vulture` | |
+| Rust | `dead_code` (on by default), `cargo-machete` | |
+| Nix | `deadnix`, `statix` | |
+
+### 4. Rules that drift
+
+For each non-negotiable in the repo's lang-* skills, count violations per package and say which of these holds:
+
+- a lint rule exists (registry id) and is on there: the count should be near zero; a high count means disables, check them;
+- a lint rule exists but is off there, or still `trial`/`warn`: **switch-on gap**;
+- no lint rule exists: **prose-only**, hand to `no-prose` or `correct`.
+
+troti-alpha (2026-12-08) is the pattern: `as unknown as` in 141 files and `vi.spyOn` in 300+, both banned in lang-ts, both with rules in the pack, anti-slop on only for 1 package of 31 and tstack's own rules on for none.
+
+### 5. Report
+
+Write `~/.local/state/tstack/work/setup-verification/<repo>-<YYYY-MM-DD>.md`: the landing proof (step 1), the per-layer table (exists / on where / in proof), drift (step 4), and the gaps ranked by what they let through. Each gap names its fix and its owner skill (below). Give Luiz the gaps as one `fleet msg decide`, one gap per option, the report attached. Rerun later and diff against the last report to show drift.
+
+## Setup
+
+Only the gaps Luiz picked, in the repo's own jj workspace, one change per gap.
+
+- **Tools come from `devenv.nix`**, on their latest release (`lang-nix`), or from the repo's package manager when that is how its other tools come. Never a global install.
+- **Wire into the landing proof**, not git hooks: jj never runs git's hooks, so a devenv `git-hooks` entry does nothing here. A check outside the proof is advice.
+- **Baseline, then ratchet.** A new check on an old repo fails on what is already there. Record today's findings as an allowlist (knip `ignore`, a `deadcode` baseline file, ruff per-file ignores) so the proof goes green and blocks only new ones; say in the change how many the baseline holds.
+- **Switch on before you write.** For a switch-on gap, widen the existing rule's `files` to the packages that lack it before adding anything new.
+- **Lint pack:** `lint-vendor update` to refresh a stale copy, then enable the rules the registry marks `error`.
+- **Hand off what has its own skill:** a prose-only rule to `no-prose` or `correct`; driving the app to `create-verification-skill`; formal proofs to `create-formal-verification-skill`.
+- **AGENTS.md** gets a short section: the checks the proof runs, how to run one alone, and which test kinds the repo uses.
+
+Each change lands through `fleet land` like any other.
