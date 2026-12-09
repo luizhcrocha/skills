@@ -1200,7 +1200,7 @@ class AgentCapTest(HookCase):
 
 
 class ContextWallTest(HookCase):
-    """context_wall (PreToolUse, every tool): a subagent past 200k tokens of context may only write its handoff to its
+    """context_wall (PreToolUse, every tool): a subagent past 250k tokens (200k until the 2026-12-08 trial) of context may only write its handoff to its
     work folder, which a reboot keeps, and report back (Luiz, 2026-11-20). Its context: the last assistant message's usage in its own transcript,
     <session>/subagents/agent-<id>.jsonl. A session's main thread is tuca-mode's line 7's to restart."""
 
@@ -1228,12 +1228,12 @@ class ContextWallTest(HookCase):
         return json.loads(r.stdout).get("hookSpecificOutput", {}) if r.stdout.strip() else {}
 
     def test_under_the_wall_a_subagent_works(self):
-        self.context(150_000)
+        self.context(240_000)
         self.assertEqual(self.call("Bash", {"command": "ls"}), {})
         self.assertEqual(self.call("Read", {"file_path": str(self.repo / "x")}), {})
 
     def test_past_the_wall_a_subagent_is_refused_its_work(self):
-        self.context(210_000)
+        self.context(260_000)
         for tool, args in (("Bash", {"command": "ls"}), ("Read", {"file_path": str(self.repo / "x")}),
                            ("Edit", {"file_path": str(self.repo / "x"), "old_string": "a", "new_string": "b"}),
                            ("Write", {"file_path": str(ROOT / "handoff.md"), "content": "x"}),
@@ -1249,12 +1249,12 @@ class ContextWallTest(HookCase):
                 d = self.call(tool, args)
                 self.assertEqual(d.get("permissionDecision"), "deny")
                 reason = d["permissionDecisionReason"]
-                self.assertIn("past 200k context: write your handoff (tstack:handoff) to "
+                self.assertIn("past 250k context: write your handoff (tstack:handoff) to "
                               "~/.local/state/tstack/work/<slug>/handoff-a1.md", reason)
                 self.assertIn("your own agent id, a1, and your parent's session, sess-1", reason)
 
     def test_past_the_wall_a_handoff_through_a_symlink_is_refused(self):
-        self.context(210_000)
+        self.context(260_000)
         other = self.tmp / "other"
         other.mkdir()
         (self.work / "out").symlink_to(other)
@@ -1267,7 +1267,7 @@ class ContextWallTest(HookCase):
                 self.assertEqual(d.get("permissionDecision"), "deny")
 
     def test_past_the_wall_the_handoff_and_the_report_pass(self):
-        self.context(210_000)
+        self.context(260_000)
         for tool, args in (("Write", {"file_path": f"{self.work}/new-slug/handoff-cap.md", "content": "x"}),
                            ("Write", {"file_path": f"{self.work}/a/pieces/handoff-cap.md", "content": "x"}),
                            ("Edit", {"file_path": f"{self.work}/a/handoff-cap.md", "old_string": "a", "new_string": "b"}),
@@ -1280,7 +1280,7 @@ class ContextWallTest(HookCase):
                 self.assertEqual(self.call(tool, args), {})
 
     def test_a_nested_subagent_reports_to_the_agent_that_spawned_it(self):
-        self.context(210_000, parentAgentId="p1")
+        self.context(260_000, parentAgentId="p1")
         self.assertEqual(self.call("SendMessage", {"to": "p1", "message": "report"}), {})
 
     def test_the_main_session_is_untouched(self):

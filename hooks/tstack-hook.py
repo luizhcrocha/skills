@@ -1343,9 +1343,12 @@ def _cap_ask(hook, count, limit):
 # agent continues from its handoff. Its context is the last assistant message's usage in its own transcript, which
 # Claude Code keeps at <session>/subagents/agent-<agent_id>.jsonl (the hook's transcript_path is the session's).
 # docs/models.md's 150k is the early nudge; a session's main thread restarts by tuca-mode's line 7.
-WALL_TOKENS = 200_000
+# The wall's trial (Luiz, 2026-12-08, m71894): 250k until 2026-12-22, then the measurement is rerun. At 200k, of 488
+# walled subagents (11-20 to 12-08), 70% were mid-task and 22% of their successors were walled again, each successor
+# re-reading about 100k before its first edit (scratchpad wall/ scripts, unhobbling review).
+WALL_TOKENS = 250_000
 WALL_TAIL = 1024 * 1024
-WALL_TEXT = ("tstack: past 200k context: write your handoff (tstack:handoff) to "
+WALL_TEXT = (f"tstack: past {WALL_TOKENS // 1000}k context: write your handoff (tstack:handoff) to "
              "~/.local/state/tstack/work/<slug>/handoff-{agent}.md, with <slug> your work's name, and report its path; "
              "a fresh agent continues from it. Its links section names your own agent id, {agent}, and your parent's "
              "session, {session}. Only a handoff-*.md in that folder, the handoff skill, ToolSearch, SubagentHandback, "
