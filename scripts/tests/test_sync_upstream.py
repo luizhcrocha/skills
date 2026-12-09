@@ -86,12 +86,12 @@ map = [
         git(self.up, "commit", "-q", "-m", msg)
         return git(self.up, "rev-parse", "HEAD")
 
-    def run_sync(self, *args):
+    def run_sync(self, *args, code=0):
         p = subprocess.run(
             [sys.executable, str(SCRIPT), "--root", str(self.local), "--upstream", "demo", *args],
             capture_output=True, text=True,
         )
-        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.returncode, code, p.stderr)
         return p.stdout
 
     def recorded_base(self, name="demo"):
@@ -142,12 +142,29 @@ map = [
         self.write_local("skills/eng/test-strategy/SKILL.md", BASE_SKILL.replace("line 3", "local 3"))
         self.write_up("pkg/skills/tdd/SKILL.md", BASE_SKILL.replace("line 3", "upstream 3"))
         self.commit_up("update")
-        out = self.run_sync()
+        out = self.run_sync("--job", code=1)  # a scheduled run must not land the markers
         text = self.read_local("skills/eng/test-strategy/SKILL.md")
         self.assertIn("<<<<<<< local", text)
         self.assertIn(">>>>>>> upstream", text)
         self.assertIn("CONFLICTED", out)
         self.assertEqual(self.recorded_base(), self.base)
+        self.assertRegex(out.splitlines()[-1], r"^fleet:job note demo \w{7}\.\.\w{7}: 1 conflicted \(skills/eng/test-strategy/SKILL.md\)$")
+
+    def test_job_line_ok_when_nothing_needs_a_decision(self):
+        self.write_up("pkg/skills/principle-a/SKILL.md", "principle a v2\n")
+        self.commit_up("update")
+        last = self.run_sync("--job").splitlines()[-1]
+        self.assertRegex(last, r"^fleet:job ok demo \w{7}\.\.\w{7}: updated 1, mirrored \d+$")
+        self.assertEqual(self.run_sync("--job").splitlines()[-1], f"fleet:job ok demo {self.recorded_base()[:7]}: unchanged")
+
+    def test_job_line_notes_new_upstream_content(self):
+        self.write_up("pkg/skills/brand-new/SKILL.md", "new\n")
+        self.write_up("pkg/skills/principle-c/SKILL.md", "principle c\n")
+        self.commit_up("new")
+        last = self.run_sync("--job").splitlines()[-1]
+        self.assertTrue(last.startswith("fleet:job note demo "), last)
+        self.assertIn("1 new unmapped (skills/brand-new)", last)
+        self.assertIn("1 added (skills/eng/principles/c.md)", last)
 
     def test_no_base_skips_differing_file(self):
         text = self.manifest.read_text().replace(f'subdir = "pkg"\nbase = "{self.base}"', 'subdir = "pkg"\nbase = ""')
@@ -190,7 +207,7 @@ map = [
         self.write_up("pkg/skills/principle-a/SKILL.md", "principle a v2\n")
         self.commit_up("update")
         manifest_before = self.manifest.read_text()
-        out = self.run_sync("--dry-run")
+        out = self.run_sync("--dry-run")  # exit 0: a dry run writes no markers
         self.assertIn("added 1, updated 1, merged 0, conflicted 1", out)
         self.assertNotIn("<<<<<<<", self.read_local("skills/eng/test-strategy/SKILL.md"))
         self.assertFalse((self.local / "skills/eng/test-strategy/extra.md").exists())

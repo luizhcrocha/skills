@@ -33,6 +33,12 @@ For each upstream:
     before that (blank-line runs it leaves closed up); the mirror keeps them.
 - After a real (not --dry-run) run with no conflicts, `base` in the manifest
   moves to the upstream commit just synced. Mirror and overlay never conflict.
+  A real run that left conflict markers exits 1, so a scheduled run never
+  lands them.
+- `--job` ends the output with one fleet job line (fleet:pool-land, "Declare a
+  job"): `fleet:job note ...` when an upstream brought something to decide
+  (new unmapped units, files removed upstream, stale mappings, added files,
+  conflicts, commits of a watch-only upstream), else `fleet:job ok ...`.
 
 Mapping semantics (`from` is relative to the upstream's `subdir`, `to` to the
 repo root): `from` is a path pattern where `*` matches within one path
@@ -559,6 +565,39 @@ def report(u: Upstream, r: Result, dry_run: bool, list_only: bool, all_unmapped:
             print(f"  base -> {r.head[:12]}")
 
 
+def _some(items: list[str], most: int = 5) -> str:
+    shown = ", ".join(items[:most])
+    return shown + (f" and {len(items) - most} more" if len(items) > most else "")
+
+
+def job_line(results: list[tuple[Upstream, Result]]) -> str:
+    """The fleet job line closing a scheduled run: a note when something needs a decision."""
+    notes, oks = [], []
+    for u, r in results:
+        span = f"{u.name} {r.base[:7] or '(none)'}" + (f"..{r.head[:7]}" if r.head != r.base else "")
+        new = [x for x, n in r.unmapped if n]
+        asks = [
+            f"{len(items)} {label} ({_some(items)})"
+            for label, items in (
+                ("conflicted", r.conflicted),
+                ("new unmapped", new),
+                ("removed upstream", r.removed_upstream),
+                ("stale mappings", r.stale_maps),
+                ("added", r.added),
+                ("commits to read", r.commits),
+            )
+            if items
+        ]
+        if asks:
+            notes.append(f"{span}: {', '.join(asks)}")
+        else:
+            moved = [f"{k} {len(getattr(r, k))}" for k in ("updated", "merged", "mirrored", "overlaid") if getattr(r, k)]
+            oks.append(f"{span}: {', '.join(moved) or 'unchanged'}")
+    if notes:
+        return "fleet:job note " + "; ".join(notes)
+    return "fleet:job ok " + "; ".join(oks)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="report what would change; write nothing")
@@ -566,6 +605,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--list-unmapped", action="store_true", help="only list upstream content no mapping covers")
     ap.add_argument("--all-unmapped", action="store_true", help="in the sync report, list every unmapped unit, not only new ones")
     ap.add_argument("--diff", action="store_true", help="for watch-only upstreams, print the diff since base")
+    ap.add_argument("--job", action="store_true", help="end with a fleet:job ok|note line, for a scheduled run")
     ap.add_argument("--root", type=Path, default=REPO, help=argparse.SUPPRESS)
     ap.add_argument("--manifest", type=Path, help="default: <root>/upstreams.toml")
     args = ap.parse_args(argv)
@@ -579,6 +619,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"error: unknown upstream(s): {', '.join(sorted(unknown))}")
         upstreams = [u for u in upstreams if u.name in args.upstream]
 
+    results: list[tuple[Upstream, Result]] = []
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         for u in upstreams:
@@ -588,11 +629,15 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 r = sync(u, root, tmp, args.dry_run, args.list_unmapped)
             report(u, r, args.dry_run, args.list_unmapped, args.all_unmapped)
+            results.append((u, r))
             if not (args.dry_run or args.list_unmapped or r.conflicted) and r.head != u.base:
                 set_base(manifest, u.name, r.head)
-    if not (args.dry_run or args.list_unmapped):
+    real = not (args.dry_run or args.list_unmapped)
+    if real:
         print("\nReview with: jj diff (or git diff)")
-    return 0
+    if args.job:
+        print(job_line(results))
+    return 1 if real and any(r.conflicted for _, r in results) else 0
 
 
 if __name__ == "__main__":
