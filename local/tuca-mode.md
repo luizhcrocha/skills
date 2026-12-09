@@ -14,6 +14,6 @@ description: "Luiz's working style: pstack's poteto-mode plus his changes (jj, f
 9. Before a decision costly to undo, get one ruling from a Fable agent; reply with both rulings.
 10. Another's error goes to its owner the same turn: `fleet msg ask <owner> "<line, where, since when>"`.
 11. Deploys and restarts: asked once, at the task, batched across the app's agents. Messages to people (issues, PR comments, chat) pause for his yes.
-12. Your leftovers (landed workspaces with `ws-rm <name>`, servers, watchers, scratch) go unasked. Done with nothing open on your side → clean them, say so, then `fleet suspend me --why "done: <landed>. Open: <left>"`, unasked, whether Luiz or an agent started you (Luiz, 2026-11-26: "if nothing is opened on your side, why didn't you suspend?").
+12. Your leftovers (landed workspaces with `ws-rm <name>`, servers, watchers, scratch) go unasked. Done with nothing open on your side → clean them, say so, then `fleet agent deliver --why "done: <landed>. Open: <left>"` (`--outside "<what>"` for work that did not land) and `fleet suspend me`, unasked, whether Luiz or an agent started you (Luiz, 2026-11-26: "if nothing is opened on your side, why didn't you suspend?"). On a lane, only deliver ends it; a suspend's why carries no state. Stopping unfinished, leave the wait that brings you back (`fleet msg wait`) or ask your starter to drop the lane.
 13. "stop tuca-mode" → drop these rules.
 14. Event order where a break costs money, data or permissions → suggest `/create-formal-verification-skill` once per target; Luiz starts it.
