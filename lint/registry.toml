@@ -1130,3 +1130,250 @@ history = [
   { date = "2026-11-17", status = "proposed", note = "vendored from landmines@92084b1 (Luiz, 2026-11-17)" },
 ]
 runs = []
+
+[[rule]]
+id = "ts/landmines/no-clipboard-read-text"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "disallow navigator.clipboard.readText() in browser-mode test files, which share one Chromium clipboard across parallel iframes"
+where = "lint/ts/landmines/rules/no-clipboard-read-text.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-clipboard-read-text.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-cold-import-in-test"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "keep the first, cold dynamic import of a module outside test assertion budgets"
+where = "lint/ts/landmines/rules/no-cold-import-in-test.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-cold-import-in-test.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-cold-start-in-test"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "keep process and runtime cold starts outside test assertion budgets"
+where = "lint/ts/landmines/rules/no-cold-start-in-test.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-cold-start-in-test.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-conditional-expect"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "disallow conditional assertions, including inside test fakes"
+where = "lint/ts/landmines/rules/no-conditional-expect.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-conditional-expect.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-elapsed-time-bound"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "assert deadline ordering instead of elapsed wall-clock upper bounds"
+where = "lint/ts/landmines/rules/no-elapsed-time-bound.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-elapsed-time-bound.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-imported-mutation"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "inject test values through options or bindings instead of assigning to, defining or deleting properties of an imported module's object"
+where = "lint/ts/landmines/rules/no-imported-mutation.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-imported-mutation.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-parameter-branch"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "keep parameterised test expectations in the case table"
+where = "lint/ts/landmines/rules/no-parameter-branch.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-parameter-branch.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-project-max-workers"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "reject ignored maxWorkers settings inside named Vitest projects"
+where = "lint/ts/landmines/rules/no-project-max-workers.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-project-max-workers.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-self-container-query"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "disallow container query variants on the element that declares the container"
+where = "lint/ts/landmines/rules/no-self-container-query.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-self-container-query.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-shared-signal"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "disallow storing an AbortSignal.timeout at module or describe scope of a test file, and sharing one AbortController across its tests"
+where = "lint/ts/landmines/rules/no-shared-signal.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-shared-signal.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-silent-catch"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "disallow an empty rejection handler on a discarded promise; handle or record the rejection"
+where = "lint/ts/landmines/rules/no-silent-catch.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-silent-catch.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-stale-render-assertion"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "require a rendered hook value to be polled, not read synchronously after a poll on other state"
+where = "lint/ts/landmines/rules/no-stale-render-assertion.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-stale-render-assertion.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
+
+[[rule]]
+id = "ts/landmines/no-styling-class-assertion"
+lang = "ts"
+engine = "oxlint"
+kind = "custom"
+status = "proposed"
+summary = "assert accessible state in browser tests, not the colour-role or visibility classes that style it"
+where = "lint/ts/landmines/rules/no-styling-class-assertion.ts"
+created = "2026-12-09"
+last_hit = ""
+evidence = [
+  "upstream:landmines@abe23a5 packages/landmines/src/rules/no-styling-class-assertion.ts",
+  "session:lint-pack-sync m76228 (Luiz, 2026-12-09: take upstream's 13 recommended test rules as proposed)",
+]
+history = [
+  { date = "2026-12-09", status = "proposed", note = "proposed by lint-evolve" },
+]
+runs = []
