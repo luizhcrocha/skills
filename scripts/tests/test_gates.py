@@ -80,6 +80,25 @@ def _alive(pid: int) -> bool:
     return not stat.exists() or stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
 
 
+class ChangedOnThePool(unittest.TestCase):
+    """The compute pool's checkout is git's with no jj state: the default revset is git's diff from $FLEET_BASE."""
+
+    def test_a_git_checkout_with_fleet_base_diffs_from_the_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            Path(tmp, "README.md").write_text("a\n")
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "base"], check=True)
+            base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            Path(tmp, "scripts").mkdir()
+            Path(tmp, "scripts", "x.py").write_text("x\n")
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "change"], check=True)
+            with mock.patch.object(gates, "REPO", Path(tmp)), mock.patch.dict(os.environ, {"FLEET_BASE": base}):
+                self.assertEqual(gates.changed_paths(gates.DEFAULT_REVSET), ["scripts/x.py"])
+
+
 class TimeLimit(unittest.TestCase):
     """A hung suite fails the gate at its limit, and nothing it started outlives it."""
 
