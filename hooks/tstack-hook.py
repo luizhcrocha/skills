@@ -1340,7 +1340,7 @@ def _cap_ask(hook, count, limit):
 # The context wall (Luiz, 2026-11-20): a subagent past WALL_TOKENS of context hands off instead of working on; a fresh
 # agent continues from its handoff. Its context is the last assistant message's usage in its own transcript, which
 # Claude Code keeps at <session>/subagents/agent-<agent_id>.jsonl (the hook's transcript_path is the session's).
-# docs/models.md's 150k is the early nudge; a session's main thread restarts by tuca-mode's line 7.
+# docs/models.md's 150k is the early nudge; a session's main thread restarts by tuca-mode's End section.
 # The wall's trial (Luiz, 2026-12-08, m71894): 250k until 2026-12-22, then the measurement is rerun. At 200k, of 488
 # walled subagents (11-20 to 12-08), 70% were mid-task and 22% of their successors were walled again, each successor
 # re-reading about 100k before its first edit (scratchpad wall/ scripts, unhobbling review).

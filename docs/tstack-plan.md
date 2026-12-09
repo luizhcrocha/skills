@@ -70,6 +70,8 @@ out to small handlers and must stay under ~100 ms. Handlers: memo wake
 non-negotiables, the principle index, autonomy, subagents and a playbook router.
 Luiz's changes are `local/tuca-mode.md` and its Land, Hotfix and Workspace prune
 playbooks in `local/tuca-mode/`; Cursor's terms map through `local/NAMES.md`.
+Since 2026-12-09 tuca-mode is ours (mirror): the overlay merged into a compressed
+SKILL.md, unread playbooks dropped, and Land points at `fleet help land`.
 Claude Code re-attaches an invoked skill after a compaction, so the mode keeps
 no flag and no hook re-injects it (the `bin/tuca-mode` flag and its SessionStart
 handler were dropped, 2026-11-20).

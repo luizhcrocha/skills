@@ -45,7 +45,6 @@ The upstream sync (`scripts/sync_upstream.py`, overlay mode) adds to a synced sk
 | opening-a-pr.md | local/tuca-mode/land.md, unless Luiz asked for a PR |
 | worktree-cleanup | local/tuca-mode/workspace-prune.md (jj workspaces) |
 | Worktree cleanup | local/tuca-mode/workspace-prune.md (jj workspaces) |
-| worktree-audit.sh | none: jj workspaces, see local/tuca-mode/workspace-prune.md |
 | /deslop | tstack:deslop |
 | cursor-team-kit | none: tstack takes only deslop from it |
 | control-ui | the repo's verify-<app> skill (tstack:create-verification-skill), else picasso or claude-in-chrome |
