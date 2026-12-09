@@ -257,7 +257,7 @@ map = [
 # merge on the next sync.
 [upstream.landmines]
 url = "https://github.com/interfere-inc/landmines.git"
-base = "79e91992952c14b0c217b403fa416024c1929afe"
+base = "abe23a5898f9823eebf57d63a323a5af8883e69b"
 units = ["packages/landmines/src/*/*"]
 # Decided, not copied (Luiz, 2026-11-17): repo plumbing; the style, structure
 # and types plugins, their rules (no-comments, colocated-tests,
@@ -279,7 +279,8 @@ ignore = [
 ]
 map = [
   { from = "packages/landmines/src/lib/allowlist.ts", to = "lint/ts/landmines/lib/allowlist.ts" },
-  { from = "packages/landmines/src/plugins/testing.ts", to = "lint/ts/landmines/plugins/testing.ts" },
+  { from = "packages/landmines/src/lib/ast-search.ts", to = "lint/ts/landmines/lib/ast-search.ts" },
+  { from = "packages/landmines/src/lib/test-file.ts", to = "lint/ts/landmines/lib/test-file.ts" },
   { from = "packages/landmines/src/rules/no-fixed-sleep*", to = "lint/ts/landmines/rules/no-fixed-sleep{1}" },
   { from = "packages/landmines/src/rules/no-flake-masking*", to = "lint/ts/landmines/rules/no-flake-masking{1}" },
   { from = "packages/landmines/src/rules/no-test-doubles*", to = "lint/ts/landmines/rules/no-test-doubles{1}" },
