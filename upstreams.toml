@@ -106,6 +106,12 @@ url = "https://github.com/cursor/plugins.git"
 subdir = "pstack"
 base = "aaeb0ea3a0584995aa8f55ce44c6c5259414b896"
 units = ["skills/*", "agents/*", "automations/*"]
+# no-prose links poteto-mode's eval playbook by upstream's path; tuca-mode keeps it at
+# another, so the link is cut to plain text and the Names line maps poteto-mode.
+strip = [
+  '\[(?=Eval playbook\]\(\.\./poteto-mode/)',
+  '\]\(\.\./poteto-mode/playbooks/eval\.md\)',
+]
 ignore = [
   # decided: merged into lang-ts by hand, 2026-09-30. No file kept verbatim;
   # what was taken and rejected is in skills/engineering/lang-ts/references/sources.md.
@@ -135,6 +141,8 @@ map = [
   { from = "skills/teach", to = "skills/engineering/teach", mode = "overlay" },
   # reframe: the expert words for what Luiz builds, user-invoked (Luiz, 2026-12-08).
   { from = "skills/reframe", to = "skills/engineering/reframe", mode = "overlay" },
+  # no-prose: audit agent-facing text, turn enforceable rules into checks, prune the rest by ablation; user-invoked (Luiz, 2026-12-08).
+  { from = "skills/no-prose", to = "skills/engineering/no-prose", mode = "overlay" },
   { from = "skills/architect", to = "skills/engineering/architect", mode = "overlay" },
   { from = "skills/arena", to = "skills/engineering/arena", mode = "overlay" },
   { from = "skills/swarm", to = "skills/engineering/swarm", mode = "overlay" },
