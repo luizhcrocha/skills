@@ -81,20 +81,20 @@ def _alive(pid: int) -> bool:
 
 
 class ChangedOnThePool(unittest.TestCase):
-    """The compute pool's checkout is git's with no jj state: the default revset is git's diff from $FLEET_BASE."""
+    """The compute pool's slot is a colocated jj repo with no master@origin: the default revset is the diff from
+    $FLEET_BASE to @."""
 
-    def test_a_git_checkout_with_fleet_base_diffs_from_the_base(self):
+    def test_a_pool_slot_with_fleet_base_diffs_from_the_base(self):
         with tempfile.TemporaryDirectory() as tmp:
-            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
-            subprocess.run(["git", "init", "-q", tmp], check=True)
+            env = {**os.environ, "JJ_USER": "t", "JJ_EMAIL": "t@t", "JJ_CONFIG": "/dev/null"}
+            jj = lambda *a: subprocess.run(["jj", *a], cwd=tmp, env=env, check=True, capture_output=True, text=True).stdout
+            jj("git", "init", "--colocate", "--quiet", ".")
             Path(tmp, "README.md").write_text("a\n")
-            subprocess.run([*git, "add", "."], check=True)
-            subprocess.run([*git, "commit", "-qm", "base"], check=True)
-            base = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            jj("commit", "--quiet", "-m", "base")
+            base = jj("log", "--no-graph", "-r", "@-", "-T", "commit_id")
             Path(tmp, "scripts").mkdir()
             Path(tmp, "scripts", "x.py").write_text("x\n")
-            subprocess.run([*git, "add", "."], check=True)
-            subprocess.run([*git, "commit", "-qm", "change"], check=True)
+            jj("commit", "--quiet", "-m", "change")
             with mock.patch.object(gates, "REPO", Path(tmp)), mock.patch.dict(os.environ, {"FLEET_BASE": base}):
                 self.assertEqual(gates.changed_paths(gates.DEFAULT_REVSET), ["scripts/x.py"])
 

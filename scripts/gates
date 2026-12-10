@@ -122,13 +122,14 @@ def choose(paths: list[str]) -> dict[str, list[str]]:
 
 
 def changed_paths(revset: str) -> list[str]:
-    """The paths revset changes, by jj. On the compute pool (`fleet run`), whose checkout is git's with no jj state,
-    the default revset is read as git's diff from $FLEET_BASE, where the change leaves trunk(), to the checkout."""
+    """The paths revset changes, by jj. On the compute pool (`fleet run`), whose jj slot has no master@origin, the
+    default revset is read as the diff from $FLEET_BASE, where the change leaves trunk(), to @."""
     base = os.environ.get("FLEET_BASE", "")
-    if base and revset == DEFAULT_REVSET and not (REPO / ".jj").is_dir():
-        argv, what = ["git", "diff", "--name-only", base], f"git diff --name-only {base} (FLEET_BASE)"
+    if base and revset == DEFAULT_REVSET:
+        argv = ["jj", "diff", "--name-only", "--from", base, "--to", "@"]
     else:
-        argv, what = ["jj", "diff", "--name-only", "-r", revset], f"jj diff --name-only -r {revset!r}"
+        argv = ["jj", "diff", "--name-only", "-r", revset]
+    what = " ".join(argv)
     done = subprocess.run(argv, cwd=REPO, capture_output=True, text=True)
     if done.returncode != 0:
         sys.exit(f"gates: {what} failed:\n{done.stderr}")
