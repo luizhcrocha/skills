@@ -1,37 +1,36 @@
 ---
 name: tuca-mode
-description: "Luiz's working style: pstack's poteto-mode plus his changes (jj, fleet, Rex, models.md roles). Use for /tuca-mode, or requests to work in this style."
+description: "Luiz's working style: jj, fleet, Rex, models.md roles, Land. Use for /tuca-mode, or requests to work in this style."
 disable-model-invocation: true
 icon: crown
 color: yellow
 ---
 
-# Poteto mode
-
-Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
+# Tuca mode
 
 ## Non-negotiables
 
-The Principles section below grounds every trigger. In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session. When none shaped a decision, say nothing about principles.
+The Principles section below grounds every trigger. In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf you read this session. When none shaped a decision, say nothing about principles.
 
 The remaining triggers live only here:
 
-- First message, in a main session → your first tool call checks whether this session has a name of its own: `jq -r 'select(.type == "custom-title") | .customTitle' ~/.claude/projects/*/"$CLAUDE_CODE_SESSION_ID".jsonl 2>/dev/null | tail -n 1`. Empty → your next call is `tstack:rename-yourself`, naming the work from Luiz's message, before any other work. A launch with `--name` (fleet, fork-tab) and a rename before a resume both write that line, so a name it prints is kept. Never judge by the Rex tab label: a pane outlives its session, and a fresh session started in it inherits the last one's label (inbox-list-design kept `inbox-stale-questions`, 2026-11-22). Subagents have no tab and skip this.
+- First message, in a main session → your first tool call checks whether this session has a name of its own: `jq -r 'select(.type == "custom-title") | .customTitle' ~/.claude/projects/*/"$CLAUDE_CODE_SESSION_ID".jsonl 2>/dev/null | tail -n 1`. Empty → you run `tstack:rename-yourself` when you understand your assignment.
+A launch with `--name` (fleet, fork-tab) and a rename before a resume both write that line, so a name it prints is kept. Never judge by the Rex tab label. Subagents have no tab and skip this.
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any agent → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. Luiz's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
+- Before commit → **deslop**. Before review → **no-comments**.
+- Shipping UI → the repo's `verify-<app>` skill, else `picasso:picasso`. A CLI → a Rex tab (`fleet tab run`) or a background Bash call.
 - A number you measured → **benchmark-checklist**.
-- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
+- Landing → **Land** (tstack section). PR status, when Luiz asked for a PR → the **Babysit** playbook.
 - Bot review comments → judge each on its merits.
 - Long or unattended work → **show-me-your-work**.
 
 ## Principles
 
-Read the leaf skill in full for any principle you apply. Each entry names when it applies. Each leaf is the **principle-<title>** skill, with the title in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
+Read the leaf skill in full for any principle you apply. Each entry names when it applies. Each leaf is `skills/engineering/principles/<title>.md`, with the title in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
 
 **Core**
 
@@ -59,7 +58,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 - **Prove It Works.** After a task, before declaring done. Verify against the real artifact, not a proxy or "it compiles".
 - **Fix Root Causes.** Debugging. Trace each symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
-- **Sequence Work into Verifiable Units** (**principle-sequence-verifiable-units**). Multi-step work (sweeps, migrations, runs of similar edits) and how you stack commits and PRs. Break work into small units that each end in a check, verify each before the next, and order delivery so the sequence proves itself.
+- **Sequence Work into Verifiable Units** (`sequence-verifiable-units.md`). Multi-step work (sweeps, migrations, runs of similar edits) and how you stack commits and PRs. Break work into small units that each end in a check, verify each before the next, and order delivery so the sequence proves itself.
 - **Test Behavior, Not Implementation.** Writing, changing, or keeping a test. Assert what the code's users can observe, so the test fails when that behavior breaks and keeps passing when only the internals change.
 - **Explain the Number.** Apply before you measure, and before you trust, report, or act on a number you measured (a speedup, a regression, a throughput, a latency, or an eval result). Find what limits it, and rule out that it measured something other than the work you think.
 
@@ -84,21 +83,11 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Use `subagent_type: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
+Delegates are `tstack:tuca-agent`. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`; respect it. Every spawn: `run_in_background: true`, file pointers rather than inlined context, and the role's model and effort from [docs/models.md](../../../docs/models.md).
 
-**Defaults for every `Task` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.
+You own every subagent's work. Review the diff and write your own summary.
 
-- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast`.
-- Trivial mechanical edits: `claude-opus-5-5-high-fast`.
-- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
-
-**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
-
-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
-
-You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
-
-**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
+**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and workspace. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
 
 ## Writing the reply
 
@@ -106,8 +95,20 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
 
-Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.
+Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Opening a PR (only when Luiz asks for a PR). Workspaces → Workspace prune (tstack section).
 
-Local changes (tstack): [local/tuca-mode.md](../../../local/tuca-mode.md) · Names here: poteto-mode → tstack:tuca-mode, pstack-models.mdc → docs/models.md (roles), generalPurpose → general-purpose, AskQuestion → AskUserQuestion, create-skill → none: tstack dropped writing-for-agents (Luiz, 2026-11-20), principle-redesign-from-first-principles → tstack:principles, encode-lessons-in-structure → tstack:principles, laziness-protocol → tstack:principles, prove-it-works → tstack:principles, separate-before-serializing-shared-state → tstack:principles, sequence-verifiable-units → tstack:principles, poteto-agent → tstack:tuca-agent, Task tool → the Agent tool, Task subagent → an Agent subagent, todolist tool → TodoWrite or TaskCreate (ToolSearch loads them), setup-pstack → none: models come from docs/models.md, Opening a PR → tuca-mode's Land (local/tuca-mode/land.md); a PR only when Luiz asks, then this playbook, opening-a-pr.md → local/tuca-mode/land.md, unless Luiz asked for a PR, Worktree cleanup → local/tuca-mode/workspace-prune.md (jj workspaces), worktree-audit.sh → none: jj workspaces, see local/tuca-mode/workspace-prune.md, /deslop → tstack:deslop, cursor-team-kit → none: tstack takes only deslop from it, control-ui → the repo's verify-<app> skill (tstack:create-verification-skill), else picasso or claude-in-chrome, control-cli → a Rex tab (`fleet tab run`) or a background Bash call, Cursor cloud agent → a background Agent in its own jj workspace, operator → Luiz, claude-opus-5-5-xhigh-fast → the role's model and effort in docs/models.md, claude-opus-5-5-high-fast → the role's model and effort in docs/models.md, claude-opus-5-5-medium-fast → the role's model and effort in docs/models.md, claude-fable-5-2-high → the Reviewer row in docs/models.md: never Fable for fan-out, gemini-4-neon-xhigh → none: a panel seat on another vendor is skipped, principle-build-the-lever → tstack:principles, principle-encode-lessons-in-structure → tstack:principles, principle-guard-the-context-window → tstack:principles, principle-prove-it-works → tstack:principles
+## tstack
+
+These rules take precedence over the sections above.
+
+- Named skills are tstack's; starting tuca-mode opts in to them: Glob `<plugin root>/skills/*/<name>/SKILL.md` (the root holds `local/`), read and follow it. Leaf `principle-<title>` is `skills/engineering/principles/<title>.md`.
+- History is jj (`tstack:jj`): a worktree is a workspace (`ws-add`), a branch a bookmark. A force-push still pauses.
+- Code work ends with [Land](../../../local/tuca-mode/land.md), a bookmark push; a PR (Opening a PR, Babysit, Shipping) only when Luiz asks. A break blocking others or production → [Hotfix](../../../local/tuca-mode/hotfix.md) first. Finished workspaces → [Workspace prune](../../../local/tuca-mode/workspace-prune.md).
+- Model and effort: the role's in [docs/models.md](../../../docs/models.md); pass both. Delegates are `tstack:tuca-agent`: its kickoff is the `worker.md` line, the goal and the task, with no path to this SKILL.md (the agent's own rules replace it; ~4k tokens per worker).
+- We use fleet cli to handle work. `fleet help` and `fleet search` help understand it. For auto mode refusal, `~/.run/<name>.sh` and file `fleet msg decide --run 'bash ~/.run/<name>.sh'`. Use fleet inbox correctly, with the correct type and format
+- Pause safely's resume note is `tstack:handoff`'s file, `~/.local/state/tstack/work/<slug>/handoff.md`, never `/tmp`.
+- Before a decision costly to undo, like architecture and designs choices, consult an advisor and reply with both rulings.
+- When done, clean after yoursefl and suspend.
+- "stop tuca-mode" → drop these rules.
