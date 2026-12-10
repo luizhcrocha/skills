@@ -54,6 +54,10 @@ class Scope(unittest.TestCase):
     def test_agent_definitions_run_the_model_check(self):
         self.assertEqual(suites("agents/reader.md"), ["test-scripts", "validate"])
 
+    def test_upstream_ledgers_and_mirrors_run_the_suites_that_read_them(self):
+        self.assertEqual(suites("upstream/mattpocock.md"), ["test-scripts", "validate"])
+        self.assertEqual(suites("upstream/mattpocock/skills/tdd/SKILL.md"), ["test-scripts", "validate"])
+
     def test_unmatched_runs_everything(self):
         self.assertEqual(suites("justfile"), list(gates.EVERYTHING))
         self.assertEqual(suites("README.md", "upstreams.toml"), list(gates.EVERYTHING))
