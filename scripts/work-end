@@ -141,7 +141,7 @@ def end(folder: Path, removed: frozenset[Path], dry_run: bool) -> None:
 
 
 def main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("slug")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--remove", action="append", default=[], metavar="PATH")

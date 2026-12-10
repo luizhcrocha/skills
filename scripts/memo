@@ -2517,7 +2517,15 @@ def _positive(text):
 
 def build_parser():
     import argparse
-    p = argparse.ArgumentParser(prog="memo", description="tstack's memory: knowledge notes, a bounded start read.")
+    p = argparse.ArgumentParser(
+        prog="memo", description="tstack's memory: knowledge notes, a bounded start read.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+An ID is a full id or a unique tail of one.
+A note is one line of at most 280 characters.
+After a supersede, the start read shows only the new note. A superseded or retired note is out for good: only
+recall and zoom still find it. Retiring a summary takes back the notes it kept (its picks).
+A note scoped repo:<other> never reaches a session in another repository.""")
     p.add_argument("--cwd", help="resolve the repository from this directory instead of the current one")
     sub = p.add_subparsers(dest="cmd", required=True)
 

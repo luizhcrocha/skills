@@ -28,6 +28,9 @@ def git_root(args):
 
 
 def main(args):
+    if any(a in ("-h", "--help") for a in args):
+        print(__doc__.strip(), "\n\n`jj git fetch --help` follows.\n", sep="", flush=True)
+        return subprocess.run(["jj", "git", "fetch", "--help"]).returncode
     root = git_root(args)
     fd = None
     if root:
