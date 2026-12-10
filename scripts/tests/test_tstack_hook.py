@@ -1202,7 +1202,7 @@ class AgentCapTest(HookCase):
 class ContextWallTest(HookCase):
     """context_wall (PreToolUse, every tool): a subagent past 250k tokens (200k until the 2026-12-08 trial) of context may only write its handoff to its
     work folder, which a reboot keeps, and report back (Luiz, 2026-11-20). Its context: the last assistant message's usage in its own transcript,
-    <session>/subagents/agent-<id>.jsonl. A session's main thread is tuca-mode's End section's to restart."""
+    <session>/subagents/agent-<id>.jsonl. A session's main thread is tuca-mode's line 7's to restart."""
 
     def setUp(self):
         super().setUp()

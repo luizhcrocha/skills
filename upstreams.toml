@@ -181,10 +181,10 @@ map = [
   # comment-sicko: upstream's text plus local/agents/comment-sicko.md (Sonnet,
   # jj diff scope, no history edits).
   { from = "agents/comment-sicko.md", to = "agents/comment-sicko.md", mode = "overlay" },
-  # tuca-mode: ours since 2026-12-09 (Luiz: "compress tuca-mode, remove parts we
-  # don't use"): poteto-mode's text merged with our overlay, its unread playbooks
-  # dropped, Land and the rest point at the CLIs' own help. Upstream's is mirrored.
-  { from = "skills/poteto-mode", to = "skills/engineering/tuca-mode", mode = "mirror" },
+  # tuca-mode is poteto-mode verbatim (Luiz, 2026-11-20): our changes are
+  # local/tuca-mode.md and its playbooks in local/tuca-mode/ (Land, Hotfix,
+  # Workspace prune); Cursor's terms map through local/NAMES.md.
+  { from = "skills/poteto-mode", to = "skills/engineering/tuca-mode", mode = "overlay" },
   # tuca-agent: ours since 2026-12-07 (Luiz m66759): poteto-agent's order to
   # read poteto-mode's SKILL.md in full cost every worker ~4k tokens, so ours
   # reads worker.md only, with a tools allowlist; upstream's is mirrored.
