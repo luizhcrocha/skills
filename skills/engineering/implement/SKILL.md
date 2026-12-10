@@ -10,10 +10,6 @@ If the user passes a ticket reference, fetch it from the issue tracker and state
 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking regularly and single test files regularly. At the end, run only the tests the change touches: `just test-changed` in tstack, elsewhere the scoped command AGENTS.md or CLAUDE.md names (else the narrowest one: a file filter, a package). Say what you ran. The full gate runs once, in the session that lands.
 
-Once done, call the Skill tool with "code-review" to review the work.
-
-Commit your work to the current branch.
-
-Local changes (tstack): [local/implement.md](../../../local/implement.md) · Names here: code-review → none: tstack dropped its review skill (Luiz, 2026-11-20)
+Record the work as jj changes, not commits: `jj describe -m "<message>"` per finished unit, then `jj new`, so `@` ends empty; `@` holding several intents goes to `/tstack:worktree-janitor`. Pushing belongs to the Land playbook (`/tuca-mode`) or the user. In a plain git repo, commit.

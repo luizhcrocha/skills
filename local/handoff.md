@@ -1,8 +1,0 @@
----
-disable-model-invocation: ~
----
-
-- Save the document to `~/.local/state/tstack/work/<slug>/handoff.md`, with `<slug>` the work's name (its jj workspace's, when it has one), never `$TMPDIR`, `/tmp` or the scratchpad: a reboot or a suspension can wipe those before the next session starts (Luiz, 2026-11-22). The folder sits outside the repo, so the handoff never lands in a change. A handoff already there (fork-tab's) is rewritten in place.
-- Add a short `links` section, paths and ids only, never pasted content: the parent handoff, the design page, `notes.md` and research, each by full path, or `none`. fleet gives a session Luiz started by hand no chain, so that session also names its own session id (`$CLAUDE_CODE_SESSION_ID`) and transcript (`~/.claude/projects/*/<id>.jsonl`). A subagent names its parent's session id and its own agent id, and writes `handoff-<agent id>.md`, so it never overwrites its parent's.
-- The records stay. The session that finishes the work ends the folder with `work-end <slug>` (`--help` is the manual), as fork-tab's `end` does. Read its `--dry-run` list first: move a record it would remove to a `.md`, and `--remove` any client data it would keep. A folder whose work was dropped goes to tuca-mode's workspace-prune sweep.
-- If the next session must wait for something, make its first step a wait fleet can see, never "held until X" in prose: `fleet msg wait landed <full change id>` (a short id stops resolving once the change is hidden), `fleet msg wait deploy <app> --at <commit>`, or `fleet msg sub on.check.<agent>.<name> --once` for another agent's check.

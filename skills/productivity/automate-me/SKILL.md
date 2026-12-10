@@ -7,29 +7,24 @@ argument-hint: "[projects to mine] [since YYYY-MM-DD]"
 
 # Automate me
 
-A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
+A guided flow for turning the user's working conventions into a skill agents will follow. There is one mode, `tuca-mode`: refresh it, never create another `-mode` skill.
 
-This skill orchestrates three others: an inline mining pass (see step 1), Cursor's built-in `create-skill` (authoring), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.
+This skill orchestrates two others: an inline mining pass (see step 1) and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.
 
 ## Flow
 
-### 0. Check for an existing skill
+### 0. Refresh tuca-mode
 
-Look recursively for `.cursor/skills/**/*-mode/SKILL.md` and `~/.cursor/skills/*-mode/SKILL.md` matching the user's handle. Mode skills can live in a personal category directory (`.cursor/skills/<handle>/`), not only at the top level. If one exists, confirm intent with `AskQuestion` (unless they already said "update my skill" or similar):
-
-- Update the existing skill (default for repeat runs)
-- Start fresh (rare, ask why before doing it)
-
-Update mode changes the rest of the flow:
+There is one mode, `tuca-mode`: refresh it, never create another `-mode` skill. A refresh changes the rest of the flow:
 - Step 1 mines only history since the skill was last edited (`git log -1 --format=%cI <path>`).
 - Step 2 asks what's changed or missing, not what to capture from zero.
-- Step 4 edits the existing file in place. Preserve sections the user hasn't contradicted. Revise ones with new evidence. Add new sections only for genuinely new rules.
+- Step 4 edits the rule's home (below) in place. Preserve sections the user hasn't contradicted. Revise ones with new evidence. Add new sections only for genuinely new rules.
 
 ### 1. Mine their history
 
-Locate the active workspace's transcripts before fanning out. The system prompt names the workspace's `agent-transcripts/` directory. Use only that path. Don't glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
+Transcripts are Claude Code's; `${CLAUDE_PLUGIN_ROOT}/scripts/human-turns --project <path> --workspaces --since <date>` prints Luiz's own turns (`--list` counts them). The window defaults to the last change to tuca-mode. Never read another project's transcripts.
 
-Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill. Each slice mining subagent reads transcripts from the workspace-scoped path the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
+Survey recent agent conversations within that scope for recurring patterns. Miners are `tstack:reader` agents ([models.md](../../../docs/models.md)), one per batch of about 150 turns. Paraphrase: no client, person or case names. Each slice mining subagent reads the turns the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
 
 - Response preferences (length, tone, format, "dumb it down" corrections)
 - Delegation habits (subagents, models, specialized workflows, parallelism)
@@ -42,9 +37,7 @@ Cross-check across slices before elevating a signal. Patterns seen in 2+ slices 
 
 ### 2. Ask the user directly
 
-Mining misses intent that hasn't come up yet. Use the `AskQuestion` tool (structured multi-choice) rather than asking the user to type from scratch.
-
-Shape: one or two questions with 4-6 options each, `allow_multiple: true` for category questions. Start broad ("Which areas matter most?"), then follow up on selected areas with specific options. After the structured rounds, one free-form chat question catches anything the options missed.
+Mining misses intent that hasn't come up yet. Ask Luiz in the chat, a numbered list of the kept rules, not a question dialog.
 
 Don't dump 20 questions.
 
@@ -61,27 +54,21 @@ Group the combined signals into sections. Common ones (use only what applies):
 - **Process**: git worktrees, commits, PRs, review/merge tooling.
 - **Skills**: skill-authoring habits, fix-the-skill-first, proposing new skills.
 
-The **poteto-mode** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as poteto-mode's.
+The **tstack:tuca-mode** skill shows the shape. Read it for granularity. Don't copy its content. The user's rules are not the same as tuca-mode's.
 
-### 4. Draft the skill
+### 4. Draft the rules in their homes
 
-Use Cursor's built-in `create-skill` skill to author the skill. Placement:
-
-- Path: preserve an existing mode skill's category. For a new mode, use `.cursor/skills/<handle>/<handle>-mode/SKILL.md` when the repo has an established personal category for that handle. Otherwise default to `.cursor/skills/<handle>-mode/SKILL.md` in the project (or `~/.cursor/skills/<handle>-mode/` if the user prefers a personal skill).
-- Handle: the user's first name or chosen identifier.
-- Frontmatter `description`: trigger on their name + `/<handle>-mode` + "work in their style", not on generic keywords like "write code" or "review PR".
-- Frontmatter formatting: follow `create-skill`'s YAML rules. Keep `description` as one YAML scalar. Quote it or use `description: >-` with indented continuation lines when punctuation or wrapping requires it.
-- Frontmatter `disable-model-invocation: true` by default. Opt out only if the user explicitly wants their mode to apply on every turn.
+Homes for a rule: the global `CLAUDE.md` in dotfiles, tuca-mode's SKILL.md (its `## tstack` section) or one of its playbooks in `local/tuca-mode/`, a repo's `AGENTS.md`, or a structure proposal (a lint goes through `tstack:correct`).
 
 ### 5. Iterate on prose
 
-Apply the **unslop** skill and `create-skill`'s writing guidelines to every line.
+Apply the **unslop** skill to every line.
 
 Show the draft to the user and take feedback. Expect multiple iterations. Cut ruthlessly. A mode skill is not a manual.
 
 ### 6. Land it
 
-Work in a worktree off main. Commit and open a PR. Don't push to main directly.
+Land as jj changes for review: `ws-add automate-me -r master` in tstack, `-r nix` in dotfiles. No push.
 
 ## Guardrails
 
@@ -94,13 +81,11 @@ Work in a worktree off main. Commit and open a PR. Don't push to main directly.
 
 ## Evaluation
 
-A `-mode` skill is subjective output. A `create-skill`-style test/iterate benchmark loop isn't useful here. Vibe-check with the user: does it read like them? Did it miss anything? Then ship.
+A `-mode` skill is subjective output. A test/iterate benchmark loop isn't useful here. Vibe-check with the user: does it read like them? Did it miss anything? Then ship.
 
 Run a description-optimization loop only if the skill's trigger accuracy turns out to be a problem in practice.
 
 ## When not to use
 
-- User wants a task-specific skill (not working conventions): `create-skill` alone, no mining required.
+- User wants a task-specific skill (not working conventions): a regular skill, no mining required.
 - User wants to capture one narrow workflow (e.g. "how I write commit messages"). That's a regular skill, not a mode skill.
-
-Local changes (tstack): [local/automate-me.md](../../../local/automate-me.md) · Names here: poteto-mode → tstack:tuca-mode, AskQuestion → AskUserQuestion, create-skill → none: tstack dropped writing-for-agents (Luiz, 2026-11-20), .cursor/skills → .claude/skills

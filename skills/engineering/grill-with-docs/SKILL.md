@@ -6,4 +6,4 @@ disable-model-invocation: true
 
 Call the Skill tool twice, for "grilling" and "domain-modeling".
 
-Local changes (tstack): [local/grill-with-docs.md](../../../local/grill-with-docs.md) · Names here: ADR → none: tstack keeps no ADRs (Luiz, 2026-11-20); a decision goes to memo or the change's description
+- The only doc it writes is the glossary (`CONTEXT.md`). No ADRs: tstack keeps none (Luiz, 2026-11-20); a durable decision is a memo note (`tstack:memo`).

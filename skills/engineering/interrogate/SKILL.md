@@ -10,13 +10,13 @@ Adversaries try to break a change or a design. A finding survives only when a ru
 
 ## Frame
 
-The scope is what the user names. Otherwise it is the branch diff from its merge base with the base branch, through the working tree. State the intent with the **in-your-own-words** skill, from the user's message, the commits, and the PR description. Ask the user when the intent is unclear.
+The scope is what the user names. Otherwise it is `<bookmark>@origin..@`, the repo's landing bookmark, read with `jj diff`. State the intent with the **in-your-own-words** skill, from the user's message, the commits, and the PR description. Ask the user when the intent is unclear.
 
 ## Fan out
 
-Run Phase A steps 3 and 4 and Phase B of the **arena** skill, with four changes. Read the `interrogate reviewers` line in place of `arena runners`. Copy the scope's uncommitted changes into each worktree. Spawn each adversary as `generalPurpose`. In place of the arena task and rationale, give each adversary the scope, the intent, and this brief:
+Run Phase B of the **arena** skill, with three changes. Adversaries are three Reviewer agents ([models.md](../../../docs/models.md)) on one model, each with an angle in place of a model family: security; concurrency and state; spec and tests. Each works in its own jj workspace at the stack's head (`ws-add interrogate-<n> -r @`), forgotten and removed after the report. Spawn each adversary as `general-purpose`. In place of the arena task and rationale, give each adversary the scope, the intent, and this brief:
 
-> Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
+> Break this change. Prove each finding with a run against the real code, such as a failing test or command output that shows the wrong behavior. A proof is a test or a command in the repo's own tools. No standalone attack or forging scripts: a safety classifier refused them (2026-10-16), and a refused act is never routed around. For a design or plan, run a prototype or probe the current tree. Keep repros in your own workspace. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
 ## Verify
 
@@ -27,7 +27,5 @@ Skip arena Phases C, D, and E. Adversaries find different failures, so the verdi
 ## Output
 
 - **Intent**: the restatement.
-- **Findings**: for each verified finding, the command, its output, how it breaks the intent, and the adversaries that found it. Say "no verified findings" when none survive.
+- **Findings**: for each verified finding, the command, its output, how it breaks the intent, and the adversaries that found it. Each verified finding names `Caught by:`, the cheapest check that would have caught it (type, lint, test, property, model, none). A lint or type one is a candidate for /correct. Say "no verified findings" when none survive.
 - **Dropped**: for each adversary, the count of dropped findings and why.
-
-Local changes (tstack): [local/interrogate.md](../../../local/interrogate.md) · Names here: generalPurpose → general-purpose

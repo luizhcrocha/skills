@@ -311,7 +311,7 @@ map = [
   { from = "skills/animation-vocabulary/SKILL.md", to = "skills/engineering/animate/VOCABULARY.md", mode = "ours" },
   { from = "skills/animate", to = "skills/engineering/animate", mode = "ours" },
   { from = "skills/apple-design", to = "skills/engineering/apple-design", mode = "ours" },
-  # emil-design-eng is design-engineering here (local/design-engineering.md sets the name).
+  # emil-design-eng is design-engineering here (its SKILL.md's name).
   { from = "skills/emil-design-eng", to = "skills/engineering/design-engineering", mode = "ours" },
   { from = "skills/mobile-native", to = "skills/engineering/mobile-native", mode = "ours" },
   { from = "skills/find-animation-opportunities", to = "skills/engineering/find-animation-opportunities", mode = "ours" },
@@ -323,10 +323,10 @@ map = [
   { from = "skills/choreograph", to = "skills/engineering/choreograph", mode = "ours" },
   { from = "skills/gestures", to = "skills/engineering/gestures", mode = "ours" },
   { from = "skills/remove-animations", to = "skills/engineering/remove-animations", mode = "ours" },
-  # Mirror only; local/design-engineering.md points at the mirror copy.
+  # Mirror only; design-engineering's SKILL.md points at the mirror copy.
   { from = "ui-cheatsheet.md", to = "upstream/emilkowalski/ui-cheatsheet.md", mode = "ours" },
   # Emil's prototype covers the same ground as mattpocock's, which is ours;
-  # local/prototype.md points at the mirror's PICKER.md.
+  # prototype's SKILL.md points at the mirror's PICKER.md.
   { from = "skills/prototype", to = "upstream/emilkowalski/skills/prototype", mode = "ours" },
   # write-swift is ours as lang-swift (the lang-* contract); its body was our
   # references/modern-swift.md, moved to Swift 6.4.

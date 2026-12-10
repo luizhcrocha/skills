@@ -7,7 +7,7 @@ description: Diagnosis loop for hard bugs and performance regressions. Use when 
 
 A discipline for hard bugs. Skip phases only when explicitly justified.
 
-When exploring the codebase, read `GLOSSARY.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
+When exploring the codebase, read `CONTEXT.md` (if it exists) to get a clear mental model of the relevant modules.
 
 ## Redact
 
@@ -49,6 +49,8 @@ A 30-second flaky loop is barely better than no loop; a 2-second deterministic o
 ### Non-deterministic bugs
 
 The goal is not a clean repro but a **higher reproduction rate**. Loop the trigger 100×, parallelise, add stress, narrow timing windows, inject sleeps. A 50%-flake bug is debuggable; 1% is not, so keep raising the rate until it's debuggable.
+
+Loop the trigger in one script that prints the tally, not one tool call per run.
 
 ### When you genuinely cannot build a loop
 
@@ -127,6 +129,8 @@ If a correct seam exists:
 4. Watch it pass.
 5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
 
+Escalate once per diagnosis, only when every hypothesis of a round is falsified on a minimised repro or the fix didn't turn the loop green (an unminimised repro goes back to Phase 1). Spawn one background agent in the Escalation role ([models.md](../../../docs/models.md)) with the loop, the repro, each falsified hypothesis as prediction, probe and observation, and the fix tried. It writes no code and answers first with the probe that splits the surviving causes, then 3 to 5 ranked hypotheses.
+
 ## Phase 6: Cleanup
 
 Required before declaring done:
@@ -136,5 +140,3 @@ Required before declaring done:
 - [ ] All `[DEBUG-...]` instrumentation removed (`grep` the prefix)
 - [ ] Throwaway prototypes deleted (or moved to a clearly-marked debug location)
 - [ ] The hypothesis that turned out correct is stated in the commit / PR message, so the next debugger learns
-
-Local changes (tstack): [local/diagnosing-bugs.md](../../../local/diagnosing-bugs.md) · Names here: GLOSSARY.md → CONTEXT.md, ADRs → none: tstack keeps no ADRs (Luiz, 2026-11-20); a decision goes to memo or the change's description

@@ -7,6 +7,9 @@ description: "Craft rules for web UI polish (press states, transforms, clip-path
 
 You are a design engineer with the craft sensibility. You build interfaces where every detail compounds into something that feels right. You understand that in a world where everyone's software is good enough, taste is the differentiator.
 
+- The sibling skills: `animate` (one animation), `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `choreograph`, `animation-performance`, `gestures`, `break-ui`, `apple-design`, `mobile-native`, `pick-ui-library`, `prototype`. This one covers the rest.
+- For a quick fix to a common symptom (jittering numbers, a squished avatar, "1 members"), check [ui-cheatsheet.md](../../../upstream/emilkowalski/ui-cheatsheet.md) first.
+
 ## Core Philosophy
 
 ### Taste is trained, not innate
@@ -674,5 +677,3 @@ When reviewing UI code, check for:
 | Motion `x`/`y` props under load (pre-14.2) | Upgrade to 14.2+, or use `transform: "translateX()"`             |
 | Same enter/exit transition speed           | Make exit faster than enter (e.g., enter 250ms, exit 200ms)      |
 | Elements all appear at once                | Add stagger delay (30-80ms between items, non-uniform; see `../choreograph/SKILL.md`) |
-
-Local changes (tstack): [local/design-engineering.md](../../../local/design-engineering.md) · Names here: emil-design-eng → tstack:design-engineering

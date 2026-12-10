@@ -16,6 +16,8 @@ A lookup skill. When invoked with a task ("I need toasts", "what should I use fo
 
 ## The list
 
+The list is written for React. In a Solid, Svelte or Vue project, check that the pick has a port for that framework, and say so when it has none.
+
 ### UI components & primitives
 
 | Task | Library |
@@ -75,5 +77,3 @@ The styling split: clsx for ad-hoc conditional classes; cva when a component has
 - **Rendering a 1,000+ row list directly** → Virtuoso before reaching for pagination hacks.
 - **A `useState`-per-component web of props for shared state** → zustand.
 - **Template-literal className ternaries three conditions deep** → clsx (or cva if it's variant-shaped).
-
-Local changes (tstack): [local/pick-ui-library.md](../../../local/pick-ui-library.md)

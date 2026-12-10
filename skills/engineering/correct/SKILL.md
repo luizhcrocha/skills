@@ -1,12 +1,12 @@
 ---
 name: correct
-description: "Find the mistakes agents keep repeating in this repo and make each one impossible. Try architecture first, then types, then a lint whose error names the fix, then a test, and write docs last. Prove each check fails on a real past mistake. Repeat this each time the operator corrects you. Use for /correct."
+description: "Find the mistakes agents keep repeating in this repo and make each one impossible. Try architecture first, then types, then a lint whose error names the fix, then a test, and write docs last. Prove each check fails on a real past mistake. Repeat this each time Luiz corrects you. Use for /correct."
 disable-model-invocation: true
 ---
 
 # Correct
 
-The operator keeps correcting agents in this repo for the same mistakes. Change the repo so the next agent can't make them.
+Luiz keeps correcting agents in this repo for the same mistakes. Change the repo so the next agent can't make them.
 
 Assume every contributor is an agent that sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Design the repo so a change that looks right from one file is right for the whole repo.
 
@@ -21,14 +21,17 @@ First, read recent commits, reverts, review comments, agent instruction files, a
 3. **Test the behavior.** Fix or delete any test that still passes when the behavior it checks breaks, or that fails when only the internals change.
 4. **Write docs or agent rules last, only for judgment calls.** Nothing fails when an agent skips them.
 
+- A rule for several repos goes in tstack's lint packs ([lint/README.md](../../../lint/README.md)), vendored into each repo by `lint-vendor`: a native lint is a line in `lint/<lang>/`; a custom one is an Oxlint JS rule in `lint/ts/tstack/rules/` whose RuleTester suite takes the past mistake verbatim as its invalid cases. Python, Go, C/C++ and Nix take config only: a lesson their linter can't express goes to the lang-* skill as a sharper rule.
+- Check the existing packs (anti-slop, landmines, tstack) and `lint-registry list` first: an existing rule that missed means the repo doesn't run it (`lint-vendor status --repo <repo>`).
+- A new rule starts at trial (`lint-registry add ... --evidence <ref>`) and gets a trial, alone over Luiz's repos in its language ([references/trials.md](references/trials.md)), before warn; a false positive becomes a valid case or drops the rule.
+- Promotion to error, and retirement, are Luiz's call.
+
 ## Fix and prove
 
 Then fix the most frequent classes now, one commit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI. Exceptions go on the offending line with a reason, an expiry date, and a human's approval.
 
 ## Keep the rule table
 
-Last, keep a table in the agent instruction file that pairs each rule with what enforces it. When the operator corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
+Last, keep a table in the agent instruction file that pairs each rule with what enforces it. When Luiz corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
 
 **Reply:** each class with its evidence, the level you picked, and why a higher level didn't work.
-
-Local changes (tstack): [local/correct.md](../../../local/correct.md) · Names here: operator → Luiz
