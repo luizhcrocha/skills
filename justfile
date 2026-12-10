@@ -4,9 +4,13 @@
 default:
     @just --list
 
-# Sync the upstreams in upstreams.toml, keeping local changes (--dry-run, --upstream NAME, --list-unmapped)
+# 3-way merge the code forks in upstreams.toml (--dry-run, --upstream NAME, --list-unmapped); a source upstream is read with upstream-review
 sync-upstream *args:
     python3 scripts/sync_upstream.py {{args}}
+
+# Print a source upstream's review packet (commits since `reviewed`, by skill of ours); --advance SHA moves `reviewed` once the ledger upstream/NAME.md has a row for each
+upstream-review name *args:
+    python3 scripts/sync_upstream.py --upstream {{name}} {{ if args =~ '--advance' { args } else { "--packet " + args } }}
 
 # Every test in the repo, the suites in parallel, each one's output grouped under its PASS/FAIL line (--jobs 1 runs them one by one)
 test *args:

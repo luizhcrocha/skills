@@ -222,65 +222,13 @@ map = [
         out = self.run_sync()
         self.assertIn("Stale mappings (match nothing upstream):\n    skills/gone", out)
 
-    def add_watch(self, extra=""):
-        self.manifest.write_text(self.manifest.read_text() + f"""
-[upstream.watched]
-url = "{self.up}"
-base = "{self.base}"
-watch = true
-{extra}""")
-
-    def run_watch(self, *args, ok=True):
-        p = subprocess.run(
-            [sys.executable, str(SCRIPT), "--root", str(self.local), "--upstream", "watched", *args],
-            capture_output=True, text=True,
-        )
-        if ok:
-            self.assertEqual(p.returncode, 0, p.stderr)
-        return p
-
-    def test_watch_reports_commits_and_files_and_copies_nothing(self):
-        self.add_watch()
-        self.write_up("memo.py", "def wake(): pass\n")
-        head = self.commit_up("wake gets a budget")
-        before = sorted(p.relative_to(self.local).as_posix() for p in self.local.rglob("*") if p.is_file())
-        out = self.run_watch("--diff").stdout
-        self.assertIn("watch-only", out)
-        self.assertIn("wake gets a budget", out)
-        self.assertIn("memo.py", out)
-        self.assertIn("+def wake(): pass", out)
-        after = sorted(p.relative_to(self.local).as_posix() for p in self.local.rglob("*") if p.is_file())
-        self.assertEqual(before, after)
-        self.assertEqual(self.recorded_base("watched"), head)
-
-    def test_watch_dry_run_keeps_base_and_quiet_when_nothing_new(self):
-        self.add_watch()
-        self.assertIn("nothing new since base", self.run_watch().stdout)
-        self.write_up("memo.py", "x\n")
-        self.commit_up("change")
-        out = self.run_watch("--dry-run").stdout
-        self.assertIn("base unchanged", out)
-        self.assertEqual(self.recorded_base("watched"), self.base)
-
-    def test_watch_refuses_a_map(self):
-        self.add_watch('map = [{ from = "memo.py", to = "scripts/memo" }]\n')
-        p = self.run_watch(ok=False)
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("watch-only", p.stderr)
-
-    # --- mirror, and per-entry modes ---
+    # --- mirror, and modes ---
 
     TDD_MAP = '{ from = "skills/tdd", to = "skills/eng/test-strategy" }'
 
     def set_mode(self, mode):
         text = self.manifest.read_text().replace(self.TDD_MAP, self.TDD_MAP[:-2] + f', mode = "{mode}" }}')
         self.manifest.write_text(text)
-
-    def tree(self):
-        return {p.relative_to(self.local).as_posix(): p.read_bytes() for p in self.local.rglob("*") if p.is_file()}
-
-    SKILL_MD = "skills/eng/test-strategy/SKILL.md"
-    LINK = "Local changes (tstack): [local/test-strategy.md](../../../local/test-strategy.md)"
 
     def test_mirror_written_and_pruned(self):
         self.run_sync()
@@ -294,216 +242,204 @@ watch = true
         self.assertFalse((self.local / "upstream/demo/skills/tdd/notes.md").exists())
         self.assertTrue((self.local / "skills/eng/test-strategy/notes.md").exists())  # merge mode keeps it
 
-    def test_overlay_overwrites_and_deletes_files_gone_upstream(self):
-        self.set_mode("overlay")
-        self.write_local(self.SKILL_MD, BASE_SKILL.replace("line 1", "local 1"))
-        self.write_local("skills/eng/test-strategy/ours.md", "local only\n")
-        self.write_local("skills/eng/principles/b.md", "ours\n")  # merge entry: kept
-        (self.up / "pkg/skills/tdd/notes.md").unlink()
-        self.write_up("pkg/skills/tdd/extra.md", "extra\n")
-        self.write_up("pkg/skills/tdd/SKILL.md", BASE_SKILL.replace("line 5", "upstream 5"))
-        head = self.commit_up("update")
-        out = self.run_sync()
-        self.assertEqual(self.read_local(self.SKILL_MD), BASE_SKILL.replace("line 5", "upstream 5"))
-        self.assertEqual(self.read_local("skills/eng/test-strategy/extra.md"), "extra\n")
-        self.assertFalse((self.local / "skills/eng/test-strategy/notes.md").exists())
-        self.assertFalse((self.local / "skills/eng/test-strategy/ours.md").exists())
-        self.assertEqual(self.read_local("skills/eng/principles/b.md"), "ours\n")
-        self.assertIn("removed skills/eng/test-strategy/notes.md", out)
-        self.assertNotIn("CONFLICTED", out)
-        self.assertEqual(self.recorded_base(), head)
-
-    UP_FM = """\
----
-name: tdd
-description: >
-  Upstream: test first,
-  always.
-disable-model-invocation: true
-argument-hint: "<x: y>"
----
-# TDD
-
-Use poteto-mode here, not grill-meister.
-"""
-
-    def overlay_with_frontmatter(self, local_md=None, names=None):
-        self.set_mode("overlay")
-        self.write_up("pkg/skills/tdd/SKILL.md", self.UP_FM)
-        self.commit_up("frontmatter")
-        if local_md is not None:
-            self.write_local("local/test-strategy.md", local_md)
-        if names is not None:
-            self.write_local("local/NAMES.md", names)
-
-    def test_frontmatter_override_and_removal(self):
-        self.overlay_with_frontmatter(
-            '---\nname: test-strategy\ndescription: "Ours: tests, first"\ndisable-model-invocation: ~\n---\n'
-        )
-        self.run_sync()
-        self.assertEqual(self.read_local(self.SKILL_MD), """\
----
-name: test-strategy
-description: "Ours: tests, first"
-argument-hint: "<x: y>"
----
-# TDD
-
-Use poteto-mode here, not grill-meister.
-""")  # no body, no NAMES.md: no generated line
-
-    NAMES = """\
-# Names
-
-| upstream | ours |
-|---|---|
-| `poteto-mode` | `tstack:tuca-mode` |
-| grill-me | tstack:grilling |
-"""
-
-    def test_generated_line_with_local_body(self):
-        self.overlay_with_frontmatter("---\nname: test-strategy\n---\n\nWe test first.\n")
-        self.run_sync()
-        text = self.read_local(self.SKILL_MD)
-        self.assertTrue(text.startswith("---\nname: test-strategy\ndescription: >\n  Upstream"), text)
-        self.assertTrue(text.endswith("not grill-meister.\n\n" + self.LINK + "\n"), text)
-
-    def test_generated_line_with_names(self):
-        self.overlay_with_frontmatter("We test first.\n", self.NAMES)
-        self.run_sync()
-        text = self.read_local(self.SKILL_MD)
-        self.assertTrue(text.startswith(self.UP_FM), text)  # no frontmatter in local: upstream's kept
-        self.assertTrue(text.endswith(
-            "\n\n" + self.LINK + " · Names here: poteto-mode → tstack:tuca-mode\n"
-        ), text)  # grill-me only occurs inside grill-meister: no match
-
-    def test_generated_line_names_only_without_local_body(self):
-        self.overlay_with_frontmatter(names=self.NAMES)
-        self.run_sync()
-        self.assertTrue(self.read_local(self.SKILL_MD).endswith(
-            "grill-meister.\n\nNames here: poteto-mode → tstack:tuca-mode\n"
-        ))
-
-    def test_overlay_strip_cuts_matches_from_every_md_but_not_the_mirror(self):
-        self.set_mode("overlay")
-        self.manifest.write_text(self.manifest.read_text().replace(
-            'ignore = ["README.md"]',
-            'ignore = ["README.md"]\nstrip = [\'(?ms)^## Hello\\n.*?^Done\\.\\n\', \' Taught by Ann\\.\']'))
-        skill = "# T\n\n## Hello\n\n> I'm ready.\n\nDone.\n\nRule one. Taught by Ann.\n"
-        self.write_up("pkg/skills/tdd/SKILL.md", skill)
-        self.write_up("pkg/skills/tdd/notes.md", "Taught by Ann. Notes. Taught by Ann.\n")
-        self.commit_up("greeting")
-        self.run_sync()
-        self.assertEqual(self.read_local(self.SKILL_MD), "# T\n\nRule one.\n")
-        self.assertEqual(self.read_local("skills/eng/test-strategy/notes.md"), "Taught by Ann. Notes.\n")
-        self.assertEqual(self.read_local("upstream/demo/skills/tdd/SKILL.md"), skill)
-        before = self.tree()
-        self.run_sync()
-        self.assertEqual(self.tree(), before)
-
-    def test_overlay_rerun_is_idempotent(self):
-        self.overlay_with_frontmatter("---\nname: test-strategy\nx: ~\n---\nWe test first.\n", self.NAMES)
-        self.run_sync()
-        before = self.tree()
-        out = self.run_sync()
-        self.assertEqual(self.tree(), before)
-        self.assertNotIn("Overlaid", out)
-        self.assertNotIn("Post-processed", out)
-
-    def test_mirror_mode_leaves_target_untouched(self):
-        self.set_mode("mirror")
-        self.write_local(self.SKILL_MD, "ours\n")
-        self.write_up("pkg/skills/tdd/SKILL.md", BASE_SKILL.replace("line 5", "upstream 5"))
-        self.write_up("pkg/skills/tdd/extra.md", "extra\n")
-        head = self.commit_up("update")
-        self.run_sync()
-        self.assertEqual(self.read_local(self.SKILL_MD), "ours\n")
-        self.assertFalse((self.local / "skills/eng/test-strategy/extra.md").exists())
-        self.assertEqual(self.read_local("upstream/demo/skills/tdd/extra.md"), "extra\n")
-        self.assertEqual(self.read_local("upstream/demo/skills/tdd/SKILL.md"), BASE_SKILL.replace("line 5", "upstream 5"))
-        self.assertEqual(self.recorded_base(), head)
-
-    def test_overlay_dry_run_writes_nothing_and_reports(self):
-        self.overlay_with_frontmatter("We test first.\n")
-        (self.up / "pkg/skills/tdd/notes.md").unlink()
-        self.commit_up("remove")
-        before = self.tree()
-        out = self.run_sync("--dry-run")
-        self.assertEqual(self.tree(), before)
-        self.assertIn("Mirrored to upstream/demo/", out)
-        self.assertIn("    added upstream/demo/skills/tdd/SKILL.md", out)
-        self.assertIn("    updated skills/eng/test-strategy/SKILL.md", out)
-        self.assertIn("    removed skills/eng/test-strategy/notes.md", out)
-        self.assertIn("Post-processed", out)
-        self.assertIn("    skills/eng/test-strategy/SKILL.md (local line)", out)
-
-    AGENT_UP = "---\nname: critic_bot\nmodel: inherit\ntools: Read\n---\nA critic. Ask poteto-mode first.\n"
-    AGENT_MD = "agents/critic.md"
-
-    def overlay_agent(self, local_md=None):
-        agent_map = '{ from = "agents/critic.md", to = "agents/critic.md", mode = "overlay" }'
-        self.manifest.write_text(self.manifest.read_text().replace(self.TDD_MAP, agent_map + ",\n  " + self.TDD_MAP))
-        self.write_up("pkg/agents/critic.md", self.AGENT_UP)
-        self.commit_up("agent")
-        self.write_local("local/NAMES.md", self.NAMES)
-        if local_md is not None:
-            self.write_local("local/agents/critic.md", local_md)
-
-    def test_agent_overlay_takes_frontmatter_and_line_from_local_agents(self):
-        self.overlay_agent("---\nname: critic\nmodel: sonnet\n---\nScope with jj diff.\n")
-        self.run_sync()
-        self.assertEqual(self.read_local(self.AGENT_MD), (
-            "---\nname: critic\nmodel: sonnet\ntools: Read\n---\nA critic. Ask poteto-mode first.\n\n"
-            "Local changes (tstack): [local/agents/critic.md](../local/agents/critic.md)"
-            " · Names here: poteto-mode → tstack:tuca-mode\n"
-        ))
-        self.assertEqual(self.read_local("upstream/demo/agents/critic.md"), self.AGENT_UP)
-        before = self.tree()
-        out = self.run_sync()
-        self.assertEqual(self.tree(), before)
-        self.assertNotIn("Post-processed", out)
-
-    def test_agent_overlay_frontmatter_only_adds_names_but_no_link(self):
-        self.overlay_agent("---\nname: critic\n---\n")
-        out = self.run_sync()
-        self.assertEqual(self.read_local(self.AGENT_MD), (
-            "---\nname: critic\nmodel: inherit\ntools: Read\n---\nA critic. Ask poteto-mode first.\n\n"
-            "Names here: poteto-mode → tstack:tuca-mode\n"
-        ))
-        self.assertIn("    agents/critic.md (frontmatter, local line)", out)
-
-    PRINCIPLES_MAP = '{ from = "skills/principle-*/SKILL.md", to = "skills/eng/principles/{1}.md" }'
-
-    def test_file_glob_overlay_keeps_the_folder_s_other_files(self):
-        self.manifest.write_text(self.manifest.read_text().replace(
-            self.PRINCIPLES_MAP, self.PRINCIPLES_MAP[:-2] + ', mode = "overlay" }'))
-        self.write_local("local/NAMES.md", self.NAMES)
-        self.write_local("skills/eng/principles/SKILL.md", "our index, names poteto-mode\n")
-        self.write_local("skills/eng/principles/ours.md", "our principle\n")
-        self.write_local("skills/eng/principles/references/STYLE.md", "reference\n")
-        self.write_local("skills/eng/principles/a.md", "principle a, edited here\n")
-        self.write_up("pkg/skills/principle-a/SKILL.md", "principle a, shorter, poteto-mode\n")
-        self.write_up("pkg/skills/principle-c/SKILL.md", "principle c\n")
-        (self.up / "pkg/skills/principle-b/SKILL.md").unlink()
-        self.commit_up("principles")
-        out = self.run_sync()
-        self.assertEqual(self.read_local("skills/eng/principles/a.md"), "principle a, shorter, poteto-mode\n")
-        self.assertEqual(self.read_local("skills/eng/principles/c.md"), "principle c\n")
-        self.assertFalse((self.local / "skills/eng/principles/b.md").exists())  # gone upstream: it was upstream's
-        self.assertEqual(self.read_local("skills/eng/principles/SKILL.md"), "our index, names poteto-mode\n")
-        self.assertEqual(self.read_local("skills/eng/principles/ours.md"), "our principle\n")
-        self.assertEqual(self.read_local("skills/eng/principles/references/STYLE.md"), "reference\n")
-        self.assertIn("removed skills/eng/principles/b.md", out)
-        self.assertNotIn("Post-processed", out)
-
-    def test_unknown_mode_is_refused(self):
-        self.set_mode("bogus")
+    def refused(self):
         p = subprocess.run(
             [sys.executable, str(SCRIPT), "--root", str(self.local), "--upstream", "demo"],
             capture_output=True, text=True,
         )
         self.assertNotEqual(p.returncode, 0)
-        self.assertIn("mode", p.stderr)
+        return p.stderr
+
+    def test_unknown_and_removed_modes_are_refused(self):
+        text = self.manifest.read_text()
+        for mode in ("bogus", "overlay", "mirror"):
+            with self.subTest(mode=mode):
+                self.manifest.write_text(text)
+                self.set_mode(mode)
+                self.assertIn("mode", self.refused())
+
+    def test_a_fork_takes_no_ours_entry(self):
+        self.set_mode("ours")
+        self.assertIn("ours", self.refused())
+
+    def test_unknown_key_is_refused(self):
+        self.manifest.write_text(self.manifest.read_text().replace('units = ["skills/*"]', 'units = ["skills/*"]\nstrip = ["x"]'))
+        self.assertIn("strip", self.refused())
+
+
+LEDGER_HEAD = """\
+# src
+
+Seed: {seed}
+
+## Standing rules
+
+| rule | since | why |
+|---|---|---|
+| GLOSSARY.md stays CONTEXT.md | 2026-09-30 | our skills say CONTEXT.md |
+
+## Names
+
+| upstream | ours |
+|---|---|
+| to-tickets | to-issues |
+"""
+
+
+class SourceUpstreamTest(unittest.TestCase):
+    """An upstream whose entries are `ours`: read through a packet, advanced through a ledger."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.up = self.tmp / "upstream"
+        self.local = self.tmp / "local"
+        self.up.mkdir()
+        self.local.mkdir()
+        git(self.up, "init", "-q", "-b", "main")
+        self.write(self.up, "pkg/skills/tdd/SKILL.md", BASE_SKILL)
+        self.write(self.up, "pkg/skills/to-tickets/SKILL.md", "tickets\n")
+        self.write(self.up, "pkg/skills/old/SKILL.md", "old\n")
+        self.write(self.up, "pkg/README.md", "readme\n")
+        self.base = self.commit("base")
+        self.write(self.local, "skills/eng/test-strategy/SKILL.md", "ours, rewritten\n")
+        self.write(self.local, "skills/eng/to-issues/SKILL.md", "issues, ours\n")
+        self.manifest = self.local / "upstreams.toml"
+        self.manifest.write_text(f"""\
+[upstream.src]
+url = "{self.up}"
+subdir = "pkg"
+reviewed = "{self.base}"
+units = ["skills/*"]
+ignore = ["README.md", "skills/old"]
+map = [
+  {{ from = "skills/tdd", to = "skills/eng/test-strategy", mode = "ours" }},
+  {{ from = "skills/to-tickets", to = "skills/eng/to-issues", mode = "ours" }},
+]
+""")
+        self.write(self.up, "pkg/skills/tdd/SKILL.md", BASE_SKILL.replace("line 2", "tdd two"))
+        self.c_tdd = self.commit("tdd: second line")
+        self.write(self.up, "pkg/skills/to-tickets/SKILL.md", "tickets with a parent\n")
+        self.c_tickets = self.commit("to-tickets: parent title")
+        self.write(self.up, "pkg/skills/brand-new/SKILL.md", "new\n")
+        self.c_new = self.commit("brand-new skill")
+        self.write(self.up, "pkg/README.md", "readme v2\n")
+        self.c_readme = self.commit("readme")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, root, path, text):
+        p = root / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def commit(self, msg):
+        git(self.up, "add", "-A")
+        git(self.up, "commit", "-q", "-m", msg)
+        return git(self.up, "rev-parse", "HEAD")
+
+    def call(self, *args, code=0):
+        p = subprocess.run(
+            [sys.executable, str(SCRIPT), "--root", str(self.local), "--upstream", "src", *args],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(p.returncode, code, p.stdout + p.stderr)
+        return p
+
+    def tree(self):
+        return {p.relative_to(self.local).as_posix(): p.read_bytes() for p in self.local.rglob("*") if p.is_file()}
+
+    def reviewed(self):
+        return tomllib.loads(self.manifest.read_text())["upstream"]["src"]["reviewed"]
+
+    def ledger(self, *commits):
+        rows = "".join(f"| {c[:7]} | x | test-strategy | taken | SKILL.md |\n" for c in commits)
+        self.write(self.local, "upstream/src.md", LEDGER_HEAD.format(seed=self.base[:7]) + f"""
+## Review 2026-12-10 · {self.base[:7]}..{commits[-1][:7]} · change abc
+
+| commit | upstream change | ours | verdict | where or why |
+|---|---|---|---|---|
+{rows}""")
+
+    def test_packet_sorts_commits_by_skill_of_ours_then_undecided_then_skipped(self):
+        before = self.tree()
+        out = self.call("--packet").stdout
+        self.assertEqual(self.tree(), before)
+        self.assertEqual(self.reviewed(), self.base)
+        ours, undecided, skipped = (out.index(h) for h in ("## Skills of ours", "## Undecided units", "## Skipped"))
+        self.assertLess(ours, undecided)
+        self.assertLess(undecided, skipped)
+        tdd, issues = out.index("### test-strategy"), out.index("### to-issues")
+        self.assertIn(self.c_tdd[:7], out[tdd:undecided])
+        self.assertIn("+tdd two", out[tdd:undecided])
+        self.assertIn(self.c_tickets[:7], out[issues:undecided])
+        self.assertIn("skills/to-tickets", out[issues:undecided])
+        self.assertIn("### skills/brand-new", out[undecided:skipped])
+        self.assertIn(self.c_new[:7], out[undecided:skipped])
+        self.assertNotIn(f"#### {self.c_readme[:7]}", out)
+        self.assertIn("1 commit touches only ignored paths", out[skipped:])
+        self.assertIn(self.call("--packet").stdout.split("\n")[0], out)  # stable header
+        self.assertIn(self.c_readme, out.split("\n", 3)[2])  # the head to advance to
+
+    def test_plain_sync_leaves_a_source_alone(self):
+        before = self.tree()
+        out = self.call().stdout
+        self.assertEqual(self.tree(), before)
+        self.assertEqual(self.reviewed(), self.base)
+        self.assertIn("upstream-review src", out)
+
+    def test_advance_refuses_while_a_commit_has_no_row(self):
+        self.ledger(self.c_tdd)
+        before = self.tree()
+        p = self.call("--advance", self.c_readme, code=1)
+        self.assertEqual(self.tree(), before)
+        self.assertEqual(self.reviewed(), self.base)
+        self.assertIn(self.c_tickets[:7], p.stderr)
+        self.assertIn(self.c_new[:7], p.stderr)
+        self.assertNotIn(self.c_tdd[:7], p.stderr)
+        self.assertNotIn(f"  {self.c_readme[:7]}", p.stderr)  # ignored only: needs no row
+
+    def test_advance_with_every_row_refreshes_the_mirror_and_moves_reviewed(self):
+        self.ledger(self.c_tdd, self.c_tickets, self.c_new)
+        self.call("--advance", self.c_readme[:9])
+        self.assertEqual(self.reviewed(), self.c_readme)
+        mirror = self.local / "upstream/src/skills"
+        self.assertEqual((mirror / "tdd/SKILL.md").read_text(), BASE_SKILL.replace("line 2", "tdd two"))
+        self.assertEqual((mirror / "to-tickets/SKILL.md").read_text(), "tickets with a parent\n")
+        self.assertFalse((mirror / "brand-new").exists())  # undecided: not mirrored
+        self.assertEqual((self.local / "skills/eng/test-strategy/SKILL.md").read_text(), "ours, rewritten\n")
+
+    def test_advance_part_way_needs_rows_only_up_to_there(self):
+        self.ledger(self.c_tdd)
+        self.call("--advance", self.c_tdd)
+        self.assertEqual(self.reviewed(), self.c_tdd)
+        self.assertEqual((self.local / "upstream/src/skills/tdd/SKILL.md").read_text(), BASE_SKILL.replace("line 2", "tdd two"))
+        self.assertEqual((self.local / "upstream/src/skills/to-tickets/SKILL.md").read_text(), "tickets\n")
+
+    def test_advance_refuses_a_commit_not_after_reviewed(self):
+        self.manifest.write_text(self.manifest.read_text().replace(self.base, self.c_tickets))
+        p = self.call("--advance", self.c_tdd, code=1)
+        self.assertIn("not after", p.stderr)
+        self.assertEqual(self.reviewed(), self.c_tickets)
+
+    def test_no_mirror_source_advances_without_writing_one(self):
+        text = self.manifest.read_text()
+        text = text[: text.index("map = [")] + "mirror = false\n"
+        self.manifest.write_text(text)
+        out = self.call("--packet").stdout
+        self.assertIn("### skills/tdd", out)  # no map: every unit is undecided
+        self.ledger(self.c_tdd, self.c_tickets, self.c_new)
+        self.call("--advance", self.c_readme)
+        self.assertFalse((self.local / "upstream/src").exists())
+        self.assertEqual(self.reviewed(), self.c_readme)
+
+    def test_a_source_takes_no_merge_entry_and_no_base(self):
+        text = self.manifest.read_text()
+        self.manifest.write_text(text.replace('to = "skills/eng/to-issues", mode = "ours"', 'to = "skills/eng/to-issues"'))
+        self.assertIn("merge", self.call("--packet", code=1).stderr)
+        self.manifest.write_text(text.replace("reviewed =", "base =", 1))
+        self.assertIn("ours", self.call("--packet", code=1).stderr)
 
 
 if __name__ == "__main__":

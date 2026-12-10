@@ -1,57 +1,45 @@
-# Upstreams tstack adapts. `just sync-upstream` (scripts/sync_upstream.py)
-# reads this file; see the docstring there for the full semantics.
+# Upstreams tstack takes from. scripts/sync_upstream.py reads this file; see
+# its docstring for the full semantics.
+#
+# An upstream is a fork or a source, by the key it records:
+#   base      a fork: code we keep close to upstream (lint rules, a mod). The
+#             upstream commit last synced, and the 3-way merge base.
+#             `just sync-upstream` merges upstream changes into our files and
+#             moves it after a run with no conflicts. Merge a new mapping from it.
+#   reviewed  a source: an upstream whose ideas we read; our skills are ours and
+#             no run writes them. The upstream commit we have read up to.
+#             `just upstream-review <name>` prints the commits since it, sorted
+#             by skill of ours; `just upstream-review <name> --advance <sha>`
+#             moves it once each of those commits has a row in the ledger
+#             upstream/<name>.md (what we took, adapted or discarded, and why).
 #
 # Per upstream, under [upstream.<name>]:
 #   url     git URL to clone
 #   subdir  optional directory inside the upstream repo; `from` paths are relative to it
 #   branch  optional branch (default: the remote's default branch)
-#   base    upstream commit last synced; the 3-way merge base. The sync rewrites
-#           it after a run with no conflicts. Merge a new mapping from this commit.
-#   map     [{ from, to, mode }]: only mapped paths sync. `from` is an upstream path
-#           pattern (`*` within a segment, `**` across segments) matching a file
-#           or a leading directory of it (the rest of the path is appended to
-#           `to`); `{1}`, `{2}`... in `to` take what the wildcards matched. First
-#           match wins. Examples:
-#             { from = "skills/tdd", to = "skills/engineering/test-strategy" }            # dir -> dir
-#             { from = "skills/tdd/SKILL.md", to = "skills/engineering/test-strategy/pstack-tdd.md" }  # file -> file
-#             { from = "skills/principle-*/SKILL.md", to = "skills/engineering/principles/{1}.md" }   # glob
-#           `mode` says what the sync does to `to`:
-#             "merge"    (default) 3-way merge upstream changes into our copy
-#             "mirror"   never write `to`: it is ours (a merged or reworked skill)
-#             "overlay"  `to` becomes exactly upstream's (files not upstream
-#                        deleted), then its SKILL.md is post-processed (below).
-#                        A file-to-file entry (a glob onto `{1}.md`) touches only
-#                        its own files: the folder's other files stay ours, and
-#                        a file gone upstream since `base` is deleted.
-#             { from = "skills/teach", to = "skills/engineering/explain", mode = "overlay" }
+#   map     [{ from, to, mode }]. `from` is an upstream path pattern (`*` within
+#           a segment, `**` across segments) matching a file or a leading
+#           directory of it (the rest of the path is appended to `to`); `{1}`,
+#           `{2}`... in `to` take what the wildcards matched. First match wins.
+#           `mode`:
+#             "merge"  (a fork's, the default) 3-way merge upstream changes into `to`
+#             "ours"   (a source's) provenance: our `to` derives from upstream's
+#                      `from`; several `from` may name one `to`, e.g.
+#             { from = "skills/engineering/to-tickets", to = "skills/engineering/to-issues", mode = "ours" }
 #   units   patterns naming the units unmapped content is reported by
 #           (default: the top-level entry)
-#   ignore  patterns never reported as unmapped (decided: not wanted)
-#   strip   regexes cut from every overlaid .md of this upstream (the mirror keeps
-#           them), e.g. a persona greeting. Python `re`, applied in order.
-#   watch   true: read for ideas, never copied (no map allowed). The report lists
-#           commits and changed files since `base`; `--diff` prints the diff.
+#   ignore  patterns decided as not wanted: never reported, and a commit touching
+#           only these needs no ledger row
+#   mirror  a source only; false keeps no mirror (an unlicensed repo, which may
+#           have no map: every unit is then read as undecided)
 #
-# Every mapped file, whatever its mode, is also mirrored verbatim to
-# upstream/<name>/<from path>: overwritten each run, pruned when gone upstream,
-# never edited by hand, never loaded as a skill.
-#
-# Overlay post-processing reads two files of ours, which the sync never writes:
-#   local/<skill>.md  <skill> is the `to` folder's basename. An optional leading
-#           frontmatter block replaces SKILL.md's same keys (`key: ~` removes
-#           upstream's key). The body is our changes, for the agent to read
-#           through the line appended to SKILL.md; it is never copied in.
-#   local/NAMES.md    a markdown table, upstream name | our name. Each row whose
-#           upstream name occurs as a whole word in the skill's .md files is
-#           listed on that line. The line, only when there is something to show:
-#             Local changes (tstack): [local/<skill>.md](<relative path>) · Names here: poteto-mode → tstack:tuca-mode
-#   local/agents/<name>.md  the same, for a mapped agent file agents/<name>.md
-#           (a single file, overlay mode): frontmatter overrides, the line
-#           when it has a body; NAMES.md matches from that file alone.
+# Every mapped file is mirrored verbatim to upstream/<name>/<from path>, never
+# edited by hand and never loaded as a skill: a fork's at the commit last
+# synced, a source's at `reviewed` (only --advance refreshes it).
 
 [upstream.mattpocock]
 url = "https://github.com/mattpocock/skills.git"
-base = "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
+reviewed = "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
 units = ["skills/*/*"]
 # Repo plumbing, and bucket READMEs (ours, per AGENTS.md), are never synced.
 ignore = [
@@ -65,38 +53,37 @@ ignore = [
 # Undecided, new at d81f3a1 (v1.3) and so no longer flagged as new: GLOSSARY.md
 # (upstream's own repo glossary), skills/engineering/implement-spec, pr, retro.
 map = [
-  # Overlay (Luiz, 2026-11-20): the skill is upstream's text verbatim, plus
-  # local/<skill>.md (frontmatter overrides, a few lines of our changes) and the
-  # local/NAMES.md renames on its last line. Mirror: ours, reworked later; the
-  # upstream text sits in upstream/mattpocock/ for reference.
+  # Each skill is ours; `from` is where it came from. A `to` under
+  # upstream/mattpocock/ is a skill we did not take, read from the mirror only.
   # code-review: dropped (Luiz, 2026-11-20); our old review sits in skills/deprecated/review.
-  { from = "skills/engineering/code-review", to = "skills/deprecated/review", mode = "mirror" },
+  { from = "skills/engineering/code-review", to = "skills/deprecated/review", mode = "ours" },
   # codebase-design: dropped (Luiz, 2026-11-20); our old copy sits in skills/deprecated/codebase-design.
-  { from = "skills/engineering/codebase-design", to = "skills/deprecated/codebase-design", mode = "mirror" },
-  { from = "skills/engineering/diagnosing-bugs", to = "skills/engineering/diagnosing-bugs", mode = "overlay" },
-  # We keep CONTEXT.md / CONTEXT-MAP.md (decided, 2026-09-30): the GLOSSARY.md
-  # and GLOSSARY-MAP.md rows of local/NAMES.md carry it; GLOSSARY-FORMAT.md
+  { from = "skills/engineering/codebase-design", to = "skills/deprecated/codebase-design", mode = "ours" },
+  { from = "skills/engineering/diagnosing-bugs", to = "skills/engineering/diagnosing-bugs", mode = "ours" },
+  # We keep CONTEXT.md / CONTEXT-MAP.md (decided, 2026-09-30); GLOSSARY-FORMAT.md
   # keeps upstream's file name so its links resolve.
-  { from = "skills/engineering/domain-modeling", to = "skills/engineering/domain-modeling", mode = "overlay" },
-  { from = "skills/engineering/grill-with-docs", to = "skills/engineering/grill-with-docs", mode = "overlay" },
-  { from = "skills/engineering/implement", to = "skills/engineering/implement", mode = "overlay" },
-  { from = "skills/engineering/improve-codebase-architecture", to = "skills/engineering/improve-codebase-architecture", mode = "overlay" },
-  { from = "skills/engineering/prototype", to = "skills/engineering/prototype", mode = "overlay" },
-  { from = "skills/engineering/research", to = "skills/engineering/research", mode = "overlay" },
-  # tdd is pstack's (Luiz, 2026-11-20): mattpocock's is mirror only.
-  { from = "skills/engineering/tdd", to = "upstream/mattpocock/skills/engineering/tdd", mode = "mirror" },
-  { from = "skills/engineering/to-spec", to = "skills/engineering/to-spec", mode = "overlay" },
-  { from = "skills/engineering/triage", to = "skills/engineering/triage", mode = "overlay" },
-  { from = "skills/engineering/wizard", to = "skills/engineering/wizard", mode = "overlay" },
-  { from = "skills/productivity/grill-me", to = "skills/productivity/grill-me", mode = "overlay" },
-  { from = "skills/productivity/grilling", to = "skills/productivity/grilling", mode = "overlay" },
-  { from = "skills/productivity/handoff", to = "skills/productivity/handoff", mode = "overlay" },
-  # teach is pstack's (Luiz, 2026-11-20): mattpocock's is mirror only.
-  { from = "skills/productivity/teach", to = "upstream/mattpocock/skills/productivity/teach", mode = "mirror" },
-  # bro is pstack's (Luiz, 2026-11-20): wait-what is mirror only.
-  { from = "skills/productivity/wait-what", to = "upstream/mattpocock/skills/productivity/wait-what", mode = "mirror" },
+  { from = "skills/engineering/domain-modeling", to = "skills/engineering/domain-modeling", mode = "ours" },
+  { from = "skills/engineering/grill-with-docs", to = "skills/engineering/grill-with-docs", mode = "ours" },
+  { from = "skills/engineering/implement", to = "skills/engineering/implement", mode = "ours" },
+  { from = "skills/engineering/improve-codebase-architecture", to = "skills/engineering/improve-codebase-architecture", mode = "ours" },
+  { from = "skills/engineering/prototype", to = "skills/engineering/prototype", mode = "ours" },
+  { from = "skills/engineering/research", to = "skills/engineering/research", mode = "ours" },
+  # tdd is pstack's (Luiz, 2026-11-20): mattpocock's is read from the mirror only.
+  { from = "skills/engineering/tdd", to = "upstream/mattpocock/skills/engineering/tdd", mode = "ours" },
+  { from = "skills/engineering/to-spec", to = "skills/engineering/to-spec", mode = "ours" },
+  # to-issues was rewritten from to-tickets (memo 4P45Q2): its commits are read against to-issues.
+  { from = "skills/engineering/to-tickets", to = "skills/engineering/to-issues", mode = "ours" },
+  { from = "skills/engineering/triage", to = "skills/engineering/triage", mode = "ours" },
+  { from = "skills/engineering/wizard", to = "skills/engineering/wizard", mode = "ours" },
+  { from = "skills/productivity/grill-me", to = "skills/productivity/grill-me", mode = "ours" },
+  { from = "skills/productivity/grilling", to = "skills/productivity/grilling", mode = "ours" },
+  { from = "skills/productivity/handoff", to = "skills/productivity/handoff", mode = "ours" },
+  # teach is pstack's (Luiz, 2026-11-20): mattpocock's is read from the mirror only.
+  { from = "skills/productivity/teach", to = "upstream/mattpocock/skills/productivity/teach", mode = "ours" },
+  # bro is pstack's (Luiz, 2026-11-20): wait-what is read from the mirror only.
+  { from = "skills/productivity/wait-what", to = "upstream/mattpocock/skills/productivity/wait-what", mode = "ours" },
   # writing-for-agents: dropped (Luiz, 2026-11-20); our old copy sits in skills/deprecated/writing-for-agents.
-  { from = "skills/productivity/writing-for-agents", to = "skills/deprecated/writing-for-agents", mode = "mirror" },
+  { from = "skills/productivity/writing-for-agents", to = "skills/deprecated/writing-for-agents", mode = "ours" },
 ]
 
 # poteto's pstack (MIT). Each overlap is decided with Luiz (docs/tstack-plan.md,
@@ -104,91 +91,78 @@ map = [
 [upstream.pstack]
 url = "https://github.com/cursor/plugins.git"
 subdir = "pstack"
-base = "aaeb0ea3a0584995aa8f55ce44c6c5259414b896"
+reviewed = "aaeb0ea3a0584995aa8f55ce44c6c5259414b896"
 units = ["skills/*", "agents/*", "automations/*"]
-# no-prose links poteto-mode's eval playbook by upstream's path; tuca-mode keeps it at
-# another, so the link is cut to plain text and the Names line maps poteto-mode.
-strip = [
-  '\[(?=Eval playbook\]\(\.\./poteto-mode/)',
-  '\]\(\.\./poteto-mode/playbooks/eval\.md\)',
-]
 ignore = [
   # decided: merged into lang-ts by hand, 2026-09-30. No file kept verbatim;
   # what was taken and rejected is in skills/engineering/lang-ts/references/sources.md.
   "skills/typescript-best-practices",
 ]
-# Overlay (Luiz, 2026-11-20): each skill is upstream's text verbatim, plus the
-# frontmatter and the few lines of our changes in local/<skill>.md. Mirror: the
-# skill is ours as it stands (merged or reworked by hand, reworked again later);
-# upstream's copy is only mirrored to upstream/pstack/.
+# Each skill is ours; `from` is where it came from, and upstream's copy sits in
+# upstream/pstack/ at `reviewed`.
 map = [
-  # Overlay, leaf by leaf (Luiz, 2026-11-20): the 23 principle leaves are
-  # upstream's verbatim. The folder's other files are ours: the index SKILL.md
+  # Leaf by leaf: the 23 principle leaves came from upstream. The folder's
+  # other files have no upstream: the index SKILL.md
   # (pstack's index sits in poteto-mode, tuca-mode here), Bound and Assert,
   # Own the Nondeterminism, and references/ (TigerBeetle's, synced below).
-  { from = "skills/principle-*/SKILL.md", to = "skills/engineering/principles/{1}.md", mode = "overlay" },
-  # Overlay (Luiz, 2026-11-20): blast-radius and the two verification skills.
-  { from = "skills/blast-radius", to = "skills/engineering/blast-radius", mode = "overlay" },
-  { from = "skills/create-verification-skill", to = "skills/engineering/create-verification-skill", mode = "overlay" },
-  { from = "skills/maintain-verification-skill", to = "skills/engineering/maintain-verification-skill", mode = "overlay" },
+  { from = "skills/principle-*/SKILL.md", to = "skills/engineering/principles/{1}.md", mode = "ours" },
+  { from = "skills/blast-radius", to = "skills/engineering/blast-radius", mode = "ours" },
+  { from = "skills/create-verification-skill", to = "skills/engineering/create-verification-skill", mode = "ours" },
+  { from = "skills/maintain-verification-skill", to = "skills/engineering/maintain-verification-skill", mode = "ours" },
   # tdd: pstack's, nothing of ours kept (Luiz, 2026-11-20).
-  { from = "skills/tdd", to = "skills/engineering/tdd", mode = "overlay" },
+  { from = "skills/tdd", to = "skills/engineering/tdd", mode = "ours" },
   # codebase-design/RED-FLAGS.md came from architect's references/design-red-flags.md,
   # gone upstream at aaeb0ea: ours, no mapping (deprecated with codebase-design, 2026-11-20).
-  # Overlay, whole skill folders.
-  { from = "skills/how", to = "skills/engineering/how", mode = "overlay" },
-  { from = "skills/why", to = "skills/engineering/why", mode = "overlay" },
-  { from = "skills/teach", to = "skills/engineering/teach", mode = "overlay" },
+  { from = "skills/how", to = "skills/engineering/how", mode = "ours" },
+  { from = "skills/why", to = "skills/engineering/why", mode = "ours" },
+  { from = "skills/teach", to = "skills/engineering/teach", mode = "ours" },
   # reframe: the expert words for what Luiz builds, user-invoked (Luiz, 2026-12-08).
-  { from = "skills/reframe", to = "skills/engineering/reframe", mode = "overlay" },
+  { from = "skills/reframe", to = "skills/engineering/reframe", mode = "ours" },
   # no-prose: audit agent-facing text, turn enforceable rules into checks, prune the rest by ablation; user-invoked (Luiz, 2026-12-08).
-  { from = "skills/no-prose", to = "skills/engineering/no-prose", mode = "overlay" },
-  { from = "skills/architect", to = "skills/engineering/architect", mode = "overlay" },
-  { from = "skills/arena", to = "skills/engineering/arena", mode = "overlay" },
-  { from = "skills/swarm", to = "skills/engineering/swarm", mode = "overlay" },
-  { from = "skills/figure-it-out", to = "skills/engineering/figure-it-out", mode = "overlay" },
-  { from = "skills/no-comments", to = "skills/engineering/no-comments", mode = "overlay" },
+  { from = "skills/no-prose", to = "skills/engineering/no-prose", mode = "ours" },
+  { from = "skills/architect", to = "skills/engineering/architect", mode = "ours" },
+  { from = "skills/arena", to = "skills/engineering/arena", mode = "ours" },
+  { from = "skills/swarm", to = "skills/engineering/swarm", mode = "ours" },
+  { from = "skills/figure-it-out", to = "skills/engineering/figure-it-out", mode = "ours" },
+  { from = "skills/no-comments", to = "skills/engineering/no-comments", mode = "ours" },
   # interrogate replaces our dropped review (Luiz, 2026-11-20): user-invoked,
   # adversaries that must prove each finding with a run.
-  { from = "skills/interrogate", to = "skills/engineering/interrogate", mode = "overlay" },
-  { from = "skills/correct", to = "skills/engineering/correct", mode = "overlay" },
-  { from = "skills/benchmark-checklist", to = "skills/engineering/benchmark-checklist", mode = "overlay" },
-  { from = "skills/create-formal-verification-skill", to = "skills/engineering/create-formal-verification-skill", mode = "overlay" },
-  { from = "skills/maintain-formal-verification-skill", to = "skills/engineering/maintain-formal-verification-skill", mode = "overlay" },
-  { from = "skills/recall", to = "skills/productivity/recall", mode = "overlay" },
-  { from = "skills/reflect", to = "skills/productivity/reflect", mode = "overlay" },
-  { from = "skills/automate-me", to = "skills/productivity/automate-me", mode = "overlay" },
-  { from = "skills/show-me-your-work", to = "skills/productivity/show-me-your-work", mode = "overlay" },
-  { from = "skills/unslop", to = "skills/productivity/unslop", mode = "overlay" },
-  { from = "skills/technical-writing", to = "skills/productivity/technical-writing", mode = "overlay" },
-  { from = "skills/sharpen", to = "skills/productivity/sharpen", mode = "overlay" },
-  { from = "skills/bro", to = "skills/productivity/bro", mode = "overlay" },
-  { from = "skills/ketchup", to = "skills/productivity/ketchup", mode = "overlay" },
-  { from = "skills/ketchup-video", to = "skills/productivity/ketchup-video", mode = "overlay" },
-  { from = "skills/in-your-own-words", to = "skills/productivity/in-your-own-words", mode = "overlay" },
-  # statechart: overlay path by path, so its scripts/test (3.7 MB of corpus and
+  { from = "skills/interrogate", to = "skills/engineering/interrogate", mode = "ours" },
+  { from = "skills/correct", to = "skills/engineering/correct", mode = "ours" },
+  { from = "skills/benchmark-checklist", to = "skills/engineering/benchmark-checklist", mode = "ours" },
+  { from = "skills/create-formal-verification-skill", to = "skills/engineering/create-formal-verification-skill", mode = "ours" },
+  { from = "skills/maintain-formal-verification-skill", to = "skills/engineering/maintain-formal-verification-skill", mode = "ours" },
+  { from = "skills/recall", to = "skills/productivity/recall", mode = "ours" },
+  { from = "skills/reflect", to = "skills/productivity/reflect", mode = "ours" },
+  { from = "skills/automate-me", to = "skills/productivity/automate-me", mode = "ours" },
+  { from = "skills/show-me-your-work", to = "skills/productivity/show-me-your-work", mode = "ours" },
+  { from = "skills/unslop", to = "skills/productivity/unslop", mode = "ours" },
+  { from = "skills/technical-writing", to = "skills/productivity/technical-writing", mode = "ours" },
+  { from = "skills/sharpen", to = "skills/productivity/sharpen", mode = "ours" },
+  { from = "skills/bro", to = "skills/productivity/bro", mode = "ours" },
+  { from = "skills/ketchup", to = "skills/productivity/ketchup", mode = "ours" },
+  { from = "skills/ketchup-video", to = "skills/productivity/ketchup-video", mode = "ours" },
+  { from = "skills/in-your-own-words", to = "skills/productivity/in-your-own-words", mode = "ours" },
+  # statechart: mapped path by path, so its scripts/test (3.7 MB of corpus and
   # fuzz tests) and package.json (a fast-check devDependency) stay upstream
   # (2026-10-30). Its frontmatter is upstream's and it names no renamed skill,
   # so it needs no local file.
-  { from = "skills/statechart/SKILL.md", to = "skills/engineering/statechart/SKILL.md", mode = "overlay" },
-  { from = "skills/statechart/references", to = "skills/engineering/statechart/references", mode = "overlay" },
-  { from = "skills/statechart/scripts/*.ts", to = "skills/engineering/statechart/scripts/{1}.ts", mode = "overlay" },
-  { from = "skills/statechart/scripts/statechart", to = "skills/engineering/statechart/scripts/statechart", mode = "overlay" },
-  { from = "skills/statechart/scripts/tsconfig.json", to = "skills/engineering/statechart/scripts/tsconfig.json", mode = "overlay" },
-  { from = "skills/statechart/scripts/backends", to = "skills/engineering/statechart/scripts/backends", mode = "overlay" },
-  { from = "skills/statechart/scripts/frontends", to = "skills/engineering/statechart/scripts/frontends", mode = "overlay" },
-  { from = "skills/statechart/scripts/passes", to = "skills/engineering/statechart/scripts/passes", mode = "overlay" },
-  # comment-sicko: upstream's text plus local/agents/comment-sicko.md (Sonnet,
-  # jj diff scope, no history edits).
-  { from = "agents/comment-sicko.md", to = "agents/comment-sicko.md", mode = "overlay" },
-  # tuca-mode is poteto-mode verbatim (Luiz, 2026-11-20): our changes are
-  # local/tuca-mode.md and its playbooks in local/tuca-mode/ (Land, Hotfix,
-  # Workspace prune); Cursor's terms map through local/NAMES.md.
-  { from = "skills/poteto-mode", to = "skills/engineering/tuca-mode", mode = "overlay" },
+  { from = "skills/statechart/SKILL.md", to = "skills/engineering/statechart/SKILL.md", mode = "ours" },
+  { from = "skills/statechart/references", to = "skills/engineering/statechart/references", mode = "ours" },
+  { from = "skills/statechart/scripts/*.ts", to = "skills/engineering/statechart/scripts/{1}.ts", mode = "ours" },
+  { from = "skills/statechart/scripts/statechart", to = "skills/engineering/statechart/scripts/statechart", mode = "ours" },
+  { from = "skills/statechart/scripts/tsconfig.json", to = "skills/engineering/statechart/scripts/tsconfig.json", mode = "ours" },
+  { from = "skills/statechart/scripts/backends", to = "skills/engineering/statechart/scripts/backends", mode = "ours" },
+  { from = "skills/statechart/scripts/frontends", to = "skills/engineering/statechart/scripts/frontends", mode = "ours" },
+  { from = "skills/statechart/scripts/passes", to = "skills/engineering/statechart/scripts/passes", mode = "ours" },
+  # comment-sicko: ours with Sonnet, jj diff scope, no history edits.
+  { from = "agents/comment-sicko.md", to = "agents/comment-sicko.md", mode = "ours" },
+  # tuca-mode came from poteto-mode (Luiz, 2026-11-20); Luiz edits it by hand.
+  { from = "skills/poteto-mode", to = "skills/engineering/tuca-mode", mode = "ours" },
   # tuca-agent: ours since 2026-12-07 (Luiz m66759): poteto-agent's order to
   # read poteto-mode's SKILL.md in full cost every worker ~4k tokens, so ours
   # reads worker.md only, with a tools allowlist; upstream's is mirrored.
-  { from = "agents/poteto-agent.md", to = "agents/tuca-agent.md", mode = "mirror" },
+  { from = "agents/poteto-agent.md", to = "agents/tuca-agent.md", mode = "ours" },
 ]
 
 # Cursor's cursor-team-kit (MIT), same repo as pstack. Only deslop is taken
@@ -198,7 +172,7 @@ map = [
 [upstream.cursor-team-kit]
 url = "https://github.com/cursor/plugins.git"
 subdir = "cursor-team-kit"
-base = "aaeb0ea3a0584995aa8f55ce44c6c5259414b896"
+reviewed = "aaeb0ea3a0584995aa8f55ce44c6c5259414b896"
 units = ["skills/*", "agents/*", "rules/*"]
 ignore = [
   ".*", "LICENSE", "README.md", "assets", "agents", "rules",
@@ -210,24 +184,24 @@ ignore = [
   "skills/weekly-review", "skills/what-did-i-get-done", "skills/workflow-from-chats",
 ]
 map = [
-  { from = "skills/deslop", to = "skills/engineering/deslop", mode = "overlay" },
+  { from = "skills/deslop", to = "skills/engineering/deslop", mode = "ours" },
 ]
 
 # OptMem and its per-project fork: the ideas behind memo (docs/design/memo.md).
-# Neither has a license, so they are watch-only: `just sync-upstream` lists what
-# changed since `base` (`--diff` shows it) and never copies a file; anything
-# worth having is reimplemented in scripts/memo. `base` is the commit memo was
-# designed from (2026-09-30); a real run moves it to what the report showed.
+# Neither has a license, so neither is mirrored: `just upstream-review <name>`
+# shows each commit's diff and anything worth having is reimplemented in
+# scripts/memo. The first `reviewed` is the commit memo was designed from
+# (2026-09-30).
 [upstream.optmem]
 url = "https://github.com/VictorTaelin/OptMem.git"
-base = "1fb164cf39028047781f72ac3bb1e5a691c1dcb0"
-watch = true
+reviewed = "1fb164cf39028047781f72ac3bb1e5a691c1dcb0"
+mirror = false
 
 [upstream.optmem-split]
 url = "https://github.com/texarkanine/OptMem-Split.git"
 branch = "main.split"
-base = "be43de47e4755875fb46e0a62c1fff61d71df181"
-watch = true
+reviewed = "be43de47e4755875fb46e0a62c1fff61d71df181"
+mirror = false
 
 # Dillon Mulroy's anti-slop (MIT): Oxlint JS rules, the seed of the TypeScript
 # lint pack (docs/tstack-plan.md D12, step 5b). src/ is forked verbatim into
@@ -310,10 +284,10 @@ map = [
 # "Initial Response" greeting and the author's self-citations removed, the
 # skills we did not take unlinked, D11 models and jj in improve-animations.
 # Long skills got a lean SKILL.md of our own; their upstream body maps to a
-# reference file, so upstream edits still 3-way merge.
+# reference file.
 [upstream.emilkowalski]
 url = "https://github.com/emilkowalski/skills.git"
-base = "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c"
+reviewed = "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c"
 units = ["skills/*"]
 ignore = [
   # Repo plumbing (.gitattributes, .gitignore, .pl), the license and the
@@ -329,46 +303,38 @@ ignore = [
   # pick-ui-library still names it for toasts.
   "skills/ask-sonner",
 ]
-# Cut from the live copies, never from upstream/ (Luiz, 2026-11-20: no self-inserts or
-# self-references): the "Initial Response" greeting and the attribution sentences.
-strip = [
-  '(?ms)^## Initial Response\n.*?^Do not provide any other information[^\n]*\n',
-  " ?Distilled from Emil Kowalski's design engineering philosophy( \\(\\[emilkowal\\.ski\\]\\(https://emilkowal\\.ski/\\)\\))?\\.",
-  "(?m)^The bar comes from Emil Kowalski's animation philosophy\\.\n",
-]
 map = [
-  # Overlay (Luiz, 2026-11-20): upstream's text verbatim plus local/<skill>.md
-  # and the local/NAMES.md renames. Mirror: ours, or not taken; the upstream
-  # text sits in upstream/emilkowalski/ for reference.
+  # Each skill is ours; `from` is where it came from. A `to` under
+  # upstream/emilkowalski/ is one we did not take, read from the mirror only.
   # animation-vocabulary is merged into our animate as its naming mode
   # (2026-10-01); Luiz may stop merging.
-  { from = "skills/animation-vocabulary/SKILL.md", to = "skills/engineering/animate/VOCABULARY.md", mode = "mirror" },
-  { from = "skills/animate", to = "skills/engineering/animate", mode = "mirror" },
-  { from = "skills/apple-design", to = "skills/engineering/apple-design", mode = "overlay" },
+  { from = "skills/animation-vocabulary/SKILL.md", to = "skills/engineering/animate/VOCABULARY.md", mode = "ours" },
+  { from = "skills/animate", to = "skills/engineering/animate", mode = "ours" },
+  { from = "skills/apple-design", to = "skills/engineering/apple-design", mode = "ours" },
   # emil-design-eng is design-engineering here (local/design-engineering.md sets the name).
-  { from = "skills/emil-design-eng", to = "skills/engineering/design-engineering", mode = "overlay" },
-  { from = "skills/mobile-native", to = "skills/engineering/mobile-native", mode = "overlay" },
-  { from = "skills/find-animation-opportunities", to = "skills/engineering/find-animation-opportunities", mode = "overlay" },
-  { from = "skills/improve-animations", to = "skills/engineering/improve-animations", mode = "overlay" },
-  { from = "skills/pick-ui-library", to = "skills/engineering/pick-ui-library", mode = "overlay" },
-  { from = "skills/review-animations", to = "skills/engineering/review-animations", mode = "overlay" },
-  { from = "skills/animation-performance", to = "skills/engineering/animation-performance", mode = "overlay" },
-  { from = "skills/break-ui", to = "skills/engineering/break-ui", mode = "overlay" },
-  { from = "skills/choreograph", to = "skills/engineering/choreograph", mode = "overlay" },
-  { from = "skills/gestures", to = "skills/engineering/gestures", mode = "overlay" },
-  { from = "skills/remove-animations", to = "skills/engineering/remove-animations", mode = "overlay" },
+  { from = "skills/emil-design-eng", to = "skills/engineering/design-engineering", mode = "ours" },
+  { from = "skills/mobile-native", to = "skills/engineering/mobile-native", mode = "ours" },
+  { from = "skills/find-animation-opportunities", to = "skills/engineering/find-animation-opportunities", mode = "ours" },
+  { from = "skills/improve-animations", to = "skills/engineering/improve-animations", mode = "ours" },
+  { from = "skills/pick-ui-library", to = "skills/engineering/pick-ui-library", mode = "ours" },
+  { from = "skills/review-animations", to = "skills/engineering/review-animations", mode = "ours" },
+  { from = "skills/animation-performance", to = "skills/engineering/animation-performance", mode = "ours" },
+  { from = "skills/break-ui", to = "skills/engineering/break-ui", mode = "ours" },
+  { from = "skills/choreograph", to = "skills/engineering/choreograph", mode = "ours" },
+  { from = "skills/gestures", to = "skills/engineering/gestures", mode = "ours" },
+  { from = "skills/remove-animations", to = "skills/engineering/remove-animations", mode = "ours" },
   # Mirror only; local/design-engineering.md points at the mirror copy.
-  { from = "ui-cheatsheet.md", to = "upstream/emilkowalski/ui-cheatsheet.md", mode = "mirror" },
+  { from = "ui-cheatsheet.md", to = "upstream/emilkowalski/ui-cheatsheet.md", mode = "ours" },
   # Emil's prototype covers the same ground as mattpocock's, which is ours;
   # local/prototype.md points at the mirror's PICKER.md.
-  { from = "skills/prototype", to = "upstream/emilkowalski/skills/prototype", mode = "mirror" },
+  { from = "skills/prototype", to = "upstream/emilkowalski/skills/prototype", mode = "ours" },
   # write-swift is ours as lang-swift (the lang-* contract); its body was our
   # references/modern-swift.md, moved to Swift 6.4.
-  { from = "skills/write-swift/SKILL.md", to = "skills/engineering/lang-swift/references/modern-swift.md", mode = "mirror" },
+  { from = "skills/write-swift/SKILL.md", to = "skills/engineering/lang-swift/references/modern-swift.md", mode = "ours" },
   # New upstream (2026-11-20), mirror only until decided: a router to Emil's
   # skills, and a taste-learning skill.
-  { from = "skills/ask-emil", to = "upstream/emilkowalski/skills/ask-emil", mode = "mirror" },
-  { from = "skills/learn-taste", to = "upstream/emilkowalski/skills/learn-taste", mode = "mirror" },
+  { from = "skills/ask-emil", to = "upstream/emilkowalski/skills/ask-emil", mode = "ours" },
+  { from = "skills/learn-taste", to = "upstream/emilkowalski/skills/learn-taste", mode = "ours" },
 ]
 
 # nickhealthy's prompt-jump (MIT): the /jump mod, a panel listing the session's
