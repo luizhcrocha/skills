@@ -1941,6 +1941,9 @@ LANG_SKILLS = {
     ".htm": ("lang-html",),
 }
 LANG_EDITS = ("Edit", "Write", "MultiEdit")
+# Claude Code 2.1.341 shows a hook's additionalContext over 10,000 characters as a 2 KB preview and a file path (lang-ts's
+# 12 KB, live check 2026-12-09); a refusal's reason reaches the model whole.
+HOOK_CONTEXT_MAX = 10_000
 
 
 def _own_transcript(hook):
@@ -1958,12 +1961,14 @@ def _own_transcript(hook):
 
 def _lang_loaded(transcript, skills):
     """True when the agent itself loaded one of the skills: its own Skill call, its Read or shell read of the skill's
-    SKILL.md, or the slash command Luiz typed. A path or name in text it was only shown (a brief, a tool result, the
+    SKILL.md, the slash command Luiz typed, or this guard's own delivery of the skill's text (a refusal that carried
+    it, or context attached to an edit). A path or name in text it was only shown (a brief, a tool result, the
     system reminder's skill list) is no load, so the cheap pattern only picks the lines worth parsing."""
     names = "|".join(re.escape(s) for s in skills)
     cheap = re.compile(rb"(?:" + names.encode() + rb")")
     skill_file = re.compile(r"skills/[^\s'\"]*(?:" + names + r")/SKILL\.md")
     slash = re.compile(r"<command-name>/?(?:[\w.-]+:)?(?:" + names + r")</command-name>")
+    delivered = re.compile(r'<tstack-lang-skill name="(?:' + names + r')">')
     for line in transcript.read_bytes().splitlines():
         if not cheap.search(line):
             continue
@@ -1971,6 +1976,8 @@ def _lang_loaded(transcript, skills):
             entry = json.loads(line)
         except ValueError:
             continue
+        if _lang_delivered(entry, delivered):
+            return True
         content = (entry.get("message") or {}).get("content")
         if entry.get("type") == "user":
             typed = content if isinstance(content, str) else " ".join(
@@ -1990,6 +1997,29 @@ def _lang_loaded(transcript, skills):
     return False
 
 
+def _lang_delivered(entry, delivered):
+    """True for a transcript entry in which Claude Code recorded this guard handing the agent a skill's text: its
+    PreToolUse refusal (a tool_result Claude Code marks as a hook's rejection) or its PreToolUse additionalContext (a
+    hook_additional_context attachment). Both come from a hook alone, so no tool output can pass for one."""
+    attachment = entry.get("attachment")
+    if entry.get("type") == "attachment" and isinstance(attachment, dict):
+        return (attachment.get("type") == "hook_additional_context" and attachment.get("hookEvent") == "PreToolUse"
+                and any(delivered.search(str(c)) for c in attachment.get("content") or ()))
+    if entry.get("type") != "user" or (entry.get("permissionDecision") or {}).get("source") != "hook":
+        return False
+    return any(isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")
+               and delivered.search(str(b.get("content"))) for b in (entry.get("message") or {}).get("content") or ())
+
+
+def _skill_text(skill):
+    """A skill's SKILL.md as the Skill tool hands it over: its folder, then the body without the frontmatter."""
+    folder = ROOT / "skills" / "engineering" / skill
+    body = (folder / "SKILL.md").read_text()
+    if body.startswith("---\n"):
+        body = body.split("\n---\n", 1)[1]
+    return f'<tstack-lang-skill name="{skill}">\nBase directory for this skill: {folder}\n\n{body.strip()}\n</tstack-lang-skill>'
+
+
 def _scratch(path, env):
     """True for a file under a temp folder (/tmp, $TMPDIR, so the session scratchpad too): a probe script or a report
     page that never ships. 168 of lang_skill's 1,722 denials from 11-20 to 12-08 were such files (unhobbling review,
@@ -2000,9 +2030,14 @@ def _scratch(path, env):
 
 
 def lang_skill(hook):
-    """PreToolUse (Edit, Write, MultiEdit): an edit of a file in a language that has a lang-* skill is refused until
-    this agent has loaded it. Fails open: a transcript it cannot read lets the edit through, logged. Reads the whole
-    transcript (5 ms CPU a MB measured: 0.25 s at 55 MB, p99 of main transcripts 100 MB), inside the guard deadline."""
+    """PreToolUse (Edit, Write, MultiEdit): an edit of a file in a language that has a lang-* skill, by an agent that
+    has not loaded it, is refused once with the skill's text in the refusal, so the retry is the only turn it costs
+    (it cost a refusal, a Skill call and the retry: 2.4 extra turns a refusal over 429 refusals, 12-03 to 12-09).
+    Under TSTACK_LANG_GATE=inject the edit runs instead and the text arrives beside its result, asking the agent to
+    check what it wrote: no turn, but the first edit is written without the rules; a text past HOOK_CONTEXT_MAX is
+    refused as above, since Claude Code would cut it to a preview. Fails open: a transcript it cannot
+    read lets the edit through, logged. Reads the whole transcript (5 ms CPU a MB measured: 0.25 s at 55 MB, p99 of
+    main transcripts 100 MB), inside the guard deadline."""
     args = hook.input.get("tool_input")
     if hook.input.get("tool_name") not in LANG_EDITS or not isinstance(args, dict):
         return None
@@ -2017,10 +2052,22 @@ def lang_skill(hook):
         log(hook.data_dir, f"PreToolUse lang_skill read no transcript; let the edit through\n{traceback.format_exc()}")
         return None
     names = " or ".join(f"tstack:{s}" for s in skills)
-    files = " or ".join(str(ROOT / "skills" / "engineering" / s / "SKILL.md") for s in skills)
-    return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Call the Skill "
-                f"tool with it (or Read {files} when you have no Skill tool), then retry the edit. A skill a parent "
-                "loaded is not yours: every agent loads its own.")
+    try:
+        rules = "\n\n".join(_skill_text(s) for s in skills)
+    except OSError:
+        log(hook.data_dir, f"PreToolUse lang_skill read no skill file; refused with its name only\n{traceback.format_exc()}")
+        files = " or ".join(str(ROOT / "skills" / "engineering" / s / "SKILL.md") for s in skills)
+        return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Call the "
+                    f"Skill tool with it (or Read {files} when you have no Skill tool), then retry the edit. A skill a "
+                    "parent loaded is not yours: every agent loads its own.")
+    note = (f"tstack: {os.path.basename(path)} is {names} code, which this agent had not loaded, so this edit ran "
+            "without its rules. They follow, loaded for you now (no Skill call needed): check what this edit wrote "
+            f"against them and fix what breaks them before you go on.\n\n{rules}")
+    if hook.env.get("TSTACK_LANG_GATE") == "inject" and len(note) <= HOOK_CONTEXT_MAX:
+        return Note(note)
+    return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Its rules "
+                "follow: this refusal loads them for you, so make no Skill call; retry the edit now, written by them. "
+                f"A skill a parent loaded is not yours: every agent loads its own.\n\n{rules}")
 
 
 HANDLERS = {

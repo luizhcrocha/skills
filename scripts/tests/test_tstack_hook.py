@@ -1361,8 +1361,73 @@ class LangSkillTest(HookCase):
         self.transcribe(tool_use("Bash", command="cat /p/skills/*/lang-go/SKILL.md"))
         self.assertSilent(self.edit("/r/main.go"))
 
-    def test_the_deny_names_the_skill_file_to_read(self):
-        self.assertIn("skills/engineering/lang-go/SKILL.md", self.denied(self.edit("/r/main.go")))
+    def test_the_deny_carries_the_skill_s_text_so_no_skill_call_is_needed(self):
+        reason = self.denied(self.edit("/r/main.go"))
+        body = (ROOT / "skills" / "engineering" / "lang-go" / "SKILL.md").read_text().split("\n---\n", 1)[1].strip()
+        self.assertIn(body, reason)
+        self.assertNotIn("paths:", reason.split(body)[0])
+        self.assertIn('<tstack-lang-skill name="lang-go">', reason)
+        self.assertIn("make no Skill call", reason)
+        self.assertIn(f"Base directory for this skill: {ROOT / 'skills' / 'engineering' / 'lang-go'}", reason)
+
+    def test_a_header_s_deny_carries_both_skills(self):
+        reason = self.denied(self.edit("/r/a.h"))
+        self.assertIn('<tstack-lang-skill name="lang-c">', reason)
+        self.assertIn('<tstack-lang-skill name="lang-cpp">', reason)
+
+    def test_without_the_skill_file_the_deny_names_the_file_to_read(self):
+        root = self.tmp / "plugin"
+        (root / "skills" / "engineering").mkdir(parents=True)
+        payload = {**self.base("PreToolUse"), "tool_name": "Edit", "tool_input": {"file_path": "/r/main.go"}}
+        reason = self.denied(self.hook("PreToolUse", payload, env={"CLAUDE_PLUGIN_ROOT": str(root)}))
+        self.assertIn(f"Read {root}/skills/engineering/lang-go/SKILL.md", reason)
+        self.assertIn("lang_skill read no skill file", self.log())
+
+    def refusal(self, reason, hook=True):
+        """The tool_result Claude Code records for a PreToolUse deny (2.1.341), marked as the hook's own rejection."""
+        entry = {"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t", "is_error": True,
+             "content": f"PreToolUse:Edit hook error: {reason}"}]}}
+        if hook:
+            entry["permissionDecision"] = {"decision": "reject", "source": "hook", "reasonType": "hook"}
+        return entry
+
+    def test_a_refusal_that_carried_the_skill_counts_as_its_load(self):
+        reason = self.denied(self.edit("/r/main.go"))
+        self.transcribe(self.refusal(reason))
+        self.assertSilent(self.edit("/r/main.go"))
+        self.assertSilent(self.edit("/r/other.go", tool="Write"))
+        self.denied(self.edit("/r/a.py"))
+
+    def test_the_skill_s_text_in_output_the_hook_did_not_write_is_no_load(self):
+        reason = self.denied(self.edit("/r/main.go"))
+        self.transcribe(self.refusal(reason, hook=False),
+                        {"type": "user", "message": {"role": "user", "content": [
+                            {"type": "tool_result", "tool_use_id": "u", "content": reason}]}},
+                        {"type": "attachment", "attachment": {"type": "hook_additional_context", "content": [reason],
+                                                              "hookName": "SessionStart", "hookEvent": "SessionStart"}})
+        self.denied(self.edit("/r/main.go"))
+
+    def test_inject_lets_the_edit_run_and_attaches_the_skill_s_text(self):
+        gate = {"TSTACK_LANG_GATE": "inject"}
+        payload = {**self.base("PreToolUse"), "tool_name": "Write", "tool_input": {"file_path": "/r/main.go"}}
+        result = self.hook("PreToolUse", payload, env=gate)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertNotIn("permissionDecision", out)
+        self.assertIn('<tstack-lang-skill name="lang-go">', out["additionalContext"])
+        self.assertIn("check what this edit wrote", out["additionalContext"])
+        self.transcribe({"type": "attachment", "attachment": {
+            "type": "hook_additional_context", "content": [out["additionalContext"]], "hookName": "PreToolUse:Write",
+            "toolUseID": "t", "hookEvent": "PreToolUse"}})
+        self.assertSilent(self.hook("PreToolUse", payload, env=gate))
+
+    def test_inject_refuses_with_the_text_where_claude_code_would_cut_it_to_a_preview(self):
+        size = len((ROOT / "skills" / "engineering" / "lang-ts" / "SKILL.md").read_text())
+        self.assertGreater(size, 10_000, "lang-ts no longer exceeds Claude Code's context cap; pick a larger skill")
+        payload = {**self.base("PreToolUse"), "tool_name": "Edit", "tool_input": {"file_path": "/r/a.ts"}}
+        reason = self.denied(self.hook("PreToolUse", payload, env={"TSTACK_LANG_GATE": "inject"}))
+        self.assertIn('<tstack-lang-skill name="lang-ts">', reason)
 
     def test_every_edit_tool_is_covered(self):
         for tool in ("Edit", "Write", "MultiEdit"):
