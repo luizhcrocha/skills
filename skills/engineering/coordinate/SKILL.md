@@ -1,6 +1,7 @@
 ---
 name: coordinate
-description: "How an agent with a crew coordinates: read its members with fleet's own tools, place new work on a member or start a lane that joins the crew, and tell Luiz what it did. Use when `fleet me` says `coordinates:`, when Luiz gives you a crew, or when he asks you to place work among agents."
+description: "How an agent with a crew coordinates: read its members with fleet's own tools, place new work on a member or start a lane that joins the crew, and tell Luiz what it did. Use when `fleet me` says `coordinates:`, when Luiz gives you a crew (`/coordinate a b c`), or when he asks you to place work among agents."
+argument-hint: "[agents to take into your crew]"
 ---
 
 # Coordinate
@@ -8,6 +9,10 @@ description: "How an agent with a crew coordinates: read its members with fleet'
 A **coordinator** is any live agent with a crew: the live agents Luiz gave it, or that it pulled in or started. Nothing else about it is new. It is Luiz's point for talking to those agents, not a relay between them and him. Its members keep everything they own: their asks to Luiz, their waits, their landings and deploys.
 
 `fleet me` ends with `coordinates:` (your crew) and `coordinated by:` (crews you sit in). With no crew you are an ordinary agent, and this skill does not apply.
+
+## Take a crew
+
+`/coordinate a b c` names your crew. In the same turn: `fleet agent crew me add a b c`, then `fleet agent crew me`, then reply to Luiz with the crew as it reads, one line per member (its lane, what it waits on, its open asks to him). A member fleet refused is named with fleet's reason.
 
 ## Read
 
@@ -27,17 +32,13 @@ On each add you follow `on.agent.<member>` quietly: each member's ask to Luiz, l
 
 ## Place work
 
-When Luiz brings new work, read the crew, then pick one and say why in one line:
-
-- **A member owns it**: its lane already touches those files or that goal. `fleet msg ask C "<the task, its goal, where it lands>"`. The ask is a wait fleet sees; C answers it with `fleet msg answer <thread> --final`.
-- **No member owns it**: start a lane with tstack's `fork-tab`. A lane you start joins your crew on start.
-- **Steer the whole crew** (a rule, a window, a stop): `fleet msg note crew:<your name> "..."`, one note to each member (add `--wake` when it must act now).
+When Luiz brings new work, place it by fork-tab's owner rule (tstack's `fork-tab`, step 2): a member or any other lane that owns it gets `fleet msg ask`, and only work no lane owns starts a lane, which joins your crew. C answers an ask with `fleet msg answer <thread> --final`. Steer the whole crew (a rule, a window, a stop) with `fleet msg note crew:<your name> "..."`, one note to each member (add `--wake` when it must act now).
 
 Then tell Luiz on his thread what you did, naming the member or the new lane: `fleet msg note luiz --thread <thread> "placed <task> on C: it owns <what>"`.
 
 ## Recruit
 
-When a live agent outside your crew matters to the objective, pull it in: `fleet agent crew me add X`. It may already sit in another coordinator's crew; then it sits in both. Drop only from your own crew (`fleet agent crew me drop X`); fleet refuses a drop from another's, and Luiz changes any crew. Shared membership is a trial Luiz is measuring (below).
+When a live agent outside your crew matters to the objective, pull it in: `fleet agent crew me add X`. It may already sit in another coordinator's crew; then it sits in both. Drop only from your own crew (`fleet agent crew me drop X`); fleet refuses a drop from another's, and Luiz changes any crew.
 
 ## Never
 
@@ -49,20 +50,3 @@ These are the failures of the retired coordinator (deprecated `coordinator`, 202
 - **Answer for a member**, unless Luiz sends the item to you.
 - **Land, deploy or request approval** for a member. Each member asks Luiz under its own name.
 - **Watch.** No loop, no poll: you run when Luiz talks to you, and copies never wake you.
-
-## Measure
-
-Luiz's trial (m61235: "we can try like this and measure"): who builds crews, how often a member sits in two, and how much a coordinator places. After a week of use, run this on each agent machine and send him the numbers on the coordinator-v2 thread:
-
-```bash
-fleet event tail --kind crew.add --kind crew.drop --kind crew.clear -n 5000 --json \
-  | jq -s '{
-      adds_by_luiz:        map(select(.kind=="crew.add" and .data.by=="luiz")) | length,
-      adds_by_coordinator: map(select(.kind=="crew.add" and .data.by!="luiz")) | length,
-      drops:               map(select(.kind!="crew.add")) | length
-    }'
-fleet agent crew <each coordinator> --json   # a member listed under two coordinators sits in two crews
-fleet msg ls --from <coordinator> --kind ask --all --json | jq 'length'   # placements on members
-```
-
-Lanes a coordinator started are those whose `fleet agent show` card names it as `from`.

@@ -1,6 +1,6 @@
 ---
 name: fork-tab
-description: "Fork an idea the session drifted onto to a fresh tuca-mode agent in its own Rex tab and jj workspace, or work that needs a design first to a designer, then resume. Use for /fork-tab, off-task drift, or \"spin this off\"."
+description: "Hand an idea the session drifted onto to the lane that owns it, else fork it to a fresh tuca-mode agent in its own Rex tab and jj workspace, or work that needs a design first to a designer, then resume. Use for /fork-tab, off-task drift, or \"spin this off\"."
 argument-hint: "[the new idea, in a few words]"
 ---
 
@@ -9,8 +9,9 @@ argument-hint: "[the new idea, in a few words]"
 The session works on A; B came up. Give B to a fresh agent in a tab beside this one, then go back to A. Luiz invoking the skill is the yes.
 
 1. **Name B**: the argument, else the thread the session drifted onto last. A slug of 2 to 4 kebab-case words naming the work. Can't tell A from B → ask Luiz.
-2. **Workspace**: `ws-add <slug> -r @-`. B's edits move there: `jj squash --from @ --into <slug>@ <B's paths>`; a file both touched stays in `@`, named under `mixed`.
-3. **Handoff**: `~/.local/state/tstack/work/<slug>/handoff.md`, linked as `~/.local/state/fleet/handoffs/<slug>.md`. Sections, each with content or `none`:
+2. **Owner first**: one lane is one agent in one folder, so work another lane owns goes to that lane, not to a new one. Read `fleet ls --grep <word> --json` for a few words of B (its files, its goal); each row gives lane, dir, about, change, landed, waits, from and handoff.goal. A row not `ended` whose about, goal or change covers B owns it: `fleet msg ask <its name> "<B, its goal, where it lands, any of B's edits in your @>"`, which reaches a suspended agent and restores it with its context. Reply as in step 6 and stop. A new agent succeeds the owner (`--succeeds OLD` in step 5) only when the owner is ended or past 150k context. No owner, or Luiz said to fork → step 3.
+3. **Workspace**: `ws-add <slug> -r master@origin`. B's edits move there: `jj squash --from @ --into <slug>@ <B's paths>`; a file both touched stays in `@`, named under `mixed`. B builds on another lane's unlanded change only when it needs it: name it with `--waits <full change id>` in step 5.
+4. **Handoff**: `~/.local/state/tstack/work/<slug>/handoff.md`, linked as `~/.local/state/fleet/handoffs/<slug>.md`. Sections, each with content or `none`:
    - `goal`: B in one sentence, and the next step.
    - `where`: the workspace, its full change id, the landing bookmark.
    - `so-far`: decisions with Luiz (his words), what was tried and failed, a live lane with the same goal (`fleet ls --live`).
@@ -22,5 +23,5 @@ The session works on A; B came up. Give B to a fresh agent in a tab beside this 
    - `end`: whether it may land on its own (only when Luiz said so; else it asks him first), then `work-end <slug>`, `fleet agent deliver`, `fleet suspend me`.
    - `waits`, `next`: when B is one piece of a design.
    Point at files; paste nothing a path carries; no secrets.
-4. **Start**: `fleet agent start <slug> --dir <workspace> --model --effort` (the class's row) `--about "<scope, one line>" --handoff <file> --opening "/tstack:tuca-mode Continue the work in <file>."` B needs a design Luiz approves first → open with `/tstack:designer <file>`, on the Designer row. `fleet help agent start` is the manual.
-5. **Back to A**: reply with the tab and handoff, the files that moved, and A's next step. Then continue A.
+5. **Start**: `fleet agent start <slug> --dir <workspace> --model --effort` (the class's row) `[--waits <change>] --about "<scope, one line>" --handoff <file> --opening "/tstack:tuca-mode Continue the work in <file>."` B needs a design Luiz approves first → open with `/tstack:designer <file>`, on the Designer row. `fleet help agent start` is the manual.
+6. **Back to A**: reply with the tab and handoff (or the owner and the ask), the files that moved, and A's next step. Then continue A.
