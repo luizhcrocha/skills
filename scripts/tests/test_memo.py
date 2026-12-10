@@ -1,5 +1,6 @@
-"""Tests for scripts/memo v2: the rules of docs/design/memo-v2/model.md as properties over random stores, and the
-command line against throwaway git repos.
+"""Tests for scripts/memo: the start read's rules (within budget, only live notes, never twice, every note accounted
+for, the newest word for word, kept notes stay, no broken summary, same files same read) as properties over random
+stores, and the command line against throwaway git repos.
 
 Run: just test-scripts (Hypothesis comes from `uv run --with hypothesis`, as the justfile runs it).
 """
@@ -103,7 +104,7 @@ def shown(view, sec):
 
 
 class SelectRules(unittest.TestCase):
-    """model.md's rules for one store, in bytes, on random stores."""
+    """The start read's rules for one store, in bytes, on random stores."""
 
     @PROPS
     @given(stores(), SLICES)
@@ -692,8 +693,7 @@ class StartRead(CliCase):
 
 
 class Bookmark(unittest.TestCase):
-    """memo sync against bare repositories in a temporary folder, with two machines' stores (design.md, Every store
-    travels on a `memo` bookmark)."""
+    """memo sync against bare repositories in a temporary folder, with two machines' stores."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

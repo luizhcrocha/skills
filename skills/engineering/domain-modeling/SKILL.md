@@ -57,4 +57,4 @@ When a term is resolved, update `CONTEXT.md` right there. Don't batch these up: 
 
 ### No ADRs
 
-- Write no ADRs: tstack keeps none (Luiz, 2026-11-20). ADR-FORMAT.md and the ADR steps don't apply; the glossary stays. A durable decision is a memo note (`tstack:memo`); a change's own why is its description (`jj describe`).
+- Write no ADRs: tstack keeps none (Luiz, 2026-11-20); the glossary stays. A durable decision is a memo note (`tstack:memo`); a change's own why is its description (`jj describe`).

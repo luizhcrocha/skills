@@ -195,7 +195,7 @@ map = [
   { from = "skills/deslop", to = "skills/engineering/deslop", mode = "ours" },
 ]
 
-# OptMem and its per-project fork: the ideas behind memo (docs/design/memo.md).
+# OptMem and its per-project fork: the ideas behind memo.
 # Neither has a license, so neither is mirrored: `just upstream-review <name>`
 # shows each commit's diff and anything worth having is reimplemented in
 # scripts/memo. The first `reviewed` is the commit memo was designed from

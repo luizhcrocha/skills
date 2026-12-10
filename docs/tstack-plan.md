@@ -129,7 +129,7 @@ to a plugin-level `fleet/` package. Changes, in order:
 The coordinator's state machine (`state.py`) gets a model-based test (rung 5)
 before the refactor, so the refactor is checked against it.
 
-**memo.** See [design/memo.md](design/memo.md).
+**memo.** **Done**: `scripts/memo` and the `memo` skill (memo v2, 2026-11-16).
 
 ## Overlap map (proposals, each decided in step 4)
 

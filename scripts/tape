@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tape: every session of a project, turn by turn, beside memo. Phase 1a leaves, Phase 1b Haiku lines.
 
-Design: docs/design/tape.md. One file, standard library only (Python >= 3.11).
+One file, standard library only (Python >= 3.11). Local only: nothing made from a transcript goes into a repo,
+since transcripts hold whatever a session saw (client case material, tokens in tool output).
 
     tape build [--project KEY]     ingest every project's Claude Code transcripts, or one project's
     tape build --on-start --cwd D  Phase 2: D's project, unless `build_on_start = false` (tstack-hook's SessionStart)
@@ -72,7 +73,7 @@ SUMMARIZE = ["coelhorocha/skills"]  # Phase 1b's projects (Luiz, 2026-10-08): th
 RETRIES = 3  # size retries after the first call, the shortest answer kept
 WORKERS = 4  # calls at once: the plan's rate limit is shared with Luiz's own sessions
 CALL_TIMEOUT = 300
-SEED_CONFIG = """# What tape records. docs/design/tape.md, section 8 (Luiz, 2026-10-08: every project).
+SEED_CONFIG = """# What tape records (Luiz, 2026-10-08: every project, client repos included).
 # projects = "all", or a list of keys ("owner/repo") to record only those.
 projects = "all"
 # Keys never recorded, even under projects = "all".

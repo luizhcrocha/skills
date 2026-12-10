@@ -139,7 +139,7 @@ class SessionStartTest(HookCase):
         self.assertIn("found through CLAUDE_PROJECT_DIR", r.stdout)
 
     def test_the_start_read_never_syncs_nor_starts_a_process(self):
-        """A sync asks 1Password for the SSH key, so no hook may run one (design.md, Who syncs, and when)."""
+        """A sync asks 1Password for the SSH key, so no hook may run one."""
         from unittest import mock
         self.memo("note", "read from the local store")
         hook = load_hook()
@@ -200,8 +200,8 @@ with open(os.environ["FAKE_TAPE_LOG"], "a") as f:
 
 
 class TapeBuildTest(HookCase):
-    """tape_build: SessionStart starts `tape build --on-start` for the session's project, detached, and returns
-    (docs/design/tape.md, Phase 2). The plugin root's scripts/tape is the seam: a fake one records its argv and its niceness."""
+    """tape_build: SessionStart starts `tape build --on-start` for the session's project, detached, and returns.
+    The plugin root's scripts/tape is the seam: a fake one records its argv and its niceness."""
 
     def setUp(self):
         super().setUp()

@@ -97,8 +97,8 @@ def user_manager_runs(run):
 
 
 def tape_build(hook):
-    """SessionStart: start `tape build --on-start` for the session's project and return without waiting
-    (docs/design/tape.md, Phase 2). Only once tape is in use on the machine (its index.db, left by a first
+    """SessionStart: start `tape build --on-start` for the session's project and return without waiting.
+    Only once tape is in use on the machine (its index.db, left by a first
     `tape build`) and for a cwd in a jj or git repo (memo's rule, tape's too), never for a worker or a headless
     run. tape owns the rest: `build_on_start = false` in tape.toml
     makes it a no-op, and the project's flock keeps it to one build at a time. The build runs in a session of its
@@ -2132,7 +2132,7 @@ def dispatch(event, raw, env):
     from here, denies the call, naming itself and the error, and no handler runs after a deadline; any other handler
     that fails is logged and decides nothing.
     Under TSTACK_ROLE=tape (a tape builder's own `claude -p` call) no handler runs: no wake lands in the
-    compaction prompt, and nothing is written or spawned (docs/design/tape.md, section 4)."""
+    compaction prompt, and nothing is written or spawned."""
     if env.get("TSTACK_ROLE") == "tape":
         return ""
     data = json.loads(raw) if raw.strip() else {}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""memo migrate: the one-time move from memo v1 stores to v2 (docs/design/memo-v2/migration.md).
+"""memo migrate: the one-time move from memo v1 stores to v2.
 
 Loaded by `memo migrate <step>`, which hands it the memo module. Each step can run again, on any day, and each
 takes --dry-run, which prints what the step would do and writes nothing, not even memo's index. apply and store

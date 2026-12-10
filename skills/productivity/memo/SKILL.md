@@ -3,7 +3,7 @@ name: memo
 description: Record durable knowledge with memo. Use when a session learns a decision, gotcha, preference or fact still true a month from now, corrects or retires a note, or memo prints a compaction task.
 ---
 
-memo is the memory every later session reads at start (the _start read_): one-line notes written on purpose. `memo --help` and `memo <verb> --help` are the manual. The design is [docs/design/memo-v2/design.md](../../../docs/design/memo-v2/design.md).
+memo is the memory every later session reads at start (the _start read_): one-line notes written on purpose. `memo --help` and `memo <verb> --help` are the manual.
 
 ## What earns a note
 

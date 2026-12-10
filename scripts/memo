@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """memo: tstack's memory. Knowledge notes in four scopes, and a start read of 14,000 bytes at most.
 
-Design: docs/design/memo-v2/design.md, the shapes in docs/design/memo-v2/sketch.md. One file, standard
-library only (Python >= 3.11).
+One file, standard library only (Python >= 3.11). `memo --help` is the manual; skills/productivity/memo says
+what earns a note.
 
 Every record is one file, written once and never edited, in a store under
 $XDG_DATA_HOME/tstack/memo/home/: repo/<owner>/<repo>/, machine/<name>/, group/<name>/ and user/.
 A store holds notes/, summaries/ and retired/, each record in the subfolder named by the first 4
 characters of its ULID. The SQLite index at $XDG_CACHE_HOME/tstack/memo-v2.db is a cache of the files.
+
+A summary quotes the notes it keeps and never rewrites them: in the 2026-11-16 checks, rewritten lines stated
+something false in 8 of 30 session-written summaries and 5 of 30 Haiku compressions, quoted notes in none.
 """
 
 import hashlib
@@ -919,11 +922,13 @@ class View:
         self.live = [n for n in self.notes if n.id not in self.out]
         self.live_ids = {n.id for n in self.live}
         # The newest live note is read on its own even when a summary stands for it (the notes after it were
-        # retired); no summary's lines show or count it. The model's Front.
+        # retired); no summary's lines show or count it.
         self.front = self.live[-1].id if self.live else None
         self.rest = self.live_ids - {self.front}
         self._span, self._usable = {}, {}
         cands = [s for s in self.summaries if self.usable(s) and not self.span(s).isdisjoint(self.live_ids)]
+        # The widest summary first: ranking by direct ids, older first, told a note twice once two machines'
+        # summaries of overlapping notes met in one store.
         cands.sort(key=lambda s: (-len(self.span(s)), s.id))
         self.in_effect, claimed = [], set()
         for s in cands:
@@ -1589,7 +1594,7 @@ def _one_store(m, ids, what):
 
 
 def _not_out(m, store, recs):
-    """The model's CanRetire: a record already retired or corrected is not taken out again."""
+    """A record already retired or corrected is not taken out again."""
     view = m.view(store)
     out = [r.id for r in recs if r.id in view.out]
     if out:
@@ -2568,7 +2573,7 @@ A note scoped repo:<other> never reaches a session in another repository.""")
     s.add_argument("--all", action="store_true", help="every bookmark with a store on this machine")
     s = add("doctor", cmd_doctor, "the stores read here with their slices and use, the measures and every finding")
     s.add_argument("--days", type=int, default=14)
-    s = add("migrate", cmd_migrate, "the one-time move from memo v1 (docs/design/memo-v2/migration.md)")
+    s = add("migrate", cmd_migrate, "the one-time move from memo v1")
     s.add_argument("rest", nargs="...")
     return p
 
