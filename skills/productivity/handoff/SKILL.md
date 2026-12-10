@@ -6,6 +6,8 @@ argument-hint: "What will the next session be used for?"
 
 Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save the document to `~/.local/state/tstack/work/<slug>/handoff.md`, with `<slug>` the work's name (its jj workspace's, when it has one), never `$TMPDIR`, `/tmp` or the scratchpad: a reboot or a suspension can wipe those before the next session starts (Luiz, 2026-11-22). The folder sits outside the repo, so the handoff never lands in a change. A handoff already there (fork-tab's) is rewritten in place.
 
+Start the document with the date and time you wrote it, and tell the next agent that every claim was true then but may have moved on: check any state (changes, bookmarks, PRs, issues, fleet threads) before acting on it.
+
 Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.
 
 Add a short `links` section, paths and ids only, never pasted content: the parent handoff, the design page, `notes.md` and research, each by full path, or `none`. fleet gives a session Luiz started by hand no chain, so that session also names its own session id (`$CLAUDE_CODE_SESSION_ID`) and transcript (`~/.claude/projects/*/<id>.jsonl`). A subagent names its parent's session id and its own agent id, and writes `handoff-<agent id>.md`, so it never overwrites its parent's.

@@ -39,7 +39,7 @@
 
 [upstream.mattpocock]
 url = "https://github.com/mattpocock/skills.git"
-reviewed = "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
+reviewed = "1fffdf0c54d934d4cde43044cdf7477ec5284dfd"
 units = ["skills/*/*"]
 # Repo plumbing, and bucket READMEs (ours, per AGENTS.md), are never synced.
 ignore = [
@@ -49,9 +49,15 @@ ignore = [
   "skills/engineering/zoom-out",
   # Decided, not copied (Luiz, 2026-11-09): repo docs and in-progress drafts.
   "CONTRIBUTING.md", "SCOPE.md", "skills/in-progress",
+  # Decided, not copied (Luiz, 2026-12-10, review abeeaf9..1fffdf0):
+  # implement-spec (tuca-mode and swarm run a spec's tickets), retro (calls the
+  # dropped writing-for-agents), wayfinder (fleet and coordinate hold
+  # multi-ticket work), ask-matt (Matt's own).
+  "skills/engineering/implement-spec", "skills/engineering/retro",
+  "skills/engineering/wayfinder", "skills/engineering/ask-matt",
 ]
 # Undecided, new at d81f3a1 (v1.3) and so no longer flagged as new: GLOSSARY.md
-# (upstream's own repo glossary), skills/engineering/implement-spec, pr, retro.
+# (upstream's own repo glossary), pr.
 map = [
   # Each skill is ours; `from` is where it came from. A `to` under
   # upstream/mattpocock/ is a skill we did not take, read from the mirror only.
@@ -68,6 +74,8 @@ map = [
   { from = "skills/engineering/improve-codebase-architecture", to = "skills/engineering/improve-codebase-architecture", mode = "ours" },
   { from = "skills/engineering/prototype", to = "skills/engineering/prototype", mode = "ours" },
   { from = "skills/engineering/research", to = "skills/engineering/research", mode = "ours" },
+  # setup-luizrocha-skills replaces setup-matt-pocock-skills (memo 4P45Q2).
+  { from = "skills/engineering/setup-matt-pocock-skills", to = "skills/engineering/setup-luizrocha-skills", mode = "ours" },
   # tdd is pstack's (Luiz, 2026-11-20): mattpocock's is read from the mirror only.
   { from = "skills/engineering/tdd", to = "upstream/mattpocock/skills/engineering/tdd", mode = "ours" },
   { from = "skills/engineering/to-spec", to = "skills/engineering/to-spec", mode = "ours" },

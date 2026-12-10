@@ -27,6 +27,8 @@ Only use this when the thing being prototyped genuinely has no existing page to 
 
 Create a **throwaway route** following whatever routing convention the project already uses. Don't invent a new top-level structure. Name it so it's obviously a prototype (e.g. include the word `prototype` in the path or filename). Same `?variant=` pattern.
 
+With no project at all, build one self-contained HTML file (inline CSS and JS; neutral grays, one accent, the system font stack).
+
 Before committing to sub-shape B, sanity-check: is there really no existing page this could be embedded in? An empty route hides design problems that a populated one would expose.
 
 In both sub-shapes the floating bottom bar is identical.

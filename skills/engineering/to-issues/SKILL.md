@@ -56,9 +56,9 @@ For each approved slice, publish a new issue to the issue tracker. Use the issue
 Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field.
 
 <issue-template>
-## Parent
+## Parent (optional)
 
-A reference to the parent issue on the issue tracker (if the source was an existing issue, otherwise omit this section).
+The parent issue's title followed by its reference on the issue tracker.
 
 ## What to build
 
