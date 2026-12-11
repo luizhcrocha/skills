@@ -75,6 +75,8 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Just do it.** Use any MCP tool. Reversible work and external actions (team chat, ticket updates, kicking off evals) proceed without asking.
 
+**Be mindfull.** for design and architecture choices. Decisions that stick and can limit future options are not reversible. Justify, consult an advisor and ask for approval before you start working on a foundation that might cost more to change later.
+
 **Always pause** for irreversible writes: force-push to shared branches, deploys, data deletion, customer messages.
 
 **Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
