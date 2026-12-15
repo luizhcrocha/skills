@@ -837,51 +837,6 @@ function cloudflareImport(
   return false;
 }
 
-function nativeFetchType(source: SourceCode, initial: ESTree.Node) {
-  const pending = [initial];
-  const seen = new Set<ESTree.Node>();
-
-  while (pending.length > 0) {
-    const node = pending.pop();
-
-    if (!node || seen.has(node)) {
-      continue;
-    }
-
-    seen.add(node);
-
-    if (node.type === "TSTypeQuery") {
-      const name = node.exprName;
-
-      if (
-        name.type === "Identifier" &&
-        nativePropertyPath(source, name) === "fetch"
-      ) {
-        return true;
-      }
-
-      if (
-        name.type === "TSQualifiedName" &&
-        name.right.name === "fetch" &&
-        globalObject(source, name.left)
-      ) {
-        return true;
-      }
-    }
-
-    if (node.type === "TSTypeReference") {
-      for (const definition of lexicalVariable(source, node.typeName)?.defs ??
-        []) {
-        if (definition.node.type === "TSTypeAliasDeclaration") {
-          pending.push(definition.node.typeAnnotation);
-        }
-      }
-    }
-  }
-
-  return false;
-}
-
 function knockConstructor(source: SourceCode, initial: ESTree.Node) {
   const specifier = "@knocklabs/node";
   const node = resolvedConstant(source, initial);
@@ -2052,22 +2007,6 @@ export const noTestDoubles = defineRule({
           node.init?.type === "MemberExpression"
         ) {
           savedMembers.push(node);
-        }
-
-        if (testCode && node.id.type === "Identifier" && node.init) {
-          const annotation = node.id.typeAnnotation?.typeAnnotation;
-          const implementation = resolvedConstant(source, node.init);
-
-          if (
-            annotation &&
-            nativeFetchType(source, annotation) &&
-            rawResponse(source, implementation, true) &&
-            !reportedBindings.has(implementation)
-          ) {
-            reportedBindings.add(implementation);
-
-            context.report({ node: node.init, messageId: "replacement" });
-          }
         }
       },
       "Program:exit"() {

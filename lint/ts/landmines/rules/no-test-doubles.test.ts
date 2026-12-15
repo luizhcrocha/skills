@@ -1076,7 +1076,7 @@ test("reports a reused SDK transport once", () => {
   ).toHaveLength(1);
 });
 
-const nativeFetchReplacements = [
+const typedFetchFakes = [
   "const transport: typeof fetch = async () => Response.json({});",
   'const transport: typeof globalThis.fetch = () => Promise.resolve(new Response("ok"));',
   "const transport: typeof window.fetch = async () => Response.error();",
@@ -1087,10 +1087,10 @@ const nativeFetchReplacements = [
   "const native = globalThis.fetch; const transport: typeof native = async () => Response.json({});",
 ];
 
-test.each(lintBatch(nativeFetchReplacements, false, "testing"))(
-  "rejects canned implementations explicitly typed as native fetch: %s",
+test.each(lintBatch(typedFetchFakes, false, "testing"))(
+  "allows a fake typed as native fetch, which the code under test takes as a parameter: %s",
   (_code, result) => {
-    expect(result.status).toBe(1);
+    expect(result.status).toBe(0);
   },
 );
 

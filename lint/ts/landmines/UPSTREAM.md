@@ -10,6 +10,7 @@ Upstream now ships one plugin, `plugin.ts` registered as `landmines`, with categ
 
 1. zod removed from `lib/allowlist.ts`, `lib/size-policy.ts`, `rules/no-fixed-sleep.ts`, `rules/no-test-doubles.ts`, `rules/no-cold-start-in-test.ts`, `rules/no-clipboard-read-text.ts` and `rules/no-cold-import-in-test.ts` (the last two used it only as a string check, now `typeof`). Oxlint already validates the rule options against each rule's `meta.schema` (built from `allowlistProperties`), so the options are read with a type assertion (`allow` and `runNow` both optional, as upstream's zod schemas have them), and the vendored plugin needs no runtime dependency beyond `@oxlint/plugins`.
 2. `rules/no-fixed-sleep.ts`: the `sleep` message points at an injected clock first and at `vi.useFakeTimers()` only where no clock is injected (tstack's `lang-ts` references/testing-and-verification.md, review checklist).
+3. `rules/no-test-doubles.ts`: the check on a variable typed as native `fetch` (`const transport: typeof fetch = async () => Response.json({})`) is gone, with its helper `nativeFetchType` (Luiz, 2026-12-14, m73268). Such a fake reaches the code as a parameter, which is the seam the rule asks for. Patching the global `fetch` is still reported, and so is a fake given to Knock's client. The suite's cases for it now expect no report.
 
 ## Tests
 
