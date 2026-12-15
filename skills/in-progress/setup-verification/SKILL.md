@@ -71,7 +71,7 @@ Only the gaps Luiz picked, in the repo's own jj workspace, one change per gap.
 - **Split dead from merely wide.** An export used only in its own file is a wider API, not dead code; knip's `ignoreExportsUsedInFile: true` leaves only names unused anywhere (troti-alpha: 1,620 exports became 68). Gate the dead; treat the wide as a separate, lower-stakes count.
 - **Clean, then gate at zero, in two landings.** On a repo whose master moves fast, land the cleanup alone, then the gate step; rebase and rerun the check right before each landing, since others land new findings in between.
 - **Baseline, then ratchet.** A new check on an old repo fails on what is already there. Record today's findings as an allowlist (knip `ignore`, a `deadcode` baseline file, ruff per-file ignores) so the proof goes green and blocks only new ones; say in the change how many the baseline holds.
-- **Switch on before you write.** For a switch-on gap, widen the existing rule's `files` to the packages that lack it before adding anything new.
+- **Switch on before you write.** For a switch-on gap, widen the existing rule's `files` to the packages that lack it before adding anything new. Many packages at once: one list of those still to clean, emptied package by package ([references/troti-alpha-anti-slop.md](references/troti-alpha-anti-slop.md)).
 - **Lint pack:** `lint-vendor update` to refresh a stale copy, then enable the rules the registry marks `error`.
 - **Hand off what has its own skill:** a prose-only rule to `no-prose` or `correct`; driving the app to `create-verification-skill`; formal proofs to `create-formal-verification-skill`.
 - **AGENTS.md** gets a short section: the checks the proof runs, how to run one alone, and which test kinds the repo uses.
