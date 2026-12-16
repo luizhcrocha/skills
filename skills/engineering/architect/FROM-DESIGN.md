@@ -8,7 +8,7 @@ The design is fixed. When the structure can't hold one of its rules, go back to 
 
 - **Where it runs**: each running part, its host, what wakes it.
 - **Data**: each fact's store, shape, keys and one owner; who may write it; how history and corrections are kept.
-- **Interfaces**: types and signatures at each seam, the caller's usage first.
+- **Interfaces and APIs**: each caller, inside or outside, its real call and a real answer, including an incomplete one; then the types and signatures at each seam.
 - **Connections**: what it needs from the other cores and gives them, and through which door. Read their designs and architectures, and settle each crossing with its owner on `on.design`.
 - **Failure**: for each part, what happens when it is down, late, or runs twice, and who finds out.
 - **Modules**: the map of packages and what each hides.
@@ -18,4 +18,4 @@ Sketch two really different structures, as [SKILL.md](SKILL.md) says. Replay the
 
 ## The page and the yes
 
-One page, in plain words, `tstack:deliver` puts in front of Luiz: one picture of the parts and what moves between them; one real case walked through it; each choice with the alternative it beat and why; what fails and what happens then; what is not tested. A choice costly to undo is a question with your recommendation, at most two a turn; list the rest as yours to veto. Then ask once. "Yes" approves the architecture and opens nothing. Building waits for Luiz's "build it": then follow [BUILD.md](BUILD.md).
+One page, in plain words, `tstack:deliver` puts in front of Luiz: one picture of the parts and what moves between them; the interfaces, each caller with its call and its answer; one real case walked through it; each choice with the alternative it beat and why; what fails and what happens then; what is not tested. A choice costly to undo is a question with your recommendation, at most two a turn; list the rest as yours to veto. Then ask once. "Yes" approves the architecture and opens nothing. Building waits for Luiz's "build it": then follow [BUILD.md](BUILD.md).
