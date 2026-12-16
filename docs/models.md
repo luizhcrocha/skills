@@ -9,14 +9,14 @@ Every agent tstack spawns plays one of the roles below. The role fixes its model
 | Researcher | Docs, web and code exploration, one angle per agent, often fanned out; reading that judges what it finds (lint trials, lang-refresh, the verification source wave). | Sonnet medium | Opus medium | Opus medium, when sources contradict or a trade-off must be weighed |
 | Composer | Writes one answer from other agents' findings, with no judgement call expected. | Sonnet high | Opus medium | Opus medium, when the findings contradict |
 | Implementer: tested-fix | A fix that comes with its repro test, red then green. A [class trial](#task-classes) since 2026-11-27. | Opus medium | Sonnet high | Opus high, by [effort escalation](#effort-escalation-and-the-trial) |
-| Implementer: spec-to-code | A change whose design Luiz approved, built as specified. A [class trial](#task-classes) since 2026-11-27. | Opus medium | Sonnet high | Opus high, by [effort escalation](#effort-escalation-and-the-trial) |
+| Implementer: spec-to-code | A change whose architecture Luiz approved, built as specified. A [class trial](#task-classes) since 2026-11-27. | Opus medium | Sonnet high | Opus high, by [effort escalation](#effort-escalation-and-the-trial) |
 | Implementer: mechanical | A sweep, rename, codemod or config edit with no logic of its own. A [class trial](#task-classes) since 2026-11-27. | Sonnet medium | Opus medium | Opus medium, when the edit turns out to need a decision |
 | Implementer | Any other code in its own workspace. | Opus high | Sonnet xhigh | Opus xhigh, by [effort escalation](#effort-escalation-and-the-trial) |
 | Reviewer | One lens on a diff or a session, two or three in parallel; a second opinion. | Opus high | Sonnet xhigh | |
 | Verifier | Runs the real product and reports, one agent per item: a PR, a mechanical history task. | Opus medium | Sonnet high | |
 | Decider | One agent whose call decides what follows: the hardest single task, arena's judge, why's and reflect's synthesizers, the trail review after a long absence. | Fable high | Opus xhigh | |
 | Escalation | The hardest call after an attempt failed, once per diagnosis, behind the evidence gate in [diagnosing-bugs](../skills/engineering/diagnosing-bugs/SKILL.md). | Fable high | Opus high | |
-| Designer | The design session fork-tab opens for work that needs a design first (the `designer` skill): long-lived, interactive with Luiz, writes no code. A hard call goes to a Decider. | Opus high | Sonnet xhigh | |
+| Designer | The design session fork-tab opens for work that needs a design first (the `designer` skill), then its architecture (`architect`'s FROM-DESIGN.md): long-lived, interactive with Luiz, writes no code. A hard call goes to a Decider. | Opus high | Sonnet xhigh | |
 
 ## Why each pair
 

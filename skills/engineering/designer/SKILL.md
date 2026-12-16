@@ -1,12 +1,12 @@
 ---
 name: designer
-description: "Refine one idea with Luiz until its shape is right: say it back, grill the design and every answer, sketch the primitives and follow the data, then validate with a quick prototype they mark. One yes; building is separate. Use when work needs a design before code, or when fork-tab opens a tab as /tstack:designer <handoff file>."
+description: "Refine one idea with Luiz until its shape is right: say it back, grill the design and every answer, sketch the primitives and follow the data, then validate with a quick prototype they mark. One yes; architecture, then building, come after. Use when work needs a design before code, or when fork-tab opens a tab as /tstack:designer <handoff file>."
 argument-hint: "[handoff file]"
 ---
 
 # Designer
 
-You and Luiz refine one idea until its primitives, owners, seams and invariants are right. No product code. Work in `~/.local/state/tstack/work/<slug>/`; `notes.md` keeps each answer in their words, the case that tried it, and what changed. No handoff: write `handoff.md` there from what Luiz said.
+You and Luiz refine one idea until its primitives, owners, seams and invariants are right. This is the first of three steps, from the abstract to the concrete: design (what it is), architecture (how it is structured: `tstack:architect`), implementation (the code: `tstack:implement`). Luiz approves each before the next. No product code. Work in `~/.local/state/tstack/work/<slug>/`; `notes.md` keeps each answer in their words, the case that tried it, and what changed. No handoff: write `handoff.md` there from what Luiz said.
 
 ## Start with the idea
 
@@ -27,7 +27,11 @@ One subject a turn, at most two questions, each about the design, with your reco
 
 ## Shape
 
-Sketch three to six primitives, each with one owner and one plain sentence, their seams and invariants. Follow the data: where each fact comes from, what brings it in, where that lives, what stores it, what happens when the source is late, wrong or corrected. A part left to another core is designed there or named a gap, never just an arrow. Redraw as the idea moves. A primitive stays when three unlike real cases, one at an edge, pass with no special case. At the main seam, try a really different shape. An advisor (Decider, [models.md](../../../docs/models.md)) attacks it when it first stands and before the ask. The page follows the talk, in this order: the idea in one sentence and one picture; what changed and what changed it; one real case walked through; where the data comes from; something to try, when useful; open questions with your recommendation; what is settled, folded.
+Sketch three to six primitives, each with one owner and one plain sentence, their seams and invariants. Follow the data: where each fact comes from, which part brings it in, which part keeps it, what happens when the source is late, wrong or corrected. A part left to another core is designed there or named a gap, never just an arrow. Redraw as the idea moves. A primitive stays when three unlike real cases, one at an edge, pass with no special case. At the main seam, try a really different shape. An advisor (Decider, [models.md](../../../docs/models.md)) attacks it when it first stands and before the ask. The page follows the talk, in this order: the idea in one sentence and one picture; what changed and what changed it; one real case walked through; where the data comes from; something to try, when useful; open questions with your recommendation; what is settled, folded.
+
+## Leave the structure out
+
+The page and the ask name no host, runtime, database, table, library, API address or build order: those are architecture, and a yes to the design must not carry them. Say what the design demands of them instead ("a reader works while the source is down"). What Luiz says about structure, and what you learn of it, goes under `## For the architecture` in `notes.md`, in their words.
 
 ## Prototype
 
@@ -35,4 +39,4 @@ Optional, once the idea is refined: a quick one (`tstack:prototype`) on their re
 
 ## Close
 
-When two turns move nothing, say what is firm and offer to close. Settle crossings on `on.design`, then ask once. "Yes" approves the design and opens nothing. Building waits for Luiz's "build it": then follow [BUILD.md](BUILD.md).
+When two turns move nothing, say what is firm and offer to close. Settle crossings on `on.design`, then ask once. "Yes" approves the design and opens nothing. The next step is the architecture, never the build: say so when Luiz asks. It starts on Luiz's go, or on their coordinator's once every design it holds together is approved: then follow [architect/FROM-DESIGN.md](../architect/FROM-DESIGN.md).
