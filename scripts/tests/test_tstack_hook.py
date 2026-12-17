@@ -424,6 +424,31 @@ class JJHintsTest(HookCase):
         self.assertTrue(context.startswith("# memo"), context[:80])
         self.assertIn("\n\n# jj\n", context)
 
+    def origin_ahead(self, n):
+        """origin/master n commits past the main checkout's HEAD (the default workspace's @-)."""
+        who = {f"GIT_{role}_{field}": value for role in ("AUTHOR", "COMMITTER")
+               for field, value in (("NAME", "t"), ("EMAIL", "t@example.com"))}
+
+        def run(*argv):
+            return subprocess.run(argv, cwd=self.jjrepo, check=True, capture_output=True, text=True,
+                                  env={**os.environ, **who}).stdout.strip()
+        run("jj", "commit", "-m", "base")
+        tip = run("git", "rev-parse", "HEAD")
+        tree = run("git", "rev-parse", "HEAD^{tree}")
+        for i in range(n):
+            tip = run("git", "commit-tree", tree, "-p", tip, "-m", f"landed {i}")
+        run("git", "update-ref", "refs/remotes/origin/master", tip)
+
+    def test_a_main_checkout_far_behind_master_is_called_stale(self):
+        self.origin_ahead(60)
+        hints = self.hints(self.context(self.jjrepo))
+        self.assertIn("STALE: this checkout's @ is 60 commits behind master@origin", hints)
+        self.assertIn("`ws-add <slug> -r master@origin`", hints)
+
+    def test_a_checkout_near_master_says_nothing_of_staleness(self):
+        self.origin_ahead(3)
+        self.assertNotIn("STALE", self.hints(self.context(self.jjrepo)))
+
     def test_the_hint_is_fast(self):
         (self.jjrepo / "a" / "b" / "c").mkdir(parents=True)
         payload = {**self.base("SessionStart", source="startup"), "cwd": str(self.jjrepo / "a" / "b" / "c")}

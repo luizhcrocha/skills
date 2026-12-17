@@ -392,7 +392,29 @@ def jj_hints(hook):
         return None
     root, main = found
     where = "" if root == main else f" This is a secondary workspace; the main one is {main}."
-    return JJ_HINTS.format(where=where)
+    return JJ_HINTS.format(where=where) + stale_checkout(root)
+
+
+STALE_BEHIND = 50
+
+
+def stale_checkout(root):
+    """A warning line when the colocated main workspace sits STALE_BEHIND or more commits behind the remote trunk.
+    git HEAD there is the default workspace's @-, and nothing rebases that workspace, so a session opened in it runs
+    old code. Luiz, 2026-12-16: an agent in troti-alpha's main checkout, 684 commits behind, ran 6-day-old code
+    against production and hit a missing table."""
+    if not (root / ".git").exists():
+        return ""
+    for trunk in ("master", "main"):
+        out = _run_out(["git", "-C", str(root), "rev-list", "--count", f"HEAD..refs/remotes/origin/{trunk}"], root)
+        if out and out.strip().isdigit():
+            behind = int(out)
+            if behind < STALE_BEHIND:
+                return ""
+            return (f"\n- STALE: this checkout's @ is {behind} commits behind {trunk}@origin, so it runs old code."
+                    f" Unless the task builds on this checkout's unlanded work, `jj git fetch` and do it in"
+                    f" `ws-add <slug> -r {trunk}@origin`; move this checkout only if its @ is yours.")
+    return ""
 
 
 class Block(str):
