@@ -4,7 +4,7 @@
 
 The one playbook where the Laziness Protocol's "smallest change" and the verification bar invert. Speed over polish, code quality does not matter, no planning. The rigor is in picking the right design cheaply. Propose variations the user didn't ask for, throw an approach away and try another.
 
-Compliancy: if the repo has ui kits, design systems, or component libraries, use them, even if you need to build the prototype primitives, elements, or components inside them.
+Compliancy: if the repo has ui kits, design systems, or component libraries, use them, even if you need to build the prototype primitives, elements, or components inside them. Uppon approval, when implementing, extract/update ui kit primitives, elements, or components, don't create one-offs.
 
 1. Scope the decision the prototype exists to make: which layout, which interaction, which density, or for an empirical fork which behavior, timing, or approach. No decision means no prototype. Route to Feature.
 2. Gather references when the design space is open. Search for prior art, summarize a moodboard of themes, palettes, and layouts, let the user pick directions before building. Skip when the direction is set.
