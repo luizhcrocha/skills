@@ -398,14 +398,34 @@ def jj_hints(hook):
 STALE_BEHIND = 50
 
 
+def git_ref(git, name):
+    """The commit a ref names in the .git dir, from its loose file or packed-refs, or None."""
+    try:
+        value = (git / name).read_text().strip()
+    except OSError:
+        try:
+            packed = (git / "packed-refs").read_text()
+        except OSError:
+            return None
+        return next((line.split()[0] for line in packed.splitlines() if line.endswith(" " + name)), None)
+    return git_ref(git, value[5:]) if value.startswith("ref: ") else value or None
+
+
 def stale_checkout(root):
     """A warning line when the colocated main workspace sits STALE_BEHIND or more commits behind the remote trunk.
     git HEAD there is the default workspace's @-, and nothing rebases that workspace, so a session opened in it runs
     old code. Luiz, 2026-12-16: an agent in troti-alpha's main checkout, 684 commits behind, ran 6-day-old code
-    against production and hit a missing table."""
-    if not (root / ".git").exists():
+    against production and hit a missing table. The refs are read as files: git runs only to count a real gap."""
+    git = root / ".git"
+    if not git.is_dir():
         return ""
+    head = git_ref(git, "HEAD")
     for trunk in ("master", "main"):
+        tip = git_ref(git, f"refs/remotes/origin/{trunk}")
+        if tip is None:
+            continue
+        if tip == head:
+            return ""
         out = _run_out(["git", "-C", str(root), "rev-list", "--count", f"HEAD..refs/remotes/origin/{trunk}"], root)
         if out and out.strip().isdigit():
             behind = int(out)

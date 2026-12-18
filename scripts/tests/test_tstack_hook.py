@@ -445,6 +445,13 @@ class JJHintsTest(HookCase):
         self.assertIn("STALE: this checkout's @ is 60 commits behind master@origin", hints)
         self.assertIn("`ws-add <slug> -r master@origin`", hints)
 
+    def test_a_packed_origin_ref_still_reads_as_stale(self):
+        self.origin_ahead(60)
+        subprocess.run(["git", "pack-refs", "--all"], cwd=self.jjrepo, check=True)
+        self.assertFalse((self.jjrepo / ".git" / "refs" / "remotes" / "origin" / "master").exists())
+        hints = self.hints(self.context(self.jjrepo))
+        self.assertIn("STALE: this checkout's @ is 60 commits behind master@origin", hints)
+
     def test_a_checkout_near_master_says_nothing_of_staleness(self):
         self.origin_ahead(3)
         self.assertNotIn("STALE", self.hints(self.context(self.jjrepo)))
