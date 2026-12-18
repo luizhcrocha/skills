@@ -97,6 +97,10 @@
     "./skills/productivity/in-your-own-words",
     "./skills/productivity/unslop",
     "./skills/productivity/technical-writing",
-    "./skills/productivity/automate-me"
+    "./skills/productivity/automate-me",
+    "./skills/engineering/ui-motion",
+    "./skills/engineering/ui-craft",
+    "./skills/engineering/lang-rare",
+    "./skills/engineering/issues-setup"
   ]
 }

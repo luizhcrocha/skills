@@ -2,6 +2,7 @@
 name: lang-zig
 description: "Zig rules and taste: 0.16 std.Io and build APIs, errdefer discipline, TigerBeetle-style assertions. Use for any Zig code."
 paths: ["**/*.zig", "**/build.zig", "**/build.zig.zon"]
+disable-model-invocation: true
 ---
 
 # Zig

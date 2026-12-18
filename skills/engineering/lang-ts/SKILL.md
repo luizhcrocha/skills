@@ -22,7 +22,7 @@ A project's pinned version wins: read `package.json` (`engines`, `packageManager
 - Type escape hatches (`as`, rare `any`) are local, hidden behind precise interfaces, and carry a `// SAFETY:` comment naming the invariant. No non-null `!`, no `as unknown as`, no `@ts-ignore`.
 - Raw platform bindings and framework types stay at composition seams or in External Adapter Modules. Dependencies are explicit; ambient time, randomness and IDs do not drive service behavior.
 - Promises are owned: awaited, returned, collected, or handed to explicit detached-work machinery.
-- Client-side UI work (markup, styles, browser APIs) searches Google's modern-web-guidance first and follows the guide that fits ([modern-web-guidance.md](../lang-html/references/modern-web-guidance.md)); markup follows `tstack:lang-html` and styles `tstack:lang-css`. Server, tooling and test code skip it.
+- Client-side UI work (markup, styles, browser APIs) searches Google's modern-web-guidance first and follows the guide that fits ([modern-web-guidance.md](../lang-html/references/modern-web-guidance.md)); markup follows [lang-html](../lang-html/SKILL.md) and styles [lang-css](../lang-css/SKILL.md). Server, tooling and test code skip it.
 - Tests prove observable behavior through module interfaces or real seams; `vi.mock` and `vi.spyOn` are out.
 - `vp check` passes with zero warnings and no unused suppressions; strictness is never weakened to admit changed code.
 - Broad migrations, backwards compatibility, rollout plans, backfills and dual-write paths need Luiz's explicit ask. New designs are the target state.

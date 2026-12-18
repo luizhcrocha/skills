@@ -2,6 +2,7 @@
 name: lang-cs
 description: "C# and .NET rules and taste: nullable discipline, records, analyzers, Microsoft.Testing.Platform, Temporal .NET gotchas. Use for any C# code."
 paths: ["**/*.cs", "**/*.csproj", "**/*.sln", "**/*.slnx", "**/Directory.*.props", "**/*.razor"]
+disable-model-invocation: true
 ---
 
 # C# and .NET

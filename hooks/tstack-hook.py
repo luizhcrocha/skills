@@ -2099,9 +2099,9 @@ def lang_skill(hook):
     except OSError:
         log(hook.data_dir, f"PreToolUse lang_skill read no skill file; refused with its name only\n{traceback.format_exc()}")
         files = " or ".join(str(ROOT / "skills" / "engineering" / s / "SKILL.md") for s in skills)
-        return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Call the "
-                    f"Skill tool with it (or Read {files} when you have no Skill tool), then retry the edit. A skill a "
-                    "parent loaded is not yours: every agent loads its own.")
+        return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Read {files} "
+                    "(the Skill tool refuses the rarer lang-* skills), then retry the edit. A skill a parent loaded is "
+                    "not yours: every agent loads its own.")
     note = (f"tstack: {os.path.basename(path)} is {names} code, which this agent had not loaded, so this edit ran "
             "without its rules. They follow, loaded for you now (no Skill call needed): check what this edit wrote "
             f"against them and fix what breaks them before you go on.\n\n{rules}")

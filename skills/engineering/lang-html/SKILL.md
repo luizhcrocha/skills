@@ -2,6 +2,7 @@
 name: lang-html
 description: "HTML rules and taste: modern-web-guidance before a new UI pattern, native elements before ARIA and JS, accessible forms and media, Oxfmt and html-validate gates. Use for any HTML, and for markup in JSX, Vue or templates."
 paths: ["**/*.html", "**/*.htm"]
+disable-model-invocation: true
 ---
 
 # lang-html

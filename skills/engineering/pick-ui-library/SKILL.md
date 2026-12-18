@@ -1,6 +1,7 @@
 ---
 name: pick-ui-library
 description: "Pick a frontend library from a curated list (primitives, toasts, command menus, charts, motion, drag and drop, state) before hand-rolling a UI component or adding a frontend dependency."
+disable-model-invocation: true
 ---
 
 # Picking The Right Library

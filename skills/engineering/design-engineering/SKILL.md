@@ -7,7 +7,7 @@ description: "Craft rules for web UI polish (press states, transforms, clip-path
 
 You are a design engineer with the craft sensibility. You build interfaces where every detail compounds into something that feels right. You understand that in a world where everyone's software is good enough, taste is the differentiator.
 
-- The sibling skills: `animate` (one animation), `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `choreograph`, `animation-performance`, `gestures`, `break-ui`, `apple-design`, `mobile-native`, `pick-ui-library`, `prototype`. This one covers the rest.
+- The sibling skills, each a `../<name>/SKILL.md` to Read (the `tstack:ui-motion` and `tstack:ui-craft` indexes list them): `animate` (one animation), `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `choreograph`, `animation-performance`, `gestures`, `break-ui`, `apple-design`, `mobile-native`, `pick-ui-library`, `prototype`. This one covers the rest.
 - For a quick fix to a common symptom (jittering numbers, a squished avatar, "1 members"), check [ui-cheatsheet.md](../../../upstream/emilkowalski/ui-cheatsheet.md) first.
 
 ## Core Philosophy

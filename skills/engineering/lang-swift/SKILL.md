@@ -2,6 +2,7 @@
 name: lang-swift
 description: "Swift rules and taste: Swift 6.4, value types first, the 6.2 concurrency model, Swift Testing. Use for any Swift code."
 paths: ["**/*.swift", "**/Package.swift"]
+disable-model-invocation: true
 ---
 
 # Swift

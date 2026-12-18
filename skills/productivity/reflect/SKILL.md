@@ -14,6 +14,6 @@ Keep a finding only if it will still hold in six months, would change what a fut
 
 Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, and wait for approval before editing any skill.
 
-Besides skill edits: a durable project fact becomes a memo note (`tstack:memo`); an approved backlog row goes to `tstack:correct` when it is a lint, else becomes an issue (`tstack:to-issues`).
+Besides skill edits: a durable project fact becomes a memo note (`tstack:memo`); an approved backlog row goes to `tstack:correct` when it is a lint, else becomes an issue ([to-issues](../../engineering/to-issues/SKILL.md)).
 
 Never edit a skill under `plugins/cache/`. Before approval, show its destination, the repo that owns the skill. Skill edits land as one jj change in that repo, in a workspace of their own (tstack: `cd ~/repos/luizhcrocha/skills; ws-add reflect -r 'trunk()'`). Run `just test-changed`, describe the change, `jj new`. Never open a PR, push or move a bookmark.

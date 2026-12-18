@@ -2,6 +2,7 @@
 name: lang-refresh
 description: "Refresh the lang-* skills against their sources' latest releases, as jj changes. Use for \"refresh the language skills\", \"are the lang skills current?\", a language or tool's new major release, or a scheduled run."
 argument-hint: "[lang-<id> ...] [check only]"
+disable-model-invocation: true
 ---
 
 # Lang refresh

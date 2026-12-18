@@ -2,6 +2,7 @@
 name: lang-css
 description: "CSS rules and taste: modern-web-guidance before a new capability, Baseline targets, tokens and modern layout, Oxfmt and Stylelint gates, checks in a real browser. Use for any CSS, SCSS or Less."
 paths: ["**/*.css", "**/*.scss", "**/*.less", "**/*.pcss", "**/*.postcss"]
+disable-model-invocation: true
 ---
 
 # lang-css

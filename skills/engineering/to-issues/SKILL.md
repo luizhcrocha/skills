@@ -1,6 +1,7 @@
 ---
 name: to-issues
 description: "Break a plan, spec or PRD into independently grabbable issues or tickets, as tracer-bullet vertical slices."
+disable-model-invocation: true
 ---
 
 # To Issues

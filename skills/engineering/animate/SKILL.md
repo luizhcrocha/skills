@@ -1,6 +1,7 @@
 ---
 name: animate
 description: "Build an animation or transition that passes review-animations, or name a motion effect. Use to add motion, or for \"what's it called when...\"."
+disable-model-invocation: true
 ---
 
 # Building Animations

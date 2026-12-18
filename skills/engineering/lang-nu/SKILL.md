@@ -2,6 +2,7 @@
 name: lang-nu
 description: "Nushell rules and taste: bash habits that break, external failures, typed signatures, nu-check. Use for any Nushell code or a command for Luiz's shell."
 paths: ["**/*.nu", "**/*.nuon"]
+disable-model-invocation: true
 ---
 
 # lang-nu

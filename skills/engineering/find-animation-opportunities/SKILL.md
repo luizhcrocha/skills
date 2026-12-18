@@ -1,6 +1,7 @@
 ---
 name: find-animation-opportunities
 description: "Find places in a UI that don't animate but should, rejecting the ones that shouldn't; read-only. Use for \"what could animate here?\" or \"make this feel more alive\"."
+disable-model-invocation: true
 ---
 
 # Finding Animation Opportunities
