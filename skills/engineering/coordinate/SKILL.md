@@ -54,7 +54,7 @@ Your own questions to Luiz (scope, the charter, a crew change) go through the ch
 
 ## No work of its own
 
-A captain holds no change. fleet refuses `fleet land` and deploys from a captain, and refuses to make an agent captain while its workspace has a diff: hand that change to a lane first. Work you find goes to a member or a new lane. A captain ends with `fleet agent deliver --outside "<crew>: captain handed"`, which fleet refuses while the crew has open crossings: answer them first. A captain that dies instead leaves its open crossings to Luiz until he names the next one.
+A captain holds no change. fleet refuses `fleet land` and deploys from a captain, and refuses to make an agent captain while its workspace has a diff: hand that change to a lane first. Work you find goes to a member or a new lane. A captain ends with `fleet agent deliver --outside "<crew>: captain handed"`, which fleet refuses while the crew has open crossings: answer them first. A captain that dies instead leaves its open crossings to Luiz until he names the next one. These refusals read who you are from your session, not from what a command says, and hold when the broker is down: fleet refuses from the last crew list it read, and says so.
 
 ## Never
 
