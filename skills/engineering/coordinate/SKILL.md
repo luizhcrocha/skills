@@ -12,35 +12,26 @@ You settle **crossings**: questions between two or more of the crew's lanes abou
 
 ## Start a crew
 
-When Luiz asks you to set up a crew or a captain, you are its setup agent, not its captain. You choose everything and send him one run. Every crew change is his, so fleet refuses `fleet crew new` from you (`not-yours`), and a yes he gives in the inbox does not lift that refusal. A run he starts from his inbox acts as him.
+When Luiz asks you to set up a crew or a captain, you are its setup agent, not its captain. You choose everything and send him one run. Every crew change is his. `fleet crew new` from you makes no change: it checks the whole crew with the hub's crew log as his, then files itself as a run in his inbox, and his one click runs it as him.
 
-1. **Choose, don't ask.** Pick each of these from the work in front of you, then name them in the run's `--why`. He corrects any of them by answering no.
+1. **Choose, don't ask.** Pick each of these from the work in front of you. The run's body names them, and he corrects any of them by answering no.
    - The crew's name. Name it for its domain (`court-coverage`), never `fleet` alone, since that is one letter from the `fleets` broadcast.
-   - The captain's name, `<crew>-cap`. fleet refuses a captain named the same as its crew.
+   - The captain's name, `<crew>-cap`, the default. fleet refuses a captain named the same as its crew.
    - The lanes that join now. These are lanes that exist. The captain starts new lanes itself, and each joins the crew at its start.
-   - The charter draft, from what Luiz said. The captain sends it to him after it starts.
-2. **Write `~/.run/crew-<crew>.sh`.** Start the captain first, because fleet makes no agent a captain until a host has read its workspace:
+   - The charter, from what Luiz said, each rule citing his message id. His run adopts it, so it is in force with no second touch.
+2. **Make the captain's workspace**, from trunk, so it holds no work: `jj -R ~/repos/<owner>/<repo> git fetch`, then `ws-add <crew>-cap -r 'trunk()'` in that repo, which prints its folder.
+3. **Send the run.** Its usage is `fleet help crew new`:
 
    ```bash
-   #!/usr/bin/env bash
-   set -euo pipefail
-   repo=~/repos/<owner>/<repo>; crew=<crew>; cap=<crew>-cap
-   jj -R "$repo" git fetch
-   dir=$(cd "$repo" && ws-add "$cap" -r 'trunk()' | tail -n 1)
-   fleet crew new "$crew"
-   fleet agent start "$cap" --dir "$dir" --model opus --effort high --class other \
-     --about "captain of $crew: <objective>" \
-     --opening "Run /tstack:coordinate $crew first. Luiz made you captain of $crew (<his message id>). Send him this charter draft with fleet crew charter: <draft>. Then start these lanes: <one line each>."
-   for i in 1 2 3 4 5 6; do fleet crew captain "$crew" "$cap" && break; sleep 10; done
-   fleet crew join "$crew" <lane> ...
-   fleet crew ls | grep "^$crew "
+   fleet crew new <crew> --join <lane>,<lane> --charter "<charter>" \
+     --start --dir <the workspace> --model opus --effort high \
+     --opening "<what the captain does first: the lanes to start, one line each; Luiz's message id>"
    ```
 
-   The retry covers the seconds before the hub board shows the new agent.
-3. **Send one run.** Use `fleet msg decide --run 'bash ~/.run/crew-<crew>.sh' --why "<crew>, captain <crew>-cap, joins <lanes>; charter: <draft>"`, then `fleet msg wait` on it. Never start the captain yourself first. A captain without a crew asks Luiz which crew it serves, and a name he dislikes costs a second agent and a second swap.
+   It prints the decision's id; `fleet msg wait` on it. A refusal (a lane in another crew, a crew that exists) comes back to you now, not to Luiz. Never start the captain yourself first. A captain without a crew asks Luiz which crew it serves, and a name he dislikes costs a second agent and a second swap.
 4. **After his run**, check `fleet crew ls`, tell him the crew is up in one line, and end your lane. From then on the captain owns the crew, its charter and its lanes.
 
-To replace a captain, use the same shape: the script starts `<crew>-cap` (or the name he gave) with `--succeeds <old>`, then runs `fleet crew captain`.
+To replace a captain, start the new one with `fleet agent start <crew>-cap2 --succeeds <old> ...` in a fresh workspace (or use the name he gave), then run `fleet crew captain <crew> <new>`: from you it files the swap as a run for Luiz, the same way.
 
 ## Each call starts fresh
 
