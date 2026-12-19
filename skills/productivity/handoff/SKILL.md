@@ -12,6 +12,8 @@ Include a "suggested skills" section in the document, naming which skills the ne
 
 Add a short `links` section, paths and ids only, never pasted content: the parent handoff, the design page, `notes.md` and research, each by full path, or `none`. fleet gives a session Luiz started by hand no chain, so that session also names its own session id (`$CLAUDE_CODE_SESSION_ID`) and transcript (`~/.claude/projects/*/<id>.jsonl`). A subagent names its parent's session id and its own agent id, and writes `handoff-<agent id>.md`, so it never overwrites its parent's.
 
+With `fleet` on PATH, the handoff is also the lane's state, which its captain, a restarted session and a successor read. After writing the file, post it: `fleet lane state --owns ... --changes ... --needs ... --learned ... --next ... --prose ~/.local/state/tstack/work/<slug>/handoff.md`. Each flag is one line and repeats: `owns` what this lane alone may change (packages, files, a migration number), `changes` what it changes that other lanes rely on, `needs` what it waits on from others, `learned` at most three findings another lane should know, `next` the next step. fleet stamps the note with the workspace's commit, and refuses a crossing (`fleet msg ask <crew> --lanes`) whose asker's state carries another stamp: post the state again before a crossing whenever the workspace moved since. A starter writing a lane's handoff before it starts passes `--dir <its workspace>`.
+
 Do not duplicate content already captured in other artifacts (specs, plans, issues, commits, diffs). Reference them by path or URL instead.
 
 Redact any sensitive information, such as API keys, passwords, or personally identifiable information.
