@@ -31,7 +31,7 @@ When Luiz asks you to set up a crew or a captain, you are its setup agent, not i
    The opening names the work and its sources; the captain plans each lane's steps (Place work). Say which parts a document settles and which it leaves open, rather than calling it the design.
 
    It prints the decision's id; `fleet msg wait` on it. A refusal (a lane in another crew, a crew that exists) comes back to you now, not to Luiz. Never start the captain yourself first. A captain without a crew asks Luiz which crew it serves, and a name he dislikes costs a second agent and a second swap.
-4. **After his run**, check `fleet crew ls`, tell him the crew is up in one line, and end your lane. From then on the captain owns the crew, its charter and its lanes.
+4. **After his run**, check `fleet crew ls`, tell him the crew is up in one line with the link to its board (What Luiz sees), and end your lane. From then on the captain owns the crew, its charter and its lanes.
 
 To replace a captain, start the new one with `fleet agent start cap-<crew>2 --succeeds <old> ...` in a fresh workspace (or use the name he gave), then run `fleet crew captain <crew> <new>`: from you it files the swap as a run for Luiz, the same way.
 
@@ -51,6 +51,10 @@ Read lane state, not transcripts. Go deeper only for what the call names.
 | What B changed | `jj log -r 'B@'` and `jj -R <B's workspace> --at-op=@ diff --stat` from your own workspace (tstack's `jj`, Beside other agents), never a plain `jj st` there |
 
 A lane state older than its workspace is stale: fleet refuses that lane's crossings until it posts a new one (`fleet lane state`, tstack's `handoff`). Ask the member for it rather than guessing from its diff.
+
+## What Luiz sees
+
+fleet keeps a **board** for each crew and feeds it: its lanes, what waits on him, the pages they made. Its address is the `board` line under the crew in `fleet crew ls`. A lane's Next there is its own lane state: ask a lane whose Next is out of date to post it again (`fleet lane state`). When he asks how the crew stands, give him that link and only what the board can't say: why a lane is stuck, what you propose. Never keep a page or a file of the crew's state yourself. What you write for him to decide from is a page like any lane's ([designer's PAGE.md](../designer/PAGE.md)), never a Markdown file.
 
 ## Rule on a crossing
 
