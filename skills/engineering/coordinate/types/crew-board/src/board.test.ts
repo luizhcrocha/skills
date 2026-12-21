@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type Lane, ago, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
+import { type Lane, ago, charted, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
 
 const NOW = Date.parse("2026-12-21T20:00:00Z");
 const feed = (more: object) => parseBoard({ fedAt: "2026-12-21T20:00:00Z", ...more });
@@ -35,9 +35,15 @@ describe("the lanes", () => {
   test("those that wait on Luiz come first, the ended last", () => {
     expect(ordered([lane("done", { ended: NOW }), lane("next", { life: "Queued" }), lane("old", { since: 1 }), lane("new"), lane("asks")], asks).map((one) => one.lane)).toEqual(["asks", "new", "old", "next", "done"]);
   });
+  test("that ended over a day ago leave the chart; an open one never does", () => {
+    const HOUR = 3_600_000;
+    const { drawn, earlier } = charted([lane("open", { since: 1 }), lane("today", { ended: NOW - 23 * HOUR }), lane("before", { ended: NOW - 25 * HOUR })], NOW);
+    expect([drawn, earlier].map((some) => some.map((one) => one.lane))).toEqual([["open", "today"], ["before"]]);
+  });
   test("are drawn over six hours at least and two weeks at most", () => {
     const days = (since: number) => reachOf([lane("a", { since })], NOW) / 86_400_000;
     expect([days(NOW), days(NOW - 3 * 86_400_000), days(0)]).toEqual([0.25, 3, 14]);
+    expect(reachOf([lane("a", { since: undefined, ended: NOW - 86_400_000 })], NOW)).toBe(86_400_000);
   });
 });
 

@@ -4,7 +4,7 @@ import { type Feed, feedStep } from "../../../../designer/page-kit/feed.ts";
 import { byId, esc, rich } from "../../../../designer/page-kit/html.ts";
 import type { Stamp } from "../../../../designer/page-kit/reading.ts";
 import { GLYPHS } from "../../../../designer/page-kit/scene.ts";
-import { type Ask, type Board, type Lane, type Note, type Page, type Standing, ago, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
+import { type Ask, type Board, type Lane, type Note, type Page, type Standing, ago, charted, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
 
 type Content = { readonly title: string; readonly lede?: string; readonly page?: Stamp };
 
@@ -37,13 +37,21 @@ const lanes = (all: readonly Lane[], asks: readonly Ask[], pages: readonly Page[
       const wake = lane.since === undefined ? "" : `<i class="wake${old ? " cut" : ""}" style="left:${x(lane.since)}%;right:${100 - Number(end)}%"></i>`;
       const asked = asks.filter((ask) => ask.lane === lane.lane && ask.at !== undefined);
       const made = pages.filter((page) => page.lane === lane.lane && page.at !== undefined && page.url !== undefined);
-      const says = lane.ended === undefined ? `${lane.life ?? NOT_TOLD}${lane.machine ? `, on ${lane.machine}` : ""}` : `${standing === "landed" ? "Landed" : "Ended"} ${since(lane.ended)}`;
+      const says = lane.ended === undefined ? `${lane.life ?? NOT_TOLD}${lane.machine ? `, on ${lane.machine}` : ""}${lane.since === undefined ? `, start ${NOT_TOLD}` : ""}` : `${standing === "landed" ? "Landed" : "Ended"} ${since(lane.ended)}`;
       return `<li class="lane" data-standing="${standing}"><div class="who"><b>${esc(lane.lane)}</b><p class="about" title="${esc(lane.about ?? "")}">${esc(lane.about ?? NOT_TOLD)}</p><p>${lane.ended === undefined ? esc(says) : says}</p>${lane.next && lane.ended === undefined ? `<p>Next: ${rich(lane.next)}</p>` : ""}</div><div class="track">${marks.map(({ left }) => `<i class="day" style="left:${left}%"></i>`).join("")}${wake}${made
         .map((page) => `<a class="at" style="left:${x(page.at ?? now)}%" href="${esc(page.url ?? "")}" title="${esc(page.title)}" aria-label="Page: ${esc(page.title)}">${glyph("sheet", 20)}</a>`)
         .join("")}${asked.map((ask) => `<span class="at ask-mark" style="left:${x(ask.at ?? now)}%" title="${esc(ask.title)}">${glyph("buoy", 22)}</span>`).join("")}<span class="at end" style="left:${Math.max(Number(end), 3)}%">${glyph(ENDS[standing], 22)}</span></div></li>`;
     })
     .join("");
 };
+
+/** The lanes that left the chart, each on one line. */
+const earlierLanes = (all: readonly Lane[]): string =>
+  all.length === 0
+    ? ""
+    : `<details data-key="earlier"><summary>${all.length} ${all.length === 1 ? "lane" : "lanes"} ended over a day ago</summary><ul>${ordered(all, [])
+        .map((lane) => `<li><b>${esc(lane.lane)}</b><span>${esc(lane.about ?? NOT_TOLD)}</span><span>${lane.landed === true ? "Landed" : "Ended"} ${since(lane.ended)}</span></li>`)
+        .join("")}</ul></details>`;
 
 const none = (list: readonly unknown[] | undefined, empty: string): string => `<li class="none">${list === undefined ? `${capital(NOT_TOLD)} by fleet.` : empty}</li>`;
 
@@ -56,16 +64,22 @@ const pageItem = (page: Page): string => {
 };
 
 const folded = (title: string, notes: readonly Note[] | undefined): string =>
-  notes === undefined || notes.length === 0 ? "" : `<details><summary>${title} (${notes.length})</summary><ul>${notes.map((note) => `<li><b>${esc(note.name)}</b> ${rich(note.text)}</li>`).join("")}</ul></details>`;
+  notes === undefined || notes.length === 0 ? "" : `<details data-key="${title}"><summary>${title} (${notes.length})</summary><ul>${notes.map((note) => `<li><b>${esc(note.name)}</b> ${rich(note.text)}</li>`).join("")}</ul></details>`;
 
 const drawBoard = ({ objective, captain, machines, ...now }: Board): void => {
   const [asks, pages] = [now.asks ?? [], now.pages ?? []];
   byId("lede").innerHTML = rich(capital(objective ?? content.lede ?? ""));
   byId("asks").innerHTML = asks.length > 0 ? asks.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(askItem).join("") : none(now.asks, "Nothing.");
-  byId("lanes").innerHTML = now.lanes && now.lanes.length > 0 ? lanes(now.lanes, asks, pages, Date.now()) : none(now.lanes, "No lane has joined yet.");
+  const { drawn, earlier } = charted(now.lanes ?? [], Date.now());
+  // A section the reader opened stays open when the news is drawn again.
+  const opened = [...document.querySelectorAll<HTMLElement>("details[open]")].map((one) => one.dataset["key"]);
+  if (drawn.length === 0) byId("axis").innerHTML = "";
+  byId("lanes").innerHTML = drawn.length > 0 ? lanes(drawn, asks, pages, Date.now()) : none(now.lanes, earlier.length > 0 ? "No lane is open." : "No lane has joined yet.");
+  byId("earlier").innerHTML = earlierLanes(earlier);
   byId("pages").innerHTML = pages.length > 0 ? pages.toSorted((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(pageItem).join("") : none(now.pages, "None yet.");
   const machine = machines?.map(({ name, link, lastHeard }): Note => ({ name, text: `${link ?? NOT_TOLD}${lastHeard === undefined ? "" : `, heard ${ago(lastHeard, Date.now())}`}`, at: lastHeard }));
   byId("ground").innerHTML = `${captain ? `<p>Captain: ${esc(captain)}</p>` : ""}${folded("Rulings in force", now.rulings)}${folded("Crew docs", now.docs)}${folded("Machines", machine)}`;
+  for (const one of document.querySelectorAll<HTMLDetailsElement>("details")) one.open = opened.includes(one.dataset["key"]);
 };
 
 const drawFeed = (): void => {

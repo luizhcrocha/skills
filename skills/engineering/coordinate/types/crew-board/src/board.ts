@@ -116,9 +116,15 @@ export const ordered = (lanes: readonly Lane[], asks: readonly Ask[]): readonly 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-/** How far back the lines reach: to the first lane's start, six hours at least and two weeks at most. */
+/** The lanes the chart draws, and those that ended over a day ago: in an old crew they are most of them, and only a list. */
+export const charted = (lanes: readonly Lane[], now: number): { readonly drawn: readonly Lane[]; readonly earlier: readonly Lane[] } => {
+  const isEarlier = (lane: Lane): boolean => lane.ended !== undefined && now - lane.ended > DAY;
+  return { drawn: lanes.filter((lane) => !isEarlier(lane)), earlier: lanes.filter(isEarlier) };
+};
+
+/** How far back the lines reach: to the first start or end it knows, six hours at least and two weeks at most. */
 export const reachOf = (lanes: readonly Lane[], now: number): number => {
-  const first = Math.min(...lanes.flatMap((lane) => lane.since ?? []), now - 6 * HOUR);
+  const first = Math.min(...lanes.flatMap((lane) => lane.since ?? lane.ended ?? []), now - 6 * HOUR);
   return Math.min(now - first, 14 * DAY);
 };
 
