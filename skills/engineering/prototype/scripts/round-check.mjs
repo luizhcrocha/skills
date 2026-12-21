@@ -4,12 +4,13 @@
 // over Node's own WebSocket).
 //
 //   node round-check.mjs --out DIR --page URL [--page URL ...] [--scheme light[,dark]] [--width 1440[,390]]
-//        [--wait SELECTOR] [--criteria SELECTOR] [--check JS ...] [--timeout S] [--jobs N] [--chromium PATH] [--plan]
+//        [--wait SELECTOR] [--criteria SELECTOR] [--check JS ...] [--timeout S] [--jobs N] [--chromium PATH] [--full] [--plan]
 //
 // A load passes when the page answers below 400, the --wait selector shows up within --timeout, the page throws
 // nothing, and every --check expression is truthy. --criteria reads the text of every element it matches into
 // the line. The defaults (light, 1440) are the mid-round scoped check; the full matrix is
-// `--scheme light,dark --width 1440,390`. --plan prints the loads as JSON and opens no browser.
+// `--scheme light,dark --width 1440,390`. --full shoots the whole page, not only the first screen.
+// --plan prints the loads as JSON and opens no browser.
 // Output: DIR/summary.txt (one line per load: PASS|FAIL, path, scheme, width, errors, screenshot, reasons,
 // criteria) and a PNG per load in DIR. Every DevTools call of a load ends within --timeout plus 5 s, so a server
 // that never answers or a page that never yields fails its load instead of hanging the run.
@@ -28,7 +29,7 @@ import { join } from "node:path";
 
 const USAGE =
   "usage: round-check.mjs --out DIR --page URL [--page URL ...] [--scheme light,dark] [--width 1440,390] " +
-  "[--wait SELECTOR] [--criteria SELECTOR] [--check JS ...] [--timeout S] [--jobs N] [--chromium PATH] [--plan]";
+  "[--wait SELECTOR] [--criteria SELECTOR] [--check JS ...] [--timeout S] [--jobs N] [--chromium PATH] [--full] [--plan]";
 
 const SCHEMES = new Set(["light", "dark"]);
 
@@ -45,13 +46,13 @@ function noChromium(message) {
 /** The options from argv. A page is a whole URL, normalized as URL does it (a space or a quote is
  * percent-encoded); every `=` and `&` of its query is kept. */
 function parseArgs(argv) {
-  const o = { pages: [], schemes: ["light"], widths: [1440], wait: "body", criteria: null, checks: [], timeout: 30, jobs: 4, chromium: null, out: null, plan: false };
+  const o = { pages: [], schemes: ["light"], widths: [1440], wait: "body", criteria: null, checks: [], timeout: 30, jobs: 4, chromium: null, out: null, full: false, plan: false };
   const lists = (v) => v.split(",").map((s) => s.trim()).filter((s) => s !== "");
 
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
-    if (flag === "--plan") {
-      o.plan = true;
+    if (flag === "--plan" || flag === "--full") {
+      o[flag.slice(2)] = true;
       continue;
     }
     const value = argv[i + 1];
@@ -289,7 +290,8 @@ async function check(browser, o, load, shot) {
         result.reasons.push(`check threw: ${js}: ${e.message}`);
       }
     }
-    const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+    const area = o.full ? { captureBeyondViewport: true, clip: { ...(await send("Page.getLayoutMetrics", {}, sessionId)).cssContentSize, scale: 1 } } : {};
+    const { data } = await send("Page.captureScreenshot", { format: "png", ...area }, sessionId);
     writeFileSync(shot, Buffer.from(data, "base64"));
   } catch (e) {
     result.reasons.push(`error: ${e.message}`);

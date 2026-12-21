@@ -10,7 +10,7 @@ A question between your lane and another lane of the crew (who owns a file, a mi
 
 Before the design's or the architecture's ask to Luiz, the page meets the checker, which reads it against the crew's charter:
 
-1. `fleet msg ask checker --gate design --doc <the page's Markdown source> --wait` (`--gate architecture` for the architecture). Its final answer is `finding: none`, a finding of up to three lines, or `unchecked: WHY`.
+1. `fleet msg ask checker --gate design --doc <the page's content file> --wait` (`--gate architecture` for the architecture). Its final answer is `finding: none`, a finding of up to three lines, or `unchecked: WHY`.
 2. A finding: fix the page, or say why it stands. Either way answer on its thread: `fleet msg note checker "..." --thread <thread>`.
 3. Ask Luiz with `fleet msg decide --gate-thread <thread> ...`: his inbox shows the finding and your reply under your question. fleet refuses it while the check runs (`checking`, up to five minutes, then it goes through marked unchecked) and while a finding has no reply (`no-reply`).
 

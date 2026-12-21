@@ -45,6 +45,9 @@ THROWS = b"""<!doctype html><meta charset="utf-8"><title>t</title>
 <main id="where">here</main>
 <script>throw new Error("the page broke");</script>"""
 
+TALL = b"""<!doctype html><meta charset="utf-8"><title>t</title>
+<main id="where" style="height:3000px;margin:0">tall</main>"""
+
 BUSY = b"""<!doctype html><meta charset="utf-8"><title>t</title><main id="where">here</main>
 <script>setTimeout(() => { for (;;) {} }, 0);</script>"""
 
@@ -126,7 +129,7 @@ class Browser(unittest.TestCase):
         self.chromium.write_text(f'#!/bin/sh\necho $$ > "{pidfile}"\nprintf \'%s\\n\' "$@" >> "{self.argsfile}"\n'
                                  f'exec "{CHROMIUM}" "$@"\n')
         self.chromium.chmod(0o755)
-        pages = {"/processos": PAGE, "/sees": SEES, "/throws": THROWS, "/busy": BUSY}
+        pages = {"/processos": PAGE, "/sees": SEES, "/throws": THROWS, "/busy": BUSY, "/tall": TALL}
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -191,6 +194,17 @@ class Browser(unittest.TestCase):
         got = [(line.split(" ")[2], line.split(" ")[3], line.split("criteria=")[1]) for line in self.summary()]
         self.assertEqual(got, [("light", "1440", '"1440 light"'), ("light", "390", '"390 light"'),
                                ("dark", "1440", '"1440 dark"'), ("dark", "390", '"390 dark"')])
+
+    def test_full_shoots_the_whole_page_and_without_it_the_first_screen(self):
+        heights = []
+        for extra in ((), ("--full",)):
+            done = self.check("--page", self.base + "/tall", "--wait", "#where", *extra)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            [line] = self.summary()
+            png = Path(line.split(" shot=")[1].split(" ")[0]).read_bytes()
+            heights.append(int.from_bytes(png[20:24], "big"))  # a PNG's height, in its IHDR chunk
+        self.assertEqual(heights[0], 900)
+        self.assertGreaterEqual(heights[1], 3000)
 
     def test_a_page_that_never_shows_fails(self):
         done = self.check("--page", self.base + "/elsewhere", "--wait", "#where", "--timeout", "3")

@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: "Put a file, page or running app in front of Luiz: Quick Look, Artifact, tailnet URL or Taildrop. Use whenever you ask Luiz to look at, read, open or approve something."
+description: "Put a file, page or running app in front of Luiz: a fleet page, Quick Look, tailnet URL or Taildrop. Use whenever you ask Luiz to look at, read, open or approve something."
 ---
 
 # Deliver
@@ -14,15 +14,16 @@ Name every file by its path, as you always do. A path on this machine opens only
 
 ## 2. The channel
 
-The path goes out in every case: `file:line`, or the absolute path. When he is remote in Rex, every file he previews also gets its peek URL beside the path. For other content, ask first how long it stays useful: a snapshot ends once he has acted on it, a page he comes back to ends with the work it serves. Then weigh its type and how he best reads it.
+The path goes out in every case: `file:line`, or the absolute path. When he is remote in Rex, every file he previews also gets its peek URL beside the path. For other content, weigh its type and how he best reads it.
 
 - **peek** (`peek --help` is the manual). The companion to a path when he is remote in Rex: Markdown, HTML, an image, a Word document or a spreadsheet. He hovers the URL in Rex and presses Cmd+Y. A PDF or a slide deck will not preview: send it by Taildrop. The URL shows the file's current content, so after an edit ask him to press Cmd+Y again.
-- **Artifact.** A page Luiz comes back to: one that changes across versions, that he comments on or picks on, or that he passes along (a design, a model, a report, an explainer). A snapshot he reads once and acts on goes by peek or an inbox attachment instead. A page you write for him is made as [designer's PAGE.md](../../engineering/designer/PAGE.md) says. Republish the same slug to keep the link, and put the link in the work folder's `notes.md` so a later session updates that page rather than making another. A fleet agent has the Artifact tools only when started with them; without them, serve the page with peek and hand it over with `fleet msg note luiz --attach <file>`.
+- **fleet page.** Whatever you write for Luiz to decide from or understand: a design, a model, a report, an explainer, a brief. It is always a page, never a Markdown file you hand him, made as [designer's PAGE.md](../../engineering/designer/PAGE.md) says. `fleet page publish` prints a tailnet link that opens on any of his devices, stays the same across versions and outlives you. No `fleet page` here, or no lane: serve the page with peek.
+- **Artifact.** Only a page that someone outside the tailnet must open. Never client data. A fleet agent without the Artifact tools runs `fleet restart me --artifacts`, then ends the turn. Republish the same slug to keep the link, and keep the link in the work folder's `notes.md`.
 - **Tailnet URL.** An app or dev server on this machine, or a folder to browse: bind it to `127.0.0.1`, then `tailscale serve --bg --https=<port> <port>`; the host is `Self.DNSName` in `tailscale status --json`. Always `serve`, which stays on the tailnet, never `funnel`, which publishes to the internet.
 - **picasso view.** A page in a browser picasso drives: `picasso view <tab>` prints the link he opens on any device to watch, click and mark. Put it in the message that asks him to look.
 - **Taildrop.** A file he keeps or opens in an app on his device: a PDF, a slide deck, a document he will edit, a video, an archive. `tailscale file cp <file> <node>:`, or SendUserFile when that is how he follows the session.
 
-Content that must stay private (client data, anything secret) goes through peek, a tailnet URL or Taildrop, never an Artifact.
+Content that must stay private (client data, anything secret) goes through a fleet page published with `--client-data`, peek, a tailnet URL or Taildrop, never an Artifact.
 
 ## 3. Hand it over
 
