@@ -33,4 +33,12 @@ Luiz acts on these numbers, so each one traces to a source.
 
 One HTML file, no Markdown. White ground, ink `#0b0b10`, one accent for what needs him (a decision, a risk), pale fields only to group. Space Grotesk 600 for titles (32 to 52px, line-height 1.05) and Inter for text (16 to 17px, lines under 70 characters, nothing under 13px), from Google Fonts with fallbacks. A page that holds client data loads nothing from outside, fonts included: it uses the system font stack (`ui-sans-serif, system-ui, sans-serif`), since any outside request sends that server the private host name. It must read at 400px and at 720px with no sideways scroll, in light and in dark (`color-scheme: light dark`, `light-dark()` colours, an explicit body background). Content up to 1240px. Wide tables and diagrams each sit in an `overflow-x:auto` wrapper. Numbers in tables and figure rows use `font-variant-numeric: tabular-nums`. Leave out: eyebrows in capitals, 01/02/03 numbering, accent bars on cards, a coloured word in the headline, emoji, filler.
 
-When `artifact-design` and `artifact-diagramming` are in your skills list, load them too; this page wins where they differ. Before you send it with `tstack:deliver`, take one screenshot (`picasso`), check it against the test at the top, and fix once.
+## Review brief
+
+When Luiz is asked for a yes to land a change he did not follow, the ask carries a brief made by these rules. It introduces the change from first principles to a reader with no context: what it does for him in one sentence, one picture of what changes (before and after over the same parts), the risk and what proves it safe, then the one question. It is a snapshot: peek, attached to the ask, dropped after the land. Not every land gets one, only a yes on work he did not watch.
+
+## Picks on the page
+
+An Artifact page with two or more open decisions gives each decision card a pick: its options as radio buttons with your recommendation preselected, and an "other" field. They save to the page's `db` (read `describe_capabilities` for `db` first), one row per decision keyed by its id; a republish that changes a card's options clears that card's pick. The inbox ask still holds the decision and wakes you: Luiz picks on the page and answers the ask in one word. Then read the rows with `db_query`, repeat each pick in the thread and in `notes.md`, and work from those. A peek page has no `db`: its decisions are answered in the inbox.
+
+When the claude-artifacts `guide` tool is in your tool list, read its `design` and `diagrams` topics before you write the page; this page wins where they differ. Before you send it with `tstack:deliver`, take one screenshot (`picasso`), check it against the test at the top, and fix once.
