@@ -40,7 +40,7 @@ const lanes = (all: readonly Lane[], asks: readonly Ask[], pages: readonly Page[
       const says = lane.ended === undefined ? `${lane.life ?? NOT_TOLD}${lane.machine ? `, on ${lane.machine}` : ""}${lane.since === undefined ? `, start ${NOT_TOLD}` : ""}` : `${standing === "landed" ? "Landed" : "Ended"} ${since(lane.ended)}`;
       return `<li class="lane" data-standing="${standing}"><div class="who"><b>${esc(lane.lane)}</b><p class="about" title="${esc(lane.about ?? "")}">${esc(lane.about ?? NOT_TOLD)}</p><p>${lane.ended === undefined ? esc(says) : says}</p>${lane.next && lane.ended === undefined ? `<p>Next: ${rich(lane.next)}</p>` : ""}</div><div class="track">${marks.map(({ left }) => `<i class="day" style="left:${left}%"></i>`).join("")}${wake}${made
         .map((page) => `<a class="at" style="left:${x(page.at ?? now)}%" href="${esc(page.url ?? "")}" title="${esc(page.title)}" aria-label="Page: ${esc(page.title)}">${glyph("sheet", 20)}</a>`)
-        .join("")}${asked.map((ask) => `<span class="at ask-mark" style="left:${x(ask.at ?? now)}%" title="${esc(ask.title)}">${glyph("buoy", 22)}</span>`).join("")}<span class="at end" style="left:${Math.max(Number(end), 3)}%">${glyph(ENDS[standing], 22)}</span></div></li>`;
+        .join("")}${asked.map((ask) => `<span class="at ask-mark" style="left:${x(ask.at ?? now)}%" title="${esc(ask.title)}">${glyph("buoy", 22)}</span>`).join("")}<span class="at end" style="--end:${end}%">${glyph(ENDS[standing], 22)}</span></div></li>`;
     })
     .join("");
 };

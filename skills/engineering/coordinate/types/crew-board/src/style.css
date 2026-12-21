@@ -34,7 +34,8 @@ h1 { font-size: 40px; line-height: 1.05; letter-spacing: -0.012em; margin: 0 0 6
 .wake.cut { background: linear-gradient(90deg, transparent, var(--calm) 40px); }
 .at { position: absolute; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 28px; height: 28px; color: var(--ink); }
 .at svg { overflow: visible; }
-.at.end { translate: -100% -50%; }
+/* On the line's end, moved in only where it would leave the chart. */
+.at.end { left: clamp(14px, var(--end), 100% - 14px); }
 .end svg { scale: -1 1; }
 /* Before the first word there is nothing to show, and an empty list would say there is nothing. */
 [data-feed="Waiting"] :is(.water > section, .shore, .ground) { visibility: hidden; }
