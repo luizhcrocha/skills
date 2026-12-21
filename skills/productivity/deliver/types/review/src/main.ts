@@ -2,7 +2,7 @@
 
 import { byId, esc, rich } from "../../../../../engineering/designer/page-kit/html.ts";
 import { type Section, type Stamp, faultBand, reading, stamped } from "../../../../../engineering/designer/page-kit/reading.ts";
-import { type Route, type Scene, type Size, drawScene, lostRoutes } from "../../../../../engineering/designer/page-kit/scene.ts";
+import { PHONE, type Route, type Scene, type Size, drawScene, lostRoutes } from "../../../../../engineering/designer/page-kit/scene.ts";
 
 type Checked = "passed" | "failed" | "unchecked";
 type Content = {
@@ -28,8 +28,6 @@ const { scene, risks, glyphs = {} } = content;
 
 /** Half the page: large enough lettering to read beside its twin. */
 const HALF: Size = { name: "main", width: 580, height: 330, scale: 1, saysSize: 13.5, nameSize: 17 };
-/** A phone's width: drawn for it, so that nothing is cut off. */
-const PHONE: Size = { name: "main", width: 358, height: 300, scale: 0.9, saysSize: 12.5, nameSize: 15 };
 
 const WORDS: Readonly<Record<Checked, string>> = { passed: "Checked.", failed: "This failed.", unchecked: "Not checked." };
 const SIGNS: Readonly<Record<Checked, string>> = {

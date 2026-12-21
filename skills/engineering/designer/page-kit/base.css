@@ -39,6 +39,8 @@ code { font: 13px/1.4 var(--mono); background: var(--shoal-2); padding: 1px 4px;
 .chart { margin: 14px 0 0; }
 .chart .scroll { overflow-x: auto; border: 1.5px solid var(--ink); }
 figcaption { font-size: 14px; color: var(--ink-soft); padding-top: 6px; max-width: 80ch; }
+.reading figure { margin-bottom: 14px; }
+.at-phone { display: none; }
 figcaption b { color: var(--ink); font-weight: 600; }
 
 /* The sections to read after deciding. */
@@ -65,4 +67,7 @@ figcaption b { color: var(--ink); font-weight: 600; }
   .reading table, .reading caption, .reading tbody, .reading tr, .reading th, .reading td { display: block; }
   .reading tbody tr { padding: 9px 0; }
   .reading tbody th, .reading tbody td { padding: 0 0 3px; }
+  .reading td::before { content: attr(data-head) ": "; color: var(--ink-soft); }
+  .at-wide { display: none; }
+  .at-phone { display: block; }
 }

@@ -1,7 +1,7 @@
 /** The reading sections under a page, and the line that says who wrote it. */
 
 import { esc, rich } from "./html.ts";
-import { MAIN, type Route, type Scene, drawScene } from "./scene.ts";
+import { MAIN, PHONE, type Route, type Scene, drawScene } from "./scene.ts";
 
 /** One section: a heading that says its point, then any of a paragraph, a drawing, a table, steps or a list. */
 export type Section = {
@@ -15,10 +15,14 @@ export type Section = {
 
 const table = ({ caption, head, rows }: NonNullable<Section["table"]>): string =>
   `<div class="wide"><table><caption>${esc(caption)}</caption><thead><tr>${head.map((cell) => `<th scope="col">${esc(cell)}</th>`).join("")}</tr></thead><tbody>${rows
-    .map((row) => `<tr>${row.map((cell, index) => (index === 0 ? `<th scope="row">${rich(cell)}</th>` : `<td>${rich(cell)}</td>`)).join("")}</tr>`)
+    .map((row) => `<tr>${row.map((cell, index) => (index === 0 ? `<th scope="row">${rich(cell)}</th>` : `<td data-head="${esc(head[index] ?? "")}">${rich(cell)}</td>`)).join("")}</tr>`)
     .join("")}</tbody></table></div>`;
 
 const items = (tag: "ol" | "ul", entries: readonly string[]): string => `<${tag}>${entries.map((entry) => `<li>${rich(entry)}</li>`).join("")}</${tag}>`;
+
+/** A section's drawing, once for a wide page and once for a phone: the stylesheet shows the one that fits. */
+const drawing = (scene: Scene, lit: readonly Route[], glyphs: Readonly<Record<string, string>>): string =>
+  ([["at-wide", MAIN], ["at-phone", PHONE]] as const).map(([at, size]) => `<div class="scroll ${at}">${drawScene(scene, { lit, calm: scene.routes }, size, glyphs)}</div>`).join("");
 
 /** The sections as markup. */
 export const reading = (sections: readonly Section[], scenes: Readonly<Record<string, Scene>>, glyphs: Readonly<Record<string, string>>): string =>
@@ -27,7 +31,7 @@ export const reading = (sections: readonly Section[], scenes: Readonly<Record<st
       const scene = section.figure && scenes[section.figure.scene];
       const figure =
         section.figure && scene
-          ? `<figure class="chart"><div class="scroll">${drawScene(scene, { lit: section.figure.routes, calm: scene.routes }, MAIN, glyphs)}</div><figcaption>${rich(section.figure.caption)}</figcaption></figure>`
+          ? `<figure class="chart">${drawing(scene, section.figure.routes, glyphs)}<figcaption>${rich(section.figure.caption)}</figcaption></figure>`
           : "";
       return `<section><h2>${esc(section.h)}</h2>${section.p ? `<p>${rich(section.p)}</p>` : ""}${figure}${section.table ? table(section.table) : ""}${section.steps ? items("ol", section.steps) : ""}${section.list ? items("ul", section.list) : ""}</section>`;
     })

@@ -7,9 +7,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 30px 40px; }
 main > section > h2 { font-size: 24px; line-height: 1.15; margin: 0 0 14px; }
 
 .depths { padding-top: 26px; }
+main > .depths > h2 { margin-bottom: 4px; }
+.how { margin: 0 0 12px; color: var(--ink-soft); }
 .lines { --step: 34px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.line { display: grid; grid-template-rows: 56px auto; color: inherit; text-decoration: none; }
+.line { display: grid; grid-template-rows: 76px auto; color: inherit; text-decoration: none; }
 .line .name { align-self: end; padding: 0 10px 10px; font: 600 17px/1.2 var(--serif); text-align: center; text-wrap: balance; }
+.line small { display: block; margin-top: 3px; font: 400 14px/1.2 var(--sans); color: var(--ink-soft); }
 /* Fathoms: a rule each step down, the shallows tinted, deep water clear. */
 .drop {
   display: flex; flex-direction: column; align-items: center; height: calc(var(--deep) * var(--step) + 44px); padding-top: 6px;
@@ -19,13 +22,15 @@ main > section > h2 { font-size: 24px; line-height: 1.15; margin: 0 0 14px; }
     var(--sea);
 }
 .mark { position: relative; display: grid; place-items: center; width: 24px; height: var(--step); flex: none; }
+.counter { display: flex; flex-direction: inherit; margin-block-start: auto; }
+.counter .mark::before { display: none; }
 .mark::before { content: ""; position: absolute; inset: 0 calc(50% - 1px); background: var(--calm); }
 .mark svg, .lead svg { position: relative; display: block; overflow: visible; }
 .lead { margin-top: -1px; }
 .against { color: var(--route); }
-.line[aria-current="true"] .name { text-decoration: underline; text-decoration-color: var(--route); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.line[aria-current="true"] .name > span { text-decoration: underline; text-decoration-color: var(--route); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .line[aria-current="true"] .drop { box-shadow: inset 3px 0 var(--route), inset -3px 0 var(--route), inset 0 -3px var(--route); }
-.line:hover .name { text-decoration: underline; text-decoration-color: var(--calm); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.line:hover .name > span { text-decoration: underline; text-decoration-color: var(--calm); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 10px 0 0; font-size: 14px; color: var(--ink-soft); }
 .key span { display: inline-flex; align-items: center; gap: 7px; }
 
@@ -34,7 +39,7 @@ main > section > h2 { font-size: 24px; line-height: 1.15; margin: 0 0 14px; }
 .claim .says { font-size: 17px; margin: 0 0 12px; max-width: 48ch; }
 .verdict { margin: 0; max-width: 48ch; }
 .verdict b { font: italic 500 18px/1.3 var(--serif); }
-[data-verdict="partly"] b, [data-verdict="open"] b { color: var(--route); }
+[data-verdict="partly"] b, [data-verdict="open"] b, .line small[data-verdict="open"], .line small[data-verdict="partly"] { color: var(--route); }
 .sources { list-style: none; margin: 0; padding: 0; }
 .sources li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 10px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .sources li:first-child { padding-top: 4px; }
@@ -62,6 +67,8 @@ main > section > h2 { font-size: 24px; line-height: 1.15; margin: 0 0 14px; }
   .mark { width: var(--step); height: 24px; }
   .mark::before { inset: calc(50% - 1px) 0; }
   .lead { margin: 0 0 0 -1px; rotate: -90deg; }
+  .counter { margin-block-start: 0; margin-inline-start: auto; }
+  .line small { display: inline; margin: 0 0 0 8px; }
   .line[aria-current="true"] .drop { box-shadow: inset 0 3px var(--route), inset 0 -3px var(--route), inset -3px 0 var(--route); }
   .claim { grid-template-columns: minmax(0, 1fr); gap: 18px; min-height: 0; scroll-margin-top: 8px; }
 }
