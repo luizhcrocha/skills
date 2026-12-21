@@ -1,29 +1,41 @@
 {
-  "title": "The night ferry stops at the island",
-  "does": "The last ferry now calls at the island once, at 23:40. People who miss the day ferry get home the same night. Nothing changes for passengers who stay on the loop, except that they are back forty minutes later.",
-  "ask": "Does the new timetable start on Friday?",
-  "size": { "files": 3, "added": 41, "removed": 12 },
+  "title": "An agent's page keeps one link after the agent ends",
+  "does": "Agents get one command that keeps a page on the hub under one link. A new version opens at the same link, and the page stays when its agent ends. Until now a page was a file in the agent's own folder, and its link stopped with the program that served it.",
+  "ask": "May this land?",
+  "size": { "files": 24, "added": 3505, "removed": 9 },
   "scene": {
     "places": {
-      "port": { "x": 0.13, "y": 0.6, "name": "Old Port", "glyph": "town", "on": "land" },
-      "ferry": { "x": 0.45, "y": 0.42, "name": "Night ferry", "glyph": "ship" },
-      "island": { "x": 0.84, "y": 0.26, "name": "Island", "glyph": "town", "on": "land", "always": true },
-      "buoy": { "x": 0.68, "y": 0.78, "name": "Shoal buoy", "glyph": "buoy", "label": "below", "always": true }
+      "agent": { "x": 0.13, "y": 0.6, "name": "An agent", "glyph": "town" },
+      "hub": { "x": 0.48, "y": 0.26, "name": "The hub", "glyph": "store", "always": true },
+      "file": { "x": 0.46, "y": 0.8, "name": "A file in its folder", "glyph": "sheet", "label": "below", "always": true },
+      "you": { "x": 0.88, "y": 0.42, "name": "Your devices", "glyph": "town", "on": "land", "always": true }
     },
-    "land": [
-      [[-0.1, -0.1], [0.2, -0.1], [0.24, 0.3], [0.2, 0.6], [0.22, 1.1], [-0.1, 1.1]],
-      [[0.77, 0.12], [0.93, 0.1], [0.97, 0.3], [0.88, 0.42], [0.76, 0.32]]
-    ],
-    "routes": [{ "from": "port", "to": "ferry", "says": "leaves at 23:00" }]
+    "land": [[[0.78, 0.18], [1.1, 0.12], [1.1, 0.72], [0.82, 0.66], [0.76, 0.42]]],
+    "routes": []
   },
-  "was": [{ "from": "ferry", "to": "buoy", "says": "turns back", "bend": 0.12 }],
-  "now": [{ "from": "ferry", "to": "island", "says": "calls at 23:40", "bend": -0.15 }],
-  "before": "The ferry turned at the buoy and was home by 01:10.",
-  "after": "It calls at the island and is home by 01:50.",
+  "was": [{ "from": "agent", "to": "file", "says": "writes a file" }, { "from": "file", "to": "you", "says": "a link that can stop", "bend": 0.12, "dashed": true }],
+  "now": [{ "from": "agent", "to": "hub", "says": "publishes it", "bend": -0.1 }, { "from": "hub", "to": "you", "says": "one lasting link", "bend": -0.1 }],
+  "before": "Each agent served its own file, and the link stopped with it.",
+  "after": "The hub keeps the page and serves it at one link.",
   "risks": [
-    { "risk": "The crew works past its shift.", "stops": "The route ends ten minutes before 02:00.", "checked": "passed", "proof": "Two timed crossings: back at 01:46 and 01:51." },
-    { "risk": "The ferry grounds at low tide.", "stops": "The captain turns at the buoy when the water is under three metres.", "checked": "passed", "proof": "The tide table shows no night under 3.4 metres before March." },
-    { "risk": "Fog on the island side.", "stops": "The harbour's own rule keeps the ferry in port.", "checked": "unchecked", "proof": "There was no fog on either night we tried." }
+    {
+      "risk": "The program behind the links stops, and every link with it.",
+      "stops": "It runs as a service that starts again by itself.",
+      "checked": "passed",
+      "proof": "I stopped it in a trial copy, and it came back."
+    },
+    {
+      "risk": "A page is deleted while its agent still works.",
+      "stops": "One table of allowed steps decides when a page goes. Any other step is refused.",
+      "checked": "passed",
+      "proof": "A test ran 3,000 random orders of events. No such page was removed, except on request."
+    },
+    {
+      "risk": "An agent forgets to mark a page as client data.",
+      "stops": "Nothing in the program. Each page type's instructions say to mark it.",
+      "checked": "unchecked",
+      "proof": "An unmarked page stays until someone removes it."
+    }
   ],
-  "undo": "The old timetable goes back up the same day. Tickets already sold for the island are refunded."
+  "undo": "The command goes away and agents serve their own files again. Pages already kept stay on the hub's disk, but their links stop."
 }

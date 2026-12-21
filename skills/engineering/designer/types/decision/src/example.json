@@ -1,69 +1,132 @@
 {
-  "title": "Where the night ferry stops",
-  "lede": "Two answers are yours. I decided one, and you settled one last week.",
+  "title": "Where agents' pages are kept",
+  "lede": "Two answers are yours. I decided one, and you settled one earlier.",
   "note": "An example: replace all of it.",
-  "verdict": { "q": "The night route as a whole", "options": ["Approve", "Object"] },
+  "verdict": { "q": "The design as a whole", "options": ["Approve", "Object"] },
   "scenes": {
-    "bay": {
+    "pages": {
       "places": {
-        "port": { "x": 0.12, "y": 0.62, "name": "Old Port", "glyph": "town", "on": "land", "always": true },
-        "ferry": { "x": 0.42, "y": 0.5, "name": "Night ferry", "glyph": "ship" },
-        "island": { "x": 0.86, "y": 0.3, "name": "Island", "glyph": "town", "on": "land" },
-        "buoy": { "x": 0.66, "y": 0.78, "name": "Shoal buoy", "glyph": "buoy", "label": "below" },
-        "office": { "x": 0.14, "y": 0.2, "name": "Ticket office", "glyph": "gate", "on": "land" }
+        "agent": { "x": 0.12, "y": 0.6, "name": "An agent", "glyph": "town" },
+        "hub": { "x": 0.46, "y": 0.46, "name": "The hub", "glyph": "store", "label": "below" },
+        "you": { "x": 0.88, "y": 0.4, "name": "Your devices", "glyph": "town", "on": "land", "always": true },
+        "removed": { "x": 0.6, "y": 0.12, "name": "Removed", "glyph": "note", "label": "side" },
+        "laptop": { "x": 0.28, "y": 0.16, "name": "Its own laptop", "glyph": "sheet" },
+        "board": { "x": 0.52, "y": 0.82, "name": "Crew board", "glyph": "board", "label": "below" },
+        "events": { "x": 0.2, "y": 0.88, "name": "What agents do", "glyph": "wheel", "label": "side" },
+        "clock": { "x": 0.2, "y": 0.88, "name": "A timer", "glyph": "clock", "label": "side" }
       },
-      "land": [
-        [[-0.1, -0.1], [0.2, -0.1], [0.24, 0.3], [0.2, 0.6], [0.22, 1.1], [-0.1, 1.1]],
-        [[0.8, 0.16], [0.93, 0.14], [0.97, 0.34], [0.88, 0.46], [0.79, 0.36]]
-      ],
-      "routes": [{ "from": "port", "to": "ferry", "says": "boards at 23:00" }]
+      "land": [[[0.78, 0.18], [1.1, 0.12], [1.1, 0.72], [0.82, 0.66], [0.76, 0.42]]],
+      "routes": [{ "from": "agent", "to": "hub", "says": "one page" }, { "from": "hub", "to": "you", "says": "one link" }]
     }
   },
   "decisions": [
     {
-      "id": "stop", "kind": "yours", "scene": "bay", "name": "The second stop",
-      "q": "Does the night ferry stop at the island?",
-      "why": "Eleven people a night ask for it. The stop adds forty minutes, and the crew's shift ends at 02:00.",
+      "id": "client",
+      "kind": "yours",
+      "scene": "pages",
+      "name": "How long client pages stay",
+      "q": "How long does the hub keep a page with client data?",
+      "why": "Another agent may still work from a page after the agent that wrote it ends. If the page goes too, you lose a link you are deciding from.",
       "rec": 0,
       "options": [
-        { "name": "Stop at the island", "does": "The ferry calls there once, at 23:40.", "cost": "Back at 01:50, ten minutes inside the shift.", "routes": [{ "from": "ferry", "to": "island", "says": "calls once", "bend": -0.15 }] },
-        { "name": "Turn at the buoy", "does": "The ferry keeps today's loop.", "cost": "Island passengers wait for the morning.", "routes": [{ "from": "ferry", "to": "buoy", "says": "turns back", "bend": 0.12 }] }
+        {
+          "name": "30 days after its agent ends",
+          "does": "The hub keeps only the current version, then removes it by itself.",
+          "cost": "Client data stays on your machine a month past the work.",
+          "routes": [{ "from": "hub", "to": "removed", "says": "30 days later", "bend": 0.1 }]
+        },
+        {
+          "name": "Gone with its agent",
+          "does": "The page goes the day its agent ends.",
+          "cost": "Anyone still working from it loses the link.",
+          "routes": [{ "from": "hub", "to": "removed", "says": "the same day", "bend": 0.1, "dashed": true }]
+        }
+      ]
+    },
+    {
+      "id": "old",
+      "kind": "yours",
+      "scene": "pages",
+      "name": "Old work on the crew board",
+      "q": "Does the board draw work that ended days ago?",
+      "why": "Drawn in full, the largest crew's board is 5,900 pixels tall, and most of it is finished.",
+      "rec": 0,
+      "options": [
+        {
+          "name": "Fold it into a list",
+          "does": "Work that ended over a day ago waits in a closed list under the chart.",
+          "cost": "One click to see it.",
+          "routes": [{ "from": "board", "to": "you", "says": "the last day", "bend": 0.15 }]
+        },
+        {
+          "name": "Draw all of it",
+          "does": "Every piece of work keeps its line.",
+          "cost": "You scroll past finished work to reach what is running.",
+          "routes": [{ "from": "board", "to": "you", "says": "all 55 lines", "bend": 0.15 }]
+        }
       ],
-      "fact": { "n": "11", "text": "of 86 passengers a night want the island.", "grid": { "of": 86, "lit": 11 } }
+      "fact": { "n": "42", "text": "of the 55 lines in that crew ended over a day ago.", "grid": { "of": 55, "lit": 42 } }
     },
     {
-      "id": "tickets", "kind": "yours", "scene": "bay", "name": "Where tickets are sold",
-      "q": "Who sells tickets at night?",
-      "why": "The office closes at 20:00. Someone has to sell for the last three hours.",
-      "rec": 1,
-      "options": [
-        { "name": "The office, open late", "does": "One clerk stays until 23:00.", "cost": "Three paid hours every night.", "routes": [{ "from": "office", "to": "port", "says": "sells until 23:00", "bend": 0.3 }] },
-        { "name": "The crew, on board", "does": "A deckhand sells after boarding.", "cost": "Boarding takes five minutes more.", "routes": [{ "from": "ferry", "to": "port", "says": "sells on board", "bend": 0.25 }] }
-      ]
-    },
-    {
-      "id": "fog", "kind": "mine", "scene": "bay", "name": "Fog",
-      "q": "What happens in fog?",
-      "why": "The channel past the buoy is narrow, and the harbour rule already forbids it below 500 metres.",
+      "id": "where",
+      "kind": "mine",
+      "scene": "pages",
+      "name": "Which machine keeps them",
+      "q": "Where does a page live?",
+      "why": "Agents work on more than one machine, and a laptop sleeps. You open links from anywhere, often after the agent has ended.",
       "rec": 0,
       "options": [
-        { "name": "Stay in port", "does": "No departure below 500 metres of sight.", "cost": "About four nights a year are lost.", "routes": [{ "from": "ferry", "to": "port", "says": "stays", "bend": 0.2, "dashed": true }] },
-        { "name": "Go slowly", "does": "The ferry goes at half speed.", "cost": "It needs a waiver for each crossing.", "routes": [{ "from": "ferry", "to": "buoy", "says": "half speed", "dashed": true }] }
+        {
+          "name": "On the hub",
+          "does": "The machine that stays on keeps every page, whoever made it.",
+          "cost": "When the hub is down, no page opens.",
+          "routes": [{ "from": "agent", "to": "hub", "says": "one page" }]
+        },
+        {
+          "name": "On the agent's machine",
+          "does": "The page stays where it was written.",
+          "cost": "A sleeping laptop takes its pages with it.",
+          "routes": [
+            { "from": "agent", "to": "laptop", "says": "stays there", "bend": 0.1 },
+            { "from": "laptop", "to": "you", "says": "while it is awake", "bend": -0.12, "dashed": true }
+          ]
+        }
       ]
     },
     {
-      "id": "boat", "kind": "settled", "scene": "bay", "name": "Which boat",
-      "q": "Does the night route get its own boat?",
-      "why": "You settled this last week: the day ferry is idle from 22:00.",
-      "rec": 0, "pick": 0,
+      "id": "feed",
+      "kind": "settled",
+      "scene": "pages",
+      "name": "What updates the crew board",
+      "q": "What keeps the crew board current?",
+      "why": "You settled this in the design: a board that is always a little behind is one you stop trusting.",
+      "rec": 0,
+      "pick": 0,
       "options": [
-        { "name": "The day ferry", "does": "One boat makes both routes.", "cost": "It is cleaned at noon, no longer at night.", "routes": [{ "from": "port", "to": "ferry", "says": "same boat" }] },
-        { "name": "A second boat", "does": "A smaller boat makes the night route.", "cost": "A lease all year for five hours a night.", "routes": [{ "from": "island", "to": "ferry", "says": "leased boat", "bend": 0.15 }] }
+        {
+          "name": "Every change",
+          "does": "The board changes when an agent starts, ends or asks you something.",
+          "cost": "The hub does the work each time.",
+          "routes": [{ "from": "events", "to": "board", "says": "every change" }]
+        },
+        {
+          "name": "A timer",
+          "does": "The board is rebuilt every few minutes.",
+          "cost": "It is always a little behind.",
+          "routes": [{ "from": "clock", "to": "board", "says": "now and then", "dashed": true }]
+        }
       ]
     }
   ],
   "reading": [
-    { "h": "The timetable if you agree", "table": { "caption": "One night, with the island stop", "head": ["Stop", "Leaves", "Why then"], "rows": [["Old Port", "23:00", "After the last train"], ["Island", "23:40", "The tide allows it all year"], ["Old Port", "01:50", "Ten minutes before the shift ends"]] } },
-    { "h": "What happens next", "steps": ["The harbour gets the new timetable.", "The crew runs it for one month.", "You see the passenger count."] }
+    {
+      "h": "How long a page stays if you agree",
+      "table": {
+        "caption": "With the 30 days for client data",
+        "head": ["Page", "Stays until", "Older versions"],
+        "rows": [["Any page", "Someone removes it", "Kept"], ["A page with client data", "30 days after its agent ends", "Removed at once"]]
+      }
+    },
+    { "h": "What happens next", "steps": ["I build the command that keeps a page.", "I build the crew board on top of it.", "You see each one working before it lands."] }
   ]
 }
