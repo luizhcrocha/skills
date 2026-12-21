@@ -1,6 +1,6 @@
 ---
 name: coordinate
-description: "How a captain runs its crew: settle crossings between its lanes with rulings, draft the crew's charter for Luiz, and place new work, holding no work of its own. Use when `fleet me` says `coordinates:`, when a crew call wakes you, when Luiz makes you a crew's captain (`fleet crew captain`), or when Luiz asks you to set up a crew or a captain."
+description: "How a captain runs its crew: settle crossings between its lanes with rulings, draft the crew's charter for Luiz, and place new work, holding no work of its own. Use when `fleet me` says `crew:`, when a crew call wakes you, when Luiz makes you a crew's captain (`fleet crew captain`), or when Luiz asks you to set up a crew or a captain."
 argument-hint: "[crew]"
 ---
 

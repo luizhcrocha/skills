@@ -1,6 +1,6 @@
 # Crews: crossings and the checker
 
-For a design or architecture lane that sits in a crew: `fleet me` says `coordinated by: <captain>`, and `fleet crew ls` names the crew. Outside a crew, none of this applies.
+For a design or architecture lane that sits in a crew: `fleet me` says `captain: <captain>`, and `fleet crew ls` names the crew. Outside a crew, none of this applies.
 
 ## Crossings
 
