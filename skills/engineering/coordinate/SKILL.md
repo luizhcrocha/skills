@@ -25,8 +25,10 @@ When Luiz asks you to set up a crew or a captain, you are its setup agent, not i
    ```bash
    fleet crew new <crew> --join <lane>,<lane> --charter "<charter>" \
      --start --dir <the workspace> --model opus --effort high \
-     --opening "<what the captain does first: the lanes to start, one line each; Luiz's message id>"
+     --opening "<the work, split into lanes, one line each, with where each one's design stands; Luiz's message id>"
    ```
+
+   The opening names the work and its sources; the captain plans each lane's steps (Place work). Say which parts a document settles and which it leaves open, rather than calling it the design.
 
    It prints the decision's id; `fleet msg wait` on it. A refusal (a lane in another crew, a crew that exists) comes back to you now, not to Luiz. Never start the captain yourself first. A captain without a crew asks Luiz which crew it serves, and a name he dislikes costs a second agent and a second swap.
 4. **After his run**, check `fleet crew ls`, tell him the crew is up in one line, and end your lane. From then on the captain owns the crew, its charter and its lanes.
@@ -68,6 +70,21 @@ The charter is the crew's objective, what done is, what is out, and the rules in
 ## Place work
 
 When Luiz brings new work, place it by fork-tab's owner rule (tstack's `fork-tab`, step 2): a member or any other lane that owns it gets `fleet msg ask`, and only work no lane owns starts a lane. A lane you start joins your crew at its start; join a lane someone else started with `fleet crew join <crew> <lane>`. Work that waits on a member starts with `fleet agent start --after`. Steer the whole crew (a rule, a window, a stop) with `fleet msg note crew:<your name> "..."`, one note to each member (add `--wake` when it must act now). Then tell Luiz on his thread what you did, naming the member or the new lane.
+
+### Plan the steps
+
+Work goes from design (what it is: tstack's `designer`) to architecture (types, signatures, where each shape lives: `architect`'s FROM-DESIGN.md) to implementation. When you split work into lanes, plan which of those steps each part still needs and give each step to a lane, instead of sending every part straight to an Implementer.
+
+| The part has | Its lane |
+|---|---|
+| No settled design: its purpose, primitives or look are still open | a Designer (`--opening "/tstack:designer <handoff>"`, the Designer row of [models.md](../../../docs/models.md)), which carries on to architecture and code |
+| A design, but its shapes across packages or functions are open | an Implementer whose brief starts with `architect` |
+| Both | an Implementer, `--class spec-to-code` |
+
+- **Judge what is settled by the part, not the document.** A ruling, a map or an opening can fix some shapes and leave others open: how a screen looks, how a judge decides, where a new fact is stored. A part it leaves open still needs its design step.
+- **UI** (how a page looks or behaves) goes to a Designer whose prototype Luiz marks, unless its look is already settled.
+- **Lanes that build on a design** wait on that lane with `--after`, so independent parts run while it designs.
+- Say the plan in your reply to Luiz: each lane, the step it starts at, and why.
 
 A stuck member: ask it what it needs; a lane that is gone or off the objective: `fleet crew leave <crew> <lane>`. fleet refuses a leave while an open crossing names the lane.
 
