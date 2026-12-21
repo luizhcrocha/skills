@@ -1,0 +1,29 @@
+{
+  "title": "The night ferry stops at the island",
+  "does": "The last ferry now calls at the island once, at 23:40. People who miss the day ferry get home the same night. Nothing changes for passengers who stay on the loop, except that they are back forty minutes later.",
+  "ask": "Does the new timetable start on Friday?",
+  "size": { "files": 3, "added": 41, "removed": 12 },
+  "scene": {
+    "places": {
+      "port": { "x": 0.13, "y": 0.6, "name": "Old Port", "glyph": "town", "on": "land" },
+      "ferry": { "x": 0.45, "y": 0.42, "name": "Night ferry", "glyph": "ship" },
+      "island": { "x": 0.84, "y": 0.26, "name": "Island", "glyph": "town", "on": "land", "always": true },
+      "buoy": { "x": 0.68, "y": 0.78, "name": "Shoal buoy", "glyph": "buoy", "label": "below", "always": true }
+    },
+    "land": [
+      [[-0.1, -0.1], [0.2, -0.1], [0.24, 0.3], [0.2, 0.6], [0.22, 1.1], [-0.1, 1.1]],
+      [[0.77, 0.12], [0.93, 0.1], [0.97, 0.3], [0.88, 0.42], [0.76, 0.32]]
+    ],
+    "routes": [{ "from": "port", "to": "ferry", "says": "leaves at 23:00" }]
+  },
+  "was": [{ "from": "ferry", "to": "buoy", "says": "turns back", "bend": 0.12 }],
+  "now": [{ "from": "ferry", "to": "island", "says": "calls at 23:40", "bend": -0.15 }],
+  "before": "The ferry turned at the buoy and was home by 01:10.",
+  "after": "It calls at the island and is home by 01:50.",
+  "risks": [
+    { "risk": "The crew works past its shift.", "stops": "The route ends ten minutes before 02:00.", "checked": "passed", "proof": "Two timed crossings: back at 01:46 and 01:51." },
+    { "risk": "The ferry grounds at low tide.", "stops": "The captain turns at the buoy when the water is under three metres.", "checked": "passed", "proof": "The tide table shows no night under 3.4 metres before March." },
+    { "risk": "Fog on the island side.", "stops": "The harbour's own rule keeps the ferry in port.", "checked": "unchecked", "proof": "There was no fog on either night we tried." }
+  ],
+  "undo": "The old timetable goes back up the same day. Tickets already sold for the island are refunded."
+}

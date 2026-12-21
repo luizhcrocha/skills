@@ -1,0 +1,69 @@
+{
+  "title": "Where the night ferry stops",
+  "lede": "Two answers are yours. I decided one, and you settled one last week.",
+  "note": "An example: replace all of it.",
+  "verdict": { "q": "The night route as a whole", "options": ["Approve", "Object"] },
+  "scenes": {
+    "bay": {
+      "places": {
+        "port": { "x": 0.12, "y": 0.62, "name": "Old Port", "glyph": "town", "on": "land", "always": true },
+        "ferry": { "x": 0.42, "y": 0.5, "name": "Night ferry", "glyph": "ship" },
+        "island": { "x": 0.86, "y": 0.3, "name": "Island", "glyph": "town", "on": "land" },
+        "buoy": { "x": 0.66, "y": 0.78, "name": "Shoal buoy", "glyph": "buoy", "label": "below" },
+        "office": { "x": 0.14, "y": 0.2, "name": "Ticket office", "glyph": "gate", "on": "land" }
+      },
+      "land": [
+        [[-0.1, -0.1], [0.2, -0.1], [0.24, 0.3], [0.2, 0.6], [0.22, 1.1], [-0.1, 1.1]],
+        [[0.8, 0.16], [0.93, 0.14], [0.97, 0.34], [0.88, 0.46], [0.79, 0.36]]
+      ],
+      "routes": [{ "from": "port", "to": "ferry", "says": "boards at 23:00" }]
+    }
+  },
+  "decisions": [
+    {
+      "id": "stop", "kind": "yours", "scene": "bay", "name": "The second stop",
+      "q": "Does the night ferry stop at the island?",
+      "why": "Eleven people a night ask for it. The stop adds forty minutes, and the crew's shift ends at 02:00.",
+      "rec": 0,
+      "options": [
+        { "name": "Stop at the island", "does": "The ferry calls there once, at 23:40.", "cost": "Back at 01:50, ten minutes inside the shift.", "routes": [{ "from": "ferry", "to": "island", "says": "calls once", "bend": -0.15 }] },
+        { "name": "Turn at the buoy", "does": "The ferry keeps today's loop.", "cost": "Island passengers wait for the morning.", "routes": [{ "from": "ferry", "to": "buoy", "says": "turns back", "bend": 0.12 }] }
+      ],
+      "fact": { "n": "11", "text": "of 86 passengers a night want the island.", "grid": { "of": 86, "lit": 11 } }
+    },
+    {
+      "id": "tickets", "kind": "yours", "scene": "bay", "name": "Where tickets are sold",
+      "q": "Who sells tickets at night?",
+      "why": "The office closes at 20:00. Someone has to sell for the last three hours.",
+      "rec": 1,
+      "options": [
+        { "name": "The office, open late", "does": "One clerk stays until 23:00.", "cost": "Three paid hours every night.", "routes": [{ "from": "office", "to": "port", "says": "sells until 23:00", "bend": 0.3 }] },
+        { "name": "The crew, on board", "does": "A deckhand sells after boarding.", "cost": "Boarding takes five minutes more.", "routes": [{ "from": "ferry", "to": "port", "says": "sells on board", "bend": 0.25 }] }
+      ]
+    },
+    {
+      "id": "fog", "kind": "mine", "scene": "bay", "name": "Fog",
+      "q": "What happens in fog?",
+      "why": "The channel past the buoy is narrow, and the harbour rule already forbids it below 500 metres.",
+      "rec": 0,
+      "options": [
+        { "name": "Stay in port", "does": "No departure below 500 metres of sight.", "cost": "About four nights a year are lost.", "routes": [{ "from": "ferry", "to": "port", "says": "stays", "bend": 0.2, "dashed": true }] },
+        { "name": "Go slowly", "does": "The ferry goes at half speed.", "cost": "It needs a waiver for each crossing.", "routes": [{ "from": "ferry", "to": "buoy", "says": "half speed", "dashed": true }] }
+      ]
+    },
+    {
+      "id": "boat", "kind": "settled", "scene": "bay", "name": "Which boat",
+      "q": "Does the night route get its own boat?",
+      "why": "You settled this last week: the day ferry is idle from 22:00.",
+      "rec": 0, "pick": 0,
+      "options": [
+        { "name": "The day ferry", "does": "One boat makes both routes.", "cost": "It is cleaned at noon, no longer at night.", "routes": [{ "from": "port", "to": "ferry", "says": "same boat" }] },
+        { "name": "A second boat", "does": "A smaller boat makes the night route.", "cost": "A lease all year for five hours a night.", "routes": [{ "from": "island", "to": "ferry", "says": "leased boat", "bend": 0.15 }] }
+      ]
+    }
+  ],
+  "reading": [
+    { "h": "The timetable if you agree", "table": { "caption": "One night, with the island stop", "head": ["Stop", "Leaves", "Why then"], "rows": [["Old Port", "23:00", "After the last train"], ["Island", "23:40", "The tide allows it all year"], ["Old Port", "01:50", "Ten minutes before the shift ends"]] } },
+    { "h": "What happens next", "steps": ["The harbour gets the new timetable.", "The crew runs it for one month.", "You see the passenger count."] }
+  ]
+}

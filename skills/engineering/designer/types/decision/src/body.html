@@ -1,0 +1,24 @@
+<div id="fault"></div>
+<main class="page">
+  <div class="shore">
+    <header class="top"><h1 id="title">Decision page</h1><p id="lede"></p></header>
+    <nav class="lists" id="lists" aria-label="Decisions"></nav>
+    <section class="sign" aria-label="Your answer">
+      <div class="group" id="verdict-q"></div>
+      <div class="verdict" id="verdict" role="group" aria-labelledby="verdict-q"></div>
+      <button class="copy" id="copy" type="button" disabled>Copy my picks</button>
+      <p class="how" id="how" role="status"></p>
+      <pre class="copied" id="copied" hidden></pre>
+    </section>
+  </div>
+  <section class="water" id="water" aria-labelledby="q">
+    <div class="ask"><h2 id="q">The open decision</h2><p class="why" id="why"></p><div class="stands" id="stands"></div></div>
+    <figure class="chart">
+      <div class="scroll" id="chart" tabindex="0" role="group" aria-label="The chart, drawn with the options as they stand"></div>
+      <figcaption id="caption" aria-live="polite"></figcaption>
+    </figure>
+    <div id="cards"></div>
+  </section>
+  <div class="reading"><div id="reading"></div><p class="stamp" id="stamp"></p></div>
+</main>
+<noscript>This page draws itself with JavaScript. The same questions are in the inbox.</noscript>

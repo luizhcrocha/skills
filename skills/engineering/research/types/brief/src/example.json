@@ -1,0 +1,43 @@
+{
+  "title": "The island needs a night ferry only from May to September",
+  "question": "Is there enough demand for the night ferry to stop at the island all year?",
+  "answer": "No. Demand is real in summer and close to nothing in winter. A stop from May to September serves nine in ten of the people who ask for one, at under half the cost of a stop all year.",
+  "claims": [
+    {
+      "id": "summer", "name": "Summer nights are full", "verdict": "holds",
+      "says": "From May to September, eleven people a night ask for the island after the last day ferry has gone.",
+      "sources": [
+        { "name": "Ticket office log, 2025", "kind": "first", "stands": "for", "says": "1,683 requests in 153 nights." },
+        { "name": "Our own count, one week in July", "kind": "first", "stands": "for", "says": "12, 9, 14, 11, 10, 13 and 8 people." },
+        { "name": "Harbour master's report", "kind": "first", "stands": "for", "says": "\"Night requests for the island now exceed those for the north shore.\"" },
+        { "name": "The Bay Courier", "kind": "second", "stands": "for", "says": "\"Dozens stranded each weekend\", with no count." }
+      ]
+    },
+    {
+      "id": "winter", "name": "Winter nights are empty", "verdict": "partly",
+      "says": "From October to April, fewer than one person a night asks.",
+      "but": "The office closes earlier in winter, so some requests were never written down.",
+      "sources": [
+        { "name": "Ticket office log, 2025", "kind": "first", "stands": "for", "says": "188 requests in 212 nights." },
+        { "name": "Island residents' letter", "kind": "second", "stands": "against", "says": "\"We stopped asking because nobody is there to ask.\"" }
+      ]
+    },
+    {
+      "id": "cost", "name": "The stop costs one crew hour", "verdict": "holds",
+      "says": "The stop adds forty minutes, paid as a full hour.",
+      "sources": [
+        { "name": "Crew agreement, clause 7", "kind": "first", "stands": "for", "says": "\"Any part of an hour is paid as one hour.\"" },
+        { "name": "Two timed crossings", "kind": "first", "stands": "for", "says": "38 and 41 minutes." }
+      ]
+    },
+    {
+      "id": "fares", "name": "Night fares would cover it", "verdict": "open",
+      "says": "Whether people would pay a higher fare at night is not known.",
+      "sources": [{ "name": "North shore's night fare", "kind": "second", "stands": "for", "says": "It rose by a fifth in 2023, and passenger numbers held." }]
+    }
+  ],
+  "missing": ["No count exists of people who gave up without asking.", "We did not look at the freight that could share the crossing."],
+  "reading": [
+    { "h": "Nine in ten requests fall in five months", "table": { "caption": "Requests for the island after 20:00, 2025", "head": ["Months", "Nights", "Requests", "A night"], "rows": [["May to September", "153", "1,683", "11.0"], ["October to April", "212", "188", "0.9"]] } }
+  ]
+}

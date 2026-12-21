@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Build each page type's shell.html from its src/ folder and designer's page-kit.
+
+    build-types [TYPE]...          build every type that has a src/ folder, or the ones named
+    build-types --check            build nothing; exit 1 naming each shell whose sources changed since it was built
+
+A type's src/ holds body.html, style.css, main.ts, schema.json and example.json. The shell is one file that loads
+nothing: the kit's fonts and styles, the type's own, its schema with the kit's shared definitions, the example as its
+content, and main.ts bundled by bun. Its first line carries the hash of all of that, which --check compares, so the
+check needs no bun and a new bun version does not fail it.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+KIT = REPO / "skills/engineering/designer/page-kit"
+FONTS = (("Libre Franklin", "libre-franklin.woff2", "400 600", "normal"),
+         ("Spectral", "spectral-600.woff2", "600", "normal"),
+         ("Spectral", "spectral-500-italic.woff2", "500", "italic"))
+PARTS = ("body.html", "style.css", "schema.json", "example.json")
+
+
+def types() -> dict[str, Path]:
+    return {src.parent.name: src for src in sorted(REPO.glob("skills/*/*/types/*/src"))}
+
+
+def sources(src: Path) -> list[Path]:
+    kit = [p for p in KIT.rglob("*") if p.is_file() and not p.name.endswith(".test.ts") and p.name != "tsconfig.json"]
+    own = [p for p in src.rglob("*") if p.is_file() and not p.name.endswith(".test.ts")]
+    return sorted(kit) + sorted(own) + [Path(__file__).resolve()]
+
+
+def fingerprint(src: Path) -> str:
+    whole = hashlib.sha256()
+    for path in sources(src):
+        whole.update(str(path.relative_to(REPO)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return whole.hexdigest()[:16]
+
+
+def first_line(src: Path) -> str:
+    return f"<!-- built by scripts/build-types from src/, {fingerprint(src)}; edit src/, never this file -->"
+
+
+def in_script(value: object) -> str:
+    """JSON that can sit inside a <script>: no "<" ends the block early."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def schema(src: Path) -> dict:
+    own = json.loads((src / "schema.json").read_text())
+    own["$defs"] = json.loads((KIT / "schema.defs.json").read_text()) | own.get("$defs", {})
+    return own
+
+
+def shell(src: Path) -> str:
+    body, style = (src / "body.html").read_text(), (src / "style.css").read_text()
+    faces = "".join(
+        f"@font-face {{ font-family: \"{family}\"; font-weight: {weight}; font-style: {slant}; font-display: swap; "
+        f"src: url(data:font/woff2;base64,{base64.b64encode((KIT / 'fonts' / name).read_bytes()).decode()}) format(\"woff2\"); }}\n"
+        for family, name, weight, slant in FONTS)
+    bundle = subprocess.run(["bun", "build", str(src / "main.ts"), "--target=browser", "--format=iife", "--minify"],
+                            capture_output=True, text=True, check=True).stdout.replace("</script", "<\\/script")
+    example = json.loads((src / "example.json").read_text())
+    return f"""<!DOCTYPE html>
+{first_line(src)}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{example["title"]}</title>
+<style>
+{faces}{(KIT / "base.css").read_text()}
+{style}</style>
+</head>
+<body>
+{body}<script type="application/schema+json" id="schema">{in_script(schema(src))}</script>
+<script type="application/json" id="content">{in_script(example)}</script>
+<script>{bundle}</script>
+</body>
+</html>
+"""
+
+
+def stale() -> list[str]:
+    out = []
+    for name, src in types().items():
+        built = src.parent / "shell.html"
+        if not built.is_file() or first_line(src) not in built.read_text()[:300]:
+            out.append(name)
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("types", nargs="*")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if args.check:
+        old = stale()
+        for name in old:
+            print(f"build-types: {name}'s shell.html is older than its sources: run scripts/build-types {name}", file=sys.stderr)
+        return 1 if old else 0
+    known = types()
+    if missing := [name for name in args.types if name not in known]:
+        print(f"build-types: no type with a src/ folder is named {', '.join(missing)}", file=sys.stderr)
+        return 2
+    for name in args.types or known:
+        out = known[name].parent / "shell.html"
+        out.write_text(shell(known[name]))
+        print(f"{out.relative_to(REPO)}\t{out.stat().st_size}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

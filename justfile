@@ -28,7 +28,7 @@ _deps-lint:
 [env("GIT_CONFIG_GLOBAL", "/dev/null")]
 [env("GIT_CONFIG_NOSYSTEM", "1")]
 test-scripts:
-    uv run --no-project --with "hypothesis>=6.170" python3 scripts/unittest_shards.py -s scripts/tests -v
+    uv run --no-project --with "hypothesis>=6.170" --with "jsonschema>=4.26" python3 scripts/unittest_shards.py -s scripts/tests -v
 
 # The TypeScript lint pack's RuleTester suites (anti-slop fork, tstack rules), on the pinned Oxlint
 [env("GIT_CONFIG_GLOBAL", "/dev/null")]
@@ -43,6 +43,15 @@ lang-sources *args:
 # The lint rule registry, lint/registry.toml (validate, list, show, stale, record, set-status, add)
 lint-registry *args:
     python3 scripts/lint-registry {{args}}
+
+# The page types' state machines and parsers under bun, and that each shell.html is built from its sources
+test-types:
+    scripts/build-types --check
+    bun test $(find skills -path '*/page-kit/*.test.ts' -o -path '*/types/*/src/*.test.ts')
+
+# Build each page type's shell.html from its src/ and designer's page-kit (TYPE..., --check)
+build-types *args:
+    python3 scripts/build-types {{args}}
 
 # Vendor a lint pack into a repo, or update it by 3-way merge (--repo DIR add LANG|auto, update, status, wiring, remove)
 lint-vendor *args:

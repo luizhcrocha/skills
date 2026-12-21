@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "research brief content",
+  "type": "object", "additionalProperties": false,
+  "required": ["title", "question", "answer", "claims", "missing"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 90 },
+    "question": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "answer": { "type": "string", "minLength": 1, "maxLength": 420 },
+    "claims": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/$defs/claim" } },
+    "missing": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/word" } },
+    "scenes": { "$ref": "#/$defs/scenes" },
+    "glyphs": { "$ref": "#/$defs/glyphs" },
+    "reading": { "$ref": "#/$defs/reading" }
+  },
+  "$defs": {
+    "claim": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "says", "verdict", "sources"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "says": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "verdict": { "enum": ["holds", "partly", "open"] },
+        "but": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "sources": {
+          "type": "array", "minItems": 1, "maxItems": 9,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "kind", "stands", "says"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 90 },
+              "kind": { "enum": ["first", "second"] },
+              "stands": { "enum": ["for", "against"] },
+              "says": { "type": "string", "minLength": 1, "maxLength": 420 },
+              "url": { "type": "string", "pattern": "^https?://" }
+            }
+          }
+        }
+      },
+      "if": { "properties": { "verdict": { "const": "partly" } } },
+      "then": { "required": ["but"] }
+    }
+  }
+}

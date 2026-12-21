@@ -1,0 +1,111 @@
+/** Puts the crew board on screen and keeps it current: data.json every 15 seconds while the page is looked at. */
+
+import { type Feed, feedStep } from "../../../../designer/page-kit/feed.ts";
+import { byId, esc, rich } from "../../../../designer/page-kit/html.ts";
+import type { Stamp } from "../../../../designer/page-kit/reading.ts";
+import { GLYPHS } from "../../../../designer/page-kit/scene.ts";
+import { type Ask, type Board, type Lane, type Note, type Page, type Standing, ago, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
+
+type Content = { readonly title: string; readonly lede?: string; readonly page?: Stamp };
+
+// SAFETY: fleet page checked the content against this type's schema before it filled the shell.
+const content = JSON.parse(byId("content").textContent ?? "") as Content;
+const EVERY_MS = 15_000;
+const NOT_TOLD = "not told";
+
+let feed: Feed = { tag: "Waiting" };
+let board: Board | undefined;
+
+const glyph = (name: string, size: number): string => `<svg width="${size}" height="${size}" viewBox="-16 -16 32 32" aria-hidden="true">${GLYPHS[name] ?? ""}</svg>`;
+const day = (at: number): string => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const capital = (line: string): string => line.charAt(0).toUpperCase() + line.slice(1);
+const since = (at: number | undefined): string => (at === undefined ? NOT_TOLD : `<time data-at="${at}">${ago(at, Date.now())}</time>`);
+
+/** What stands at the end of a lane's line. */
+const ENDS: Readonly<Record<Standing, string>> = { waiting: "ship", working: "ship", queued: "clock", landed: "anchor", ended: "town" };
+
+const lanes = (all: readonly Lane[], asks: readonly Ask[], pages: readonly Page[], now: number): string => {
+  const reach = reachOf(all, now);
+  const x = (at: number): string => (placeOf(at, now, reach) * 100).toFixed(2);
+  const marks = marksOf(reach).map(({ past, says }) => ({ left: x(now - past), says }));
+  byId("axis").innerHTML = `<div>${marks.map(({ left, says }) => `<span${Number(left) < 5 ? ' class="edge"' : ""} style="left:${left}%">${says}</span>`).join("")}<span style="left:100%">now</span></div>`;
+  return ordered(all, asks)
+    .map((lane) => {
+      const standing = standingOf(lane, asks);
+      const end = x(lane.ended ?? now);
+      const old = lane.since !== undefined && now - lane.since > reach;
+      const wake = lane.since === undefined ? "" : `<i class="wake${old ? " cut" : ""}" style="left:${x(lane.since)}%;right:${100 - Number(end)}%"></i>`;
+      const asked = asks.filter((ask) => ask.lane === lane.lane && ask.at !== undefined);
+      const made = pages.filter((page) => page.lane === lane.lane && page.at !== undefined && page.url !== undefined);
+      const says = lane.ended === undefined ? `${lane.life ?? NOT_TOLD}${lane.machine ? `, on ${lane.machine}` : ""}` : `${standing === "landed" ? "Landed" : "Ended"} ${since(lane.ended)}`;
+      return `<li class="lane" data-standing="${standing}"><div class="who"><b>${esc(lane.lane)}</b><p class="about" title="${esc(lane.about ?? "")}">${esc(lane.about ?? NOT_TOLD)}</p><p>${lane.ended === undefined ? esc(says) : says}</p>${lane.next && lane.ended === undefined ? `<p>Next: ${rich(lane.next)}</p>` : ""}</div><div class="track">${marks.map(({ left }) => `<i class="day" style="left:${left}%"></i>`).join("")}${wake}${made
+        .map((page) => `<a class="at" style="left:${x(page.at ?? now)}%" href="${esc(page.url ?? "")}" title="${esc(page.title)}" aria-label="Page: ${esc(page.title)}">${glyph("sheet", 20)}</a>`)
+        .join("")}${asked.map((ask) => `<span class="at ask-mark" style="left:${x(ask.at ?? now)}%" title="${esc(ask.title)}">${glyph("buoy", 22)}</span>`).join("")}<span class="at end" style="left:${Math.max(Number(end), 3)}%">${glyph(ENDS[standing], 22)}</span></div></li>`;
+    })
+    .join("");
+};
+
+const none = (list: readonly unknown[] | undefined, empty: string): string => `<li class="none">${list === undefined ? `${capital(NOT_TOLD)} by fleet.` : empty}</li>`;
+
+const askItem = (ask: Ask): string => `<li><b>${esc(ask.title)}</b><p>${ask.lane ? `${esc(ask.lane)}, ` : ""}${since(ask.at)}</p>${ask.holds ? `<p>Holds: ${rich(ask.holds)}</p>` : ""}</li>`;
+
+const pageItem = (page: Page): string => {
+  const name = page.url ? `<a href="${esc(page.url)}">${esc(page.title)}</a>` : `<b>${esc(page.title)}</b>`;
+  const stays = page.life === "expiring" && page.until !== undefined ? `, removed on ${day(page.until)}` : "";
+  return `<li>${name}<p>${[page.type, page.lane].filter((one) => one !== undefined).map(esc).join(", ")}, ${since(page.at)}${stays}</p></li>`;
+};
+
+const folded = (title: string, notes: readonly Note[] | undefined): string =>
+  notes === undefined || notes.length === 0 ? "" : `<details><summary>${title} (${notes.length})</summary><ul>${notes.map((note) => `<li><b>${esc(note.name)}</b> ${rich(note.text)}</li>`).join("")}</ul></details>`;
+
+const drawBoard = ({ objective, captain, machines, ...now }: Board): void => {
+  const [asks, pages] = [now.asks ?? [], now.pages ?? []];
+  byId("lede").innerHTML = rich(capital(objective ?? content.lede ?? ""));
+  byId("asks").innerHTML = asks.length > 0 ? asks.toSorted((a, b) => (a.at ?? 0) - (b.at ?? 0)).map(askItem).join("") : none(now.asks, "Nothing.");
+  byId("lanes").innerHTML = now.lanes && now.lanes.length > 0 ? lanes(now.lanes, asks, pages, Date.now()) : none(now.lanes, "No lane has joined yet.");
+  byId("pages").innerHTML = pages.length > 0 ? pages.toSorted((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(pageItem).join("") : none(now.pages, "None yet.");
+  const machine = machines?.map(({ name, link, lastHeard }): Note => ({ name, text: `${link ?? NOT_TOLD}${lastHeard === undefined ? "" : `, heard ${ago(lastHeard, Date.now())}`}`, at: lastHeard }));
+  byId("ground").innerHTML = `${captain ? `<p>Captain: ${esc(captain)}</p>` : ""}${folded("Rulings in force", now.rulings)}${folded("Crew docs", now.docs)}${folded("Machines", machine)}`;
+};
+
+const drawFeed = (): void => {
+  const heard = byId("heard");
+  document.body.dataset["feed"] = feed.tag;
+  const says = {
+    Waiting: () => "Waiting for fleet's first word.",
+    Fresh: () => "Live from fleet.",
+    Silent: (at: number) => `No word from fleet for ${ago(at, Date.now()).replace(" ago", "")}. This is what it last said.`,
+  };
+  const line = feed.tag === "Silent" ? says.Silent(feed.since) : says[feed.tag]();
+  if (heard.textContent !== line) heard.textContent = line;
+  for (const time of document.querySelectorAll<HTMLElement>("time[data-at]")) time.textContent = ago(Number(time.dataset["at"]), Date.now());
+};
+
+/** One read. An answer that is late, broken or older than what is on screen changes nothing but the clock. */
+const read = async (url: string): Promise<void> => {
+  const next = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) })
+    .then(async (response) => (response.ok ? parseBoard(await response.json()) : undefined))
+    .catch(() => undefined);
+  if (next !== undefined && next.fedAt > (board?.fedAt ?? 0)) {
+    board = next;
+    drawBoard(next);
+  }
+  feed = next === undefined ? feedStep(feed, { tag: "Tick", now: Date.now() }) : feedStep(feed, { tag: "Read", fedAt: board?.fedAt ?? next.fedAt, now: Date.now() });
+  drawFeed();
+};
+
+document.title = content.title;
+byId("title").textContent = content.title;
+byId("lede").innerHTML = rich(content.lede ?? "");
+byId("key").innerHTML = `<span>${glyph("ship", 20)}at work</span><span class="ask-mark">${glyph("buoy", 20)}a question for you</span><span>${glyph("clock", 20)}not started</span><span>${glyph("sheet", 18)}a page</span><span>${glyph("anchor", 20)}landed</span><span>${glyph("town", 20)}ended</span>`;
+drawFeed();
+
+const { page } = content;
+if (page?.kind === "live") {
+  const look = (): void => {
+    if (!document.hidden) void read(page.data);
+  };
+  look();
+  setInterval(look, EVERY_MS);
+  document.addEventListener("visibilitychange", look);
+}

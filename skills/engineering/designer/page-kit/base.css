@@ -1,0 +1,68 @@
+/* What every page type shares: the palette, the lettering, the chart and the reading sections. */
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#14293a, #d3dfe2);
+  --ink-soft: light-dark(#4b6070, #94a9b1);
+  --land: light-dark(#efd98f, #3b3a24);
+  --land-deep: light-dark(#e3c871, #4d4a2b);
+  --land-line: light-dark(#c0a657, #6b6539);
+  --land-soft: light-dark(#4a4a35, #b5b79c);
+  --coast: light-dark(#8b7430, #a3955c);
+  --sea: light-dark(#f4fafb, #0a1a26);
+  --shoal: light-dark(#cbe5ee, #143349);
+  --shoal-2: light-dark(#e1f1f5, #0f2737);
+  --route: light-dark(#b01470, #ff7cc4);
+  --on-route: light-dark(#ffffff, #2b0a1f);
+  --calm: light-dark(#8fa5af, #456173);
+  --line: light-dark(#b9c9cf, #2a4354);
+  --serif: "Spectral", Georgia, serif;
+  --sans: "Libre Franklin", ui-sans-serif, system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sea); color: var(--ink); font: 400 15px/1.45 var(--sans); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; text-wrap: balance; }
+code { font: 13px/1.4 var(--mono); background: var(--shoal-2); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+
+/* The chart. Names stand upright on land and slant afloat, as on a sea chart. */
+.main, .inset { display: block; width: 100%; height: auto; }
+.main text, .inset text { font-family: var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--sea); stroke-linejoin: round; }
+.main .afloat, .inset .afloat { font-style: italic; }
+.main .onland, .inset .onland { stroke: var(--land); }
+.main .says, .inset .says { font-family: var(--sans); fill: var(--ink-soft); }
+.main .says.lit, .inset .says.lit { fill: var(--route); font-weight: 600; }
+.lit { color: var(--route); }
+.calm { color: var(--calm); }
+.chart { margin: 14px 0 0; }
+.chart .scroll { overflow-x: auto; border: 1.5px solid var(--ink); }
+figcaption { font-size: 14px; color: var(--ink-soft); padding-top: 6px; max-width: 80ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+
+/* The sections to read after deciding. */
+.reading section { border-top: 1.5px solid var(--ink); padding: 14px 0 26px; }
+.reading h2 { font-size: 24px; line-height: 1.15; margin: 0 0 6px; }
+.reading p { max-width: 68ch; margin: 0 0 10px; }
+.reading .wide { overflow-x: auto; }
+.reading table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.reading caption { text-align: left; color: var(--ink-soft); padding-bottom: 6px; }
+.reading th, .reading td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; }
+.reading th { font-weight: 600; }
+.reading tbody th { min-width: 130px; }
+.reading tbody tr { border-top: 1px solid var(--line); }
+.reading ol, .reading ul { margin: 0; padding-left: 20px; max-width: 70ch; }
+.reading li { margin-bottom: 7px; }
+.stamp { font-size: 13px; color: var(--ink-soft); margin: 6px 0 0; }
+
+.fault { background: var(--route); color: var(--on-route); padding: 14px 20px; }
+.fault p { margin: 0 0 4px; font-weight: 600; }
+.fault ul { margin: 0; padding-left: 18px; }
+
+@media (max-width: 560px) {
+  .reading thead { position: absolute; clip-path: inset(50%); }
+  .reading table, .reading caption, .reading tbody, .reading tr, .reading th, .reading td { display: block; }
+  .reading tbody tr { padding: 9px 0; }
+  .reading tbody th, .reading tbody td { padding: 0 0 3px; }
+}

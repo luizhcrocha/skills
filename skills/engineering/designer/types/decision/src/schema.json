@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "decision page content",
+  "type": "object", "additionalProperties": false,
+  "required": ["title", "lede", "verdict", "scenes", "decisions"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 44 },
+    "lede": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "note": { "$ref": "#/$defs/word" },
+    "verdict": {
+      "type": "object", "additionalProperties": false, "required": ["q", "options"],
+      "properties": { "q": { "$ref": "#/$defs/word" }, "options": { "type": "array", "items": { "$ref": "#/$defs/word" }, "minItems": 2, "maxItems": 2 } }
+    },
+    "scenes": { "$ref": "#/$defs/scenes" },
+    "glyphs": { "$ref": "#/$defs/glyphs" },
+    "decisions": { "type": "array", "minItems": 1, "maxItems": 9, "items": { "$ref": "#/$defs/decision" } },
+    "reading": { "$ref": "#/$defs/reading" }
+  },
+  "$defs": {
+    "decision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "scene", "name", "q", "why", "rec", "options"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "kind": { "enum": ["yours", "mine", "settled"] },
+        "scene": { "$ref": "#/$defs/word" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 34 },
+        "q": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "why": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "rec": { "type": "integer", "minimum": 0 },
+        "pick": { "type": "integer", "minimum": 0 },
+        "options": {
+          "type": "array", "minItems": 2, "maxItems": 3,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["name", "does", "cost", "routes"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 34 },
+              "does": { "type": "string", "minLength": 1, "maxLength": 170 },
+              "cost": { "type": "string", "minLength": 1, "maxLength": 130 },
+              "routes": { "allOf": [{ "$ref": "#/$defs/routes" }, { "minItems": 1 }] }
+            }
+          }
+        },
+        "fact": {
+          "type": "object", "additionalProperties": false, "required": ["n", "text"],
+          "properties": {
+            "n": { "type": "string", "minLength": 1, "maxLength": 7 }, "text": { "$ref": "#/$defs/word" },
+            "grid": { "type": "object", "additionalProperties": false, "required": ["of", "lit"], "properties": { "of": { "type": "integer", "minimum": 1, "maximum": 2000 }, "lit": { "type": "integer", "minimum": 0 } } }
+          }
+        }
+      },
+      "if": { "properties": { "kind": { "const": "settled" } } },
+      "then": { "required": ["pick"] },
+      "else": { "properties": { "pick": false } }
+    }
+  }
+}
