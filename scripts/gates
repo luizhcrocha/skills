@@ -67,7 +67,7 @@ SUITES = {
 DEFAULT_LIMIT = 900
 LIMITS = {
     "test-scripts": 240,
-    "test-lint-ts": 120,             # 8-14 s; about 22 s with the landmines vitest suites (2026-11-17)
+    "test-lint-ts": 120,             # 8 s with 2 workers, 16 s of CPU (2026-12-21)
     "test-mods": 300,               # 1.2 s (2026-11-06, one mod)
     "test-types": 60,                # under 1 s (2026-12-21)
     "validate": 300,
@@ -78,7 +78,7 @@ LIMITS = {
 # estimate plus RESERVE_MB.
 MEM_MB = {
     "test-scripts": 500,             # measured 323
-    "test-lint-ts": 200,             # 76
+    "test-lint-ts": 500,             # measured 338, with 2 workers (2026-12-21)
     "test-mods": 500,                # guess, not measured
     "test-types": 300,               # guess, not measured
     "validate": 500,
