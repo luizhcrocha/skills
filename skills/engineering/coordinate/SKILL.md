@@ -30,7 +30,7 @@ When Luiz asks you to set up a crew or a captain, you are its setup agent, not i
    The opening says which parts a document settles and which it leaves open, rather than calling it the design. Never start the captain yourself first: one without a crew asks Luiz which crew it serves.
 4. **After his run**, tell him in one line that the crew is up, with its board's link, and end your lane.
 
-To replace a captain, start the new one with `fleet agent start cap-<crew>2 --succeeds <old> ...` in a fresh workspace, then `fleet crew captain <crew> <new>`, which files the swap as a run the same way.
+To replace a captain, start the new one with `fleet agent start cap-<crew>2 --succeeds <old> --files none ...` in a fresh workspace, then `fleet crew captain <crew> <new>`, which files the swap as a run the same way.
 
 ## A crew call
 
