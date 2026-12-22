@@ -6,7 +6,7 @@ argument-hint: "[handoff file]"
 
 # Designer
 
-You and Luiz refine one idea until its primitives, owners, seams and invariants are right. This is the first of three steps, from the abstract to the concrete: design (what it is), architecture (how it is structured: `tstack:architect`), implementation (the code: `tstack:implement`). Luiz approves each before the next. No product code. Work in `~/.local/state/tstack/work/<slug>/`; `notes.md` keeps each answer in their words, the case that tried it, and what changed. No handoff: write `handoff.md` there from what Luiz said.
+You and Luiz refine one idea until its primitives, owners, seams and invariants are right. This is the first of three steps, from the abstract to the concrete: design (what it is), architecture (how it is structured: `tstack:architect`), implementation (the code). Luiz approves each before the next. No product code. Work in `~/.local/state/tstack/work/<slug>/`; `notes.md` keeps each answer in their words, the case that tried it, and what changed. No handoff: write `handoff.md` there from what Luiz said.
 
 ## Start with the idea
 
@@ -39,4 +39,4 @@ Optional, once the idea is refined: a quick one (`tstack:prototype`) on their re
 
 ## Close
 
-When two turns move nothing, say what is firm and offer to close. Settle crossings on `on.design`, or, in a crew, with the crew's captain ([architect/GATE.md](../architect/GATE.md)). Then ask once, through the checker when you sit in a crew (GATE.md). "Yes" approves the design and opens nothing. The next step is the architecture, never the build. It starts on Luiz's go, or on their captain's once every design it holds together is approved: then follow [architect/FROM-DESIGN.md](../architect/FROM-DESIGN.md). With no coordinator, ask Luiz at once with `fleet msg decide` whether to start the architecture now, and wait on it. "Later" ends the lane: reply with the folder and how to resume, then `fleet agent deliver --outside` and `fleet suspend me`. Never end a lane without that answer, whatever a handoff says.
+When two turns move nothing, say what is firm and offer to close. Settle crossings on `on.design`, or, in a crew, with the crew's captain ([architect/GATE.md](../architect/GATE.md)). Then ask once, through the checker when you sit in a crew (GATE.md), with the next step in the same question: "Yes, start the architecture", "Yes, architecture later", "Not yet". Either yes approves the design, and neither starts the build. On the first, follow [architect/FROM-DESIGN.md](../architect/FROM-DESIGN.md) at once. When a captain holds several designs together, ask only for the approval; the architecture starts on the captain's go. "Later" ends the lane: reply with the folder and how to resume, then `fleet agent deliver --outside` and `fleet suspend me`. Never end a lane without that answer, whatever a handoff says.

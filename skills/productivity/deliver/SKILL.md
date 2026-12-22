@@ -5,33 +5,13 @@ description: "Put a file, page or running app in front of Luiz: a fleet page, Qu
 
 # Deliver
 
-Name every file by its path, as you always do. A path on this machine opens only when Luiz sits at it, so before you ask him to look at something, find where he is and, when he is remote, add a channel that reaches his device.
+A path opens only when Luiz sits at this machine, and he often doesn't. So the message that asks him to look always carries the path and a link that opens on any of his devices.
 
-## 1. Where he is
-
-- In Rex (`$REX_SESSION` is set): `rex client ls -s "$REX_SESSION" --json`. A client with `info.kind` `app` and `principal.transport` `tailscale` is remote, and its `principal.node` names his device. No such client: he is at this machine.
-- Outside Rex: a SendUserFile tool in your tool list means he follows the session from another device.
-
-## 2. The channel
-
-The path goes out in every case: `file:line`, or the absolute path. When he is remote in Rex, every file he previews also gets its peek URL beside the path. For other content, weigh its type and how he best reads it.
-
-- **peek** (`peek --help` is the manual). The companion to a path when he is remote in Rex: Markdown, HTML, an image, a Word document or a spreadsheet. He hovers the URL in Rex and presses Cmd+Y. A PDF or a slide deck will not preview: send it by Taildrop. The URL shows the file's current content, so after an edit ask him to press Cmd+Y again.
 - **fleet page.** Whatever you write for Luiz to decide from or understand: a design, a model, a report, an explainer, a brief. It is always a page, never a Markdown file you hand him, made as [designer's PAGE.md](../../engineering/designer/PAGE.md) says. `fleet page publish` prints a tailnet link that opens on any of his devices, stays the same across versions and outlives you. No `fleet page` here, or no lane: serve the page with peek.
-- **Artifact.** Only a page that someone outside the tailnet must open. Never client data. A fleet agent without the Artifact tools runs `fleet restart me --artifacts`, then ends the turn. Republish the same slug to keep the link, and keep the link in the work folder's `notes.md`.
-- **Tailnet URL.** An app or dev server on this machine, or a folder to browse: bind it to `127.0.0.1`, then `tailscale serve --bg --https=<port> <port>`; the host is `Self.DNSName` in `tailscale status --json`. Always `serve`, which stays on the tailnet, never `funnel`, which publishes to the internet.
-- **picasso view.** A page in a browser picasso drives: `picasso view <tab>` prints the link he opens on any device to watch, click and mark. Put it in the message that asks him to look.
-- **Taildrop.** A file he keeps or opens in an app on his device: a PDF, a slide deck, a document he will edit, a video, an archive. `tailscale file cp <file> <node>:`, or SendUserFile when that is how he follows the session.
+- **peek** (`peek --help`). A file he previews: Markdown, HTML, an image, a Word document, a spreadsheet. Print its URL alone on the line under the path: he hovers it in Rex and presses Cmd+Y. It shows the file's current content. Leave its server up; other sessions' links use it.
+- **Tailnet URL.** An app, a dev server or a folder: bind it to `127.0.0.1`, then `tailscale serve --bg --https=<port> <port>`; the host is `Self.DNSName` in `tailscale status --json`. Never `funnel`, which publishes to the internet. When he is done, `tailscale serve --https=<port> off` and stop your server.
+- **picasso view.** A page in a browser picasso drives: `picasso view <tab>` prints the link.
+- **Taildrop.** What a link can't show, or he keeps: a PDF, a slide deck, a video, an archive, a document he will edit. `tailscale file cp <file> <node>:`, his device being `principal.node` of the client in `rex client ls -s "$REX_SESSION" --json` whose `principal.transport` is `tailscale`. None: he is at this machine, and the path is enough. Outside Rex, SendUserFile when you have it.
+- **Artifact.** Only a page someone outside the tailnet must open. Never client data or anything secret. A fleet agent without the Artifact tools runs `fleet restart me --artifacts`, then ends the turn. Republish the same slug to keep the link, and keep it in the work folder's `notes.md`.
 
-Content that must stay private (client data, anything secret) goes through a fleet page published with `--client-data`, peek, a tailnet URL or Taildrop, never an Artifact.
-
-## 3. Hand it over
-
-Put the path, and the link or the name of the file that arrived, in the same message that asks him to look. Print each peek URL on a line of its own under its path, so Cmd+Y finds it:
-
-```
-/path/to/Contrato.docx
-https://<host>.ts.net:8517/<id>/Contrato.docx.html
-```
-
-When he is done with a tailnet URL you served, `tailscale serve --https=<port> off` and stop your server. Leave peek's server up: other sessions' links use it. Done when he has every path and, when he is remote, what you sent opens on his device.
+A fleet page with client data is published with `--client-data`.
