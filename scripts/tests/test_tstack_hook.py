@@ -24,7 +24,7 @@ HOOK = ROOT / "hooks" / "tstack-hook"
 SOURCE = HOOK.with_name("tstack-hook.py")  # the dispatcher's code, which the launcher HOOK loads
 HOOKS_JSON = ROOT / "hooks" / "hooks.json"
 MEMO = ROOT / "scripts" / "memo"
-# A hook run's CPU budget (assertCheap): its best of 7 runs, at most HOOK_CPU_RATIO times START's, a bare start with the
+# A hook run's CPU budget (assertCheap): its best run, at most HOOK_CPU_RATIO times START's, a bare start with the
 # dispatcher's imports, run in turn with it. The wall clock it replaced (150 ms) failed whenever the machine was loaded;
 # CPU time moves less, but it moves (the hook's best 34 ms at load 25, up to 91 at load 60 to 110), and START moves
 # with it. 2026-10-15, 32 cores, load 22 to 114, the four timed cases: 1.15x to 1.83x in 40 runs; with a 50 ms CPU burn
@@ -32,6 +32,22 @@ MEMO = ROOT / "scripts" / "memo"
 # START runs the python3 the hook's own `#!/usr/bin/env python3` finds on the test env's PATH.
 START = ["-c", "import collections, json, os, pathlib, re, sys, time, traceback"]
 HOOK_CPU_RATIO = 2.1
+# assertCheap measures ROUNDS_MIN rounds, and more, up to ROUNDS_MAX, only while the ratio is over budget: with few
+# rounds one lucky bare start fails a sound hook (2.13x on 2026-12-21). More rounds bring both minimums to their
+# floor, so a hook that is really dear stays over. 12 cores, 95 windows at load 24: 7 rounds failed the sound hook in
+# 5%, up to 14 or more in none, and a hook 10 ms dearer failed in 91% either way.
+ROUNDS_MIN, ROUNDS_MAX = 7, 28
+
+
+def best_ratio(rounds):
+    """The hook's cheapest run over the bare start's, from (start ms, hook ms) rounds, and the rounds it took."""
+    taken = []
+    for start_hook in rounds:
+        taken.append(start_hook)
+        ratio = min(h for _, h in taken) / min(s for s, _ in taken)
+        if len(taken) >= ROUNDS_MIN and ratio < HOOK_CPU_RATIO:
+            break
+    return ratio, taken
 
 
 
@@ -72,21 +88,21 @@ class HookCase(unittest.TestCase):
                               env={**self.env, **(env or {})}, timeout=30)
 
     def assertCheap(self, label, event, payload):
-        """The hook's best of 7 runs costs under HOOK_CPU_RATIO times the CPU of a bare start, the best of 7 runs of
-        START taken in turn with them: CPU time of the process and the children it waited for, user plus system."""
+        """The hook's best run costs under HOOK_CPU_RATIO times the CPU of the best bare start (START), run in turn
+        with it: CPU time of the process and the children it waited for, user plus system."""
         def cpu(run):
             before = resource.getrusage(resource.RUSAGE_CHILDREN)
             run()
             after = resource.getrusage(resource.RUSAGE_CHILDREN)
             return (after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime) * 1000
         python = shutil.which("python3", path=self.env["PATH"])
-        hook, start = [], []
-        for _ in range(7):
-            start.append(cpu(lambda: subprocess.run([python, *START], capture_output=True, env=self.env, timeout=30)))
-            hook.append(cpu(lambda: self.hook(event, payload)))
-        ratio = min(hook) / min(start)
-        print(f"\n  {label} hook: best {min(hook):.0f} ms CPU, {ratio:.2f}x a bare start's {min(start):.0f} ms",
-              end="", file=sys.stderr)
+        ratio, taken = best_ratio(
+            (cpu(lambda: subprocess.run([python, *START], capture_output=True, env=self.env, timeout=30)),
+             cpu(lambda: self.hook(event, payload)))
+            for _ in range(ROUNDS_MAX))
+        start, hook = zip(*taken)
+        print(f"\n  {label} hook: best {min(hook):.0f} ms CPU, {ratio:.2f}x a bare start's {min(start):.0f} ms, "
+              f"{len(taken)} rounds", end="", file=sys.stderr)
         self.assertLess(ratio, HOOK_CPU_RATIO, f"{label} hook costs too much CPU at its best: {hook}; START {start}")
 
     def base(self, event, **extra):
@@ -1525,6 +1541,24 @@ class HooksJsonTest(unittest.TestCase):
         self.assertTrue(os.access(HOOK, os.X_OK))
         self.assertTrue(os.access(MEMO, os.X_OK))
         self.assertEqual((ROOT / "bin" / "memo").resolve(), MEMO.resolve())
+
+
+class BestRatioTest(unittest.TestCase):
+    # Run nSWGB9, 2026-12-21: a sound hook, failed at 2.13x by one bare start of 25.3 ms.
+    LUCKY_START = [(25.3, 54.7), (30.3, 53.9), (29.7, 56.5), (33.6, 85.9), (41.0, 66.3), (35.8, 59.5), (32.2, 65.5)]
+
+    def test_a_lucky_bare_start_is_measured_again_not_failed(self):
+        ratio, taken = best_ratio([*self.LUCKY_START, (26.0, 55.0), (27.0, 45.0), (25.5, 44.0)])
+        self.assertLess(ratio, HOOK_CPU_RATIO)
+        self.assertEqual(len(taken), 9)
+
+    def test_a_dear_hook_stays_over_budget_through_every_round(self):
+        ratio, taken = best_ratio([*self.LUCKY_START, *[(26.0, 58.0)] * 21])
+        self.assertGreater(ratio, HOOK_CPU_RATIO)
+        self.assertEqual(len(taken), ROUNDS_MAX)
+
+    def test_a_cheap_hook_stops_at_the_first_rounds(self):
+        self.assertEqual(len(best_ratio([(25.0, 40.0)] * ROUNDS_MAX)[1]), ROUNDS_MIN)
 
 
 class LatencyTest(HookCase):
