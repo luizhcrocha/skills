@@ -16,6 +16,7 @@ Seed: aaeb0ea3a0584995aa8f55ce44c6c5259414b896
 | No module mocks or spies: substitutes go through seams | 2026-09-30 | Luiz's standard (pstack merge, rejected) |
 | Mutating commands reject unknown fields; only read-only vendor payloads tolerate them | 2026-09-30 | Luiz's standard (pstack merge, rejected) |
 | lang-ts stays model-invocable | 2026-09-30 | tdd and the coordinator load it (pstack merge, rejected) |
+| architect stays model-invocable: pstack's `disable-model-invocation` is not taken for it | 2026-12-22 | an agent starts the architecture after Luiz's yes to a design, with no slash command for him to paste (mBJEEQ) |
 | comment-sicko is ours: Sonnet, jj diff scope, no history edits | 2026-09-30 | jj repos, and the agent never rewrites history |
 | statechart's scripts/test and package.json stay upstream | 2026-10-30 | 3.7 MB of corpus and fuzz tests, and a fast-check devDependency |
 | principles: the 23 leaves come from upstream; the index SKILL.md, Bound and Assert, Own the Nondeterminism and references/ are ours | 2026-11-16 | the extra leaves and references come from TigerBeetle (Luiz) |

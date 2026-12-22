@@ -1,7 +1,6 @@
 ---
 name: architect
 description: "The architecture step after a design Luiz approved: types, signatures and module map on a page, then a stop for Luiz's yes. Use for \"architect this\" or \"sketch the types\"."
-disable-model-invocation: true
 ---
 
 # Architect
