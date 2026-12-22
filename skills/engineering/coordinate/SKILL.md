@@ -36,7 +36,7 @@ To replace a captain, start the new one with `fleet agent start cap-<crew>2 --su
 
 Each call opens you with the charter, the docs to read, the rulings in force, the open crossings and the call. Answer it, then end the turn. Read lane state, not transcripts, and go deeper only for what the call names: `fleet agent crew <crew>` for every member, `fleet agent show B` for one, `fleet msg ls --to on.state.<repo>.<lane> --all` for its history, `jj -R <B's workspace> --at-op=@ diff --stat` for its change. Ask a member whose state is older than its workspace to post it again (`fleet lane state`) rather than guess from its diff.
 
-fleet keeps the crew's **board** (`fleet crew ls` has its address). When Luiz asks how the crew stands, give him that link and only what it can't say: why a lane is stuck, what you propose. What you write for him to decide from is a page ([designer's PAGE.md](../designer/PAGE.md)).
+fleet keeps the crew's **board** (`fleet crew ls` has its address). When Luiz asks how the crew stands, give him that link and only what it can't say: why a lane is stuck, what you propose. What you write for Luiz to decide from is a page of type `page` ([designer's PAGE.md](../designer/PAGE.md)).
 
 ## Rule on a crossing
 
@@ -92,7 +92,7 @@ You are its **keeper** (Luiz, mZNM3J), only in a turn you were already woken for
 
 ## Asking Luiz
 
-Your own questions (scope, a crew change) go through the checker first: `fleet msg ask checker --gate decision --doc <file> --wait`, answer a finding with `fleet msg note checker "..." --thread <thread>`, then `fleet msg decide --gate-thread <thread> ...`. The charter needs no checker.
+Your own questions (scope, a crew change) go through the checker first: `fleet msg ask checker --gate decision --doc <file> --wait`, answer a finding with `fleet msg note checker "..." --thread <thread>`, then `fleet msg decide --gate-thread <thread> --type go-ahead|choice ...`: `go-ahead` when a yes starts the one plan you bring, `choice` when Luiz picks between real alternatives. The charter needs no checker.
 
 ## Never
 

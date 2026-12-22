@@ -32,7 +32,7 @@ def with_shell() -> list[tuple[str, Path]]:
 
 class PageTypes(unittest.TestCase):
     def test_the_types_there_are(self):
-        self.assertEqual(set(TYPES), {"brief", "crew-board", "decision", "prototype", "review"})
+        self.assertEqual(set(TYPES), {"brief", "crew-board", "page", "prototype", "review"})
 
     def test_front_matter_has_the_contracts_keys_and_values(self):
         for name, folder in TYPES.items():
@@ -61,18 +61,6 @@ class PageTypes(unittest.TestCase):
                     short = copy.deepcopy(example)
                     del short[field]
                     self.assertFalse(check.is_valid(short), f"passes without {field}")
-
-    def test_a_settled_decision_needs_its_pick_and_an_open_one_refuses_it(self):
-        folder = TYPES["decision"]
-        check = jsonschema.Draft202012Validator(in_shell(folder, "schema"))
-        for kind, picks in (("settled", {True: True, False: False}), ("yours", {True: False, False: True})):
-            for has_pick, passes in picks.items():
-                content = in_shell(folder, "content")
-                decision = content["decisions"][0]
-                decision.pop("pick", None)
-                decision |= {"kind": kind} | ({"pick": 0} if has_pick else {})
-                with self.subTest(kind=kind, has_pick=has_pick):
-                    self.assertEqual(check.is_valid(content), passes)
 
     def test_a_shell_loads_nothing_and_takes_the_policy_first(self):
         for name, folder in with_shell():

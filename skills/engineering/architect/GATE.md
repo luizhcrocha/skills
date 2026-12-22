@@ -8,4 +8,4 @@ For a design or architecture lane in a crew: `fleet me` says `captain: <captain>
 
 1. `fleet msg ask checker --gate design --doc <the page's content file> --wait` (`--gate architecture` for the architecture).
 2. A finding: fix the page, or say why it stands. Either way answer on its thread: `fleet msg note checker "..." --thread <thread>`. The new version is not checked again.
-3. `fleet msg decide --gate-thread <thread> ...`: Luiz sees the finding and your reply under your question.
+3. `fleet msg decide --gate-thread <thread> --type go-ahead ...` (the yes starts the next step; `choice` when Luiz picks between real alternatives): Luiz sees the finding and your reply under your question.

@@ -27,5 +27,7 @@ No `fleet page` on this machine, or you have no lane: put your JSON in a copy of
 - **`scene`, `was` and `now`: one picture, twice.** The scene's own `routes` are what stays. `was` is what goes away and `now` what comes in, over the same places.
 - **`risks`**: what could go wrong for him, what stops it, and how that was `checked`: `passed`, `failed`, or `unchecked`. `proof` is what you ran and saw, never "tests pass". What another agent ran counts once you have read its log: say who ran it. List what you did not check; a page with none unchecked is a claim he will hold you to.
 - `undo` is how it goes back and what is lost on the way.
-- Names and headings (`title`, `risk`, place names) are plain text; backticks make code only in the sentences. The scene, your own `glyphs` and a `figure` in `reading` are written as [the decision type](../../../../engineering/designer/types/decision/TYPE.md) says. The lengths are in the schema.
+- Names and headings (`title`, `risk`, place names) are plain text; backticks make code only in the sentences. The lengths are in the schema.
+- **A scene** is the real parts, where they sit and what moves between them. `places` are the parts and `routes` what moves. Names and route words find their own free spot, so set only positions, at least 0.2 apart. `glyphs` adds your own marks, about 24 units wide around 0,0, in `currentColor`. Leave `land` out: it draws a coast.
+- A `figure` in `reading` names a scene and draws its own routes on it.
 - `size` is the diff's files and lines, from `jj diff --stat`.

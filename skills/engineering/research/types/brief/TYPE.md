@@ -10,7 +10,7 @@ summary: Luiz reads what a piece of research found, how well it is supported, an
 
 # Research brief
 
-Only for research Luiz decides from or asked to read. Everything else stays in your notes. The brief carries no picks: what he must choose goes on the decision page of the lane that asks him, and that page links here.
+Only for research Luiz decides from or asked to read. Everything else stays in your notes. The brief carries no picks: what Luiz must choose goes on the [`page`](../../../designer/types/page/TYPE.md) of the lane that asks, and that page links here.
 
 ## Make it
 
@@ -27,4 +27,4 @@ No `fleet page` on this machine, or you have no lane: put your JSON in a copy of
 - `verdict`: `holds`, `partly` (say what is missing in `but`), or `open` (the sources don't settle it).
 - A source is `first` when it owns the fact (the code, the spec, the maker's docs, your own measurement) and `second` when it reports it. A paper you know only from its abstract, a search result or another paper is `second`; when most of yours are, say so in `missing`. It `stands` `for` or `against`. `says` quotes it or states what you measured, exactly. List what stands against a claim you believe.
 - `missing` is what you looked for and did not find, and what you did not look at.
-- `reading` takes the tables and drawings behind the claims. A drawing is a scene in `scenes`, written as [the decision type](../../../designer/types/decision/TYPE.md) says, and a `figure` that names it.
+- `reading` takes the tables and drawings behind the claims. A drawing is a scene in `scenes`, written as [the review type](../../../../productivity/deliver/types/review/TYPE.md) says, and a `figure` that names it.

@@ -70,8 +70,6 @@ export type Size = {
 export const MAIN: Size = { name: "main", width: 860, height: 350, scale: 1.12, saysSize: 13.5, nameSize: 18 };
 /** The chart on a phone: drawn for its width, so that its names stay readable. */
 export const PHONE: Size = { name: "main", width: 358, height: 300, scale: 0.9, saysSize: 12.5, nameSize: 15 };
-/** An option's card. */
-export const INSET: Size = { name: "inset", width: 300, height: 168, scale: 0.72, saysSize: 11.5, nameSize: 13 };
 
 const n = (value: number): string => value.toFixed(1);
 

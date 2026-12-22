@@ -17,7 +17,7 @@ Our skills are ours. A source upstream is something we read, and its ledger `ups
    - `discarded`: not for us. A commit a standing rule settles is proposed with the rule cited.
    - `new skill`: an undecided unit we adopt.
    An undecided unit also needs its decision in upstreams.toml: a map entry (`mode = "ours"`), or an ignore pattern with a comment giving its reason. A decision that will keep applying is proposed as a new standing rule.
-3. Ask Luiz once: `fleet msg decide`, a numbered list in the body, one line per commit with its sha, upstream's change and the recommended verdict. He answers like "all recommended, except 3 and 7".
+3. Ask Luiz once: `fleet msg decide --type go-ahead` (one plan, which a yes starts), a numbered list in the body, one line per commit with its sha, upstream's change and the recommended verdict. Luiz answers like "all recommended, except 3 and 7".
 4. Apply his picks by hand to our skills. Write the review section in `upstream/<name>.md`:
 
    ```markdown
