@@ -178,7 +178,7 @@ class PassTest(AuditCase):
         self.assertIn("-<<<<<<<", result["info"]["resolutions"]["config.txt"])
         text = self.audit("check", "--op", self.op)[1]
         self.assertTrue(text.startswith("PASS"))
-        self.assertIn(f"undo: jj op restore {self.op}", text)
+        self.assertIn(f"undo: janitor-audit undo --op {self.op}", text.splitlines())
 
     def test_a_description_the_author_wrote_is_not_graded(self):
         jj(self.repo, "describe", "-r", "@-", "-m", "string helpers")
@@ -303,6 +303,118 @@ class FailTest(AuditCase):
         jj(self.repo, "new", top)
         result = self.verdict()
         self.assertFails(result, "strays", "feat: stray")
+
+
+class UndoTest(AuditCase):
+    def setUp(self):
+        super().setUp()
+        self.master = jj(self.repo, "log", "--no-graph", "-r", "master", "-T", "commit_id").strip()
+        self.before = self.stack()
+
+    def stack(self):
+        return jj(self.repo, "log", "--no-graph", "-r", f"{self.master}..@", "-T", 'commit_id ++ "\n"')
+
+    def undo(self, *args):
+        r = subprocess.run([sys.executable, str(AUDIT), "-R", str(self.repo), "undo", "--op", self.op, *args],
+                           capture_output=True, text=True, env=ENV)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_the_stack_is_back_and_another_workspace_keeps_its_work(self):
+        other = self.repo.parent / "other"
+        jj(self.repo, "workspace", "add", str(other), "-r", "master")
+        self.op = self.audit("start", "--json")[1]["op"]
+        tidy(self.repo)
+        write(other, "theirs.txt", "work\n")
+        jj(other, "commit", "-m", "feat: another agent's work")
+        theirs = jj(other, "log", "--no-graph", "-r", "@-", "-T", "commit_id").strip()
+        code, text = self.undo()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.stack(), self.before)
+        log = jj(self.repo, "log", "--no-graph", "-r", "all()", "-T", 'commit_id ++ " " ++ description')
+        self.assertIn(theirs, log)
+        self.assertNotIn("print the arguments", log)
+        self.assertEqual((other / "theirs.txt").read_text(), "work\n")
+        self.assertIn("<<<<<<<", (self.repo / "config.txt").read_text())
+        self.assertIn("nothing to undo", self.undo()[1])
+
+    def test_bookmarks_on_the_stack_and_moved_onto_it_go_back(self):
+        jj(self.repo, "bookmark", "create", "feature", "-r", "@-")
+        self.op = self.audit("start", "--from", self.master, "--json")[1]["op"]
+        marks = jj(self.repo, "bookmark", "list")
+        tidy(self.repo)
+        jj(self.repo, "bookmark", "set", "master", "-r", "@-")
+        self.assertIn(f"undo: janitor-audit undo --op {self.op} --from {self.master}",
+                      self.audit("check", "--op", self.op, "--from", self.master)[1].splitlines())
+        code, text = self.undo("--from", self.master)
+        self.assertEqual(code, 0, text)
+        self.assertIn("feature, master", text)
+        self.assertEqual(jj(self.repo, "bookmark", "list"), marks)
+        self.assertEqual(self.stack(), self.before)
+
+    def test_an_edit_made_since_can_be_taken_back(self):
+        tidy(self.repo)
+        write(self.repo, "later.txt", "later\n")
+        code, text = self.undo()
+        self.assertEqual(code, 0, text)
+        self.assertFalse((self.repo / "later.txt").exists())
+        was = text.split("--from ")[1].split()[0]
+        jj(self.repo, "restore", "--from", was, "later.txt")
+        self.assertEqual((self.repo / "later.txt").read_text(), "later\n")
+
+    def test_work_stacked_on_the_janitors_revisions_refuses(self):
+        tidy(self.repo)
+        after = self.stack()
+        jj(self.repo, "new", "--no-edit", "@-", "-m", "feat: built on it")
+        code, text = self.undo()
+        self.assertEqual(code, 2)
+        self.assertIn("feat: built on it", text)
+        self.assertEqual(self.stack(), after)
+
+    def test_a_pushed_stack_refuses_with_nothing_changed(self):
+        origin = self.repo.parent / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, env=ENV)
+        jj(self.repo, "git", "remote", "add", "origin", str(origin))
+        tidy(self.repo)
+        jj(self.repo, "config", "set", "--repo", 'revset-aliases."immutable_heads()"', "remote_bookmarks()")
+        jj(self.repo, "bookmark", "set", "master", "-r", "@-")
+        jj(self.repo, "git", "push", "--bookmark", "master")
+        after, marks = self.stack(), jj(self.repo, "bookmark", "list")
+        code, text = self.undo("--from", self.master)
+        self.assertEqual(code, 2)
+        self.assertIn("they were pushed", text)
+        self.assertEqual((self.stack(), jj(self.repo, "bookmark", "list")), (after, marks))
+
+    def test_another_workspace_on_the_stack_refuses(self):
+        tidy(self.repo)
+        jj(self.repo, "workspace", "add", str(self.repo.parent / "other"), "-r", "@-")
+        jj(self.repo.parent / "other", "edit", change(self.repo, "@-"))
+        after = self.stack()
+        code, text = self.undo()
+        self.assertEqual(code, 2)
+        self.assertIn("another workspace works in these", text)
+        self.assertEqual(self.stack(), after)
+
+    def test_what_it_abandons_and_a_stray_it_leaves_are_named(self):
+        tidy(self.repo)
+        top = change(self.repo, "@-")
+        jj(self.repo, "new", "master", "-m", "feat: stray")
+        write(self.repo, "stray.txt", "x\n")
+        jj(self.repo, "new", top)
+        code, text = self.undo()
+        self.assertEqual(code, 0, text)
+        dropped = next(line for line in text.splitlines() if line.startswith("abandoned: "))
+        self.assertIn("(docs: usage)", dropped)
+        self.assertNotIn("feat: stray", dropped)
+        left = next(line for line in text.splitlines() if line.startswith("left alone"))
+        self.assertIn("(feat: stray)", left)
+        self.assertEqual(self.stack(), self.before)
+
+    def test_a_rewritten_base_refuses(self):
+        tidy(self.repo)
+        jj(self.repo, "describe", "-r", "master", "-m", "feat(core): reworded", "--ignore-immutable")
+        code, text = self.undo()
+        self.assertEqual(code, 2)
+        self.assertIn("no longer below @", text)
 
 
 class StyleTest(unittest.TestCase):

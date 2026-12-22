@@ -6,6 +6,11 @@
         the scope (FROM..@), its revisions and files, and conflicted paths.
     janitor-audit check --op OP [--from REV] [--check CMD] [--json]
         Compare the repo now with the repo at OP. Exit 0 pass, 1 fail, 2 usage.
+    janitor-audit undo --op OP [--from REV]
+        Put this workspace's stack back as it was at OP: the same commits, and
+        the bookmarks on them. Every revision added to it since is abandoned,
+        and named. `jj op restore OP` would also roll back every other
+        workspace of the repo. Exit 0 undone, 2 refused with nothing changed.
 
 Scope: the stack from the nearest bookmark or immutable revision below @
 (`heads(::@ & (immutable() | bookmarks()))`), or from --from, up to @. The
@@ -32,6 +37,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -195,6 +201,17 @@ def run_checks(repo, revs, command):
     return results
 
 
+def new_strays(repo, op):
+    """The revisions nothing (@, a workspace, a bookmark) reaches now, and that were not so at OP."""
+    orphan = "mutable() ~ ::(working_copies() | bookmarks() | remote_bookmarks())"
+    strays = set(repo.ids(orphan)) - set(repo.ids(orphan, op=op))
+    return repo.revs("|".join(sorted(strays))) if strays else []
+
+
+def named(revs):
+    return ", ".join(f"{r['change']} ({r['subject'] or 'no description'})" for r in revs)
+
+
 def check(repo, op, frm, command=None):
     fails, notes, info = [], [], {}
     op_id(repo)  # snapshot @ once; every read below skips the working copy
@@ -256,9 +273,7 @@ def check(repo, op, frm, command=None):
             fails.append(f"stack: {rev['change']} ({rev['subject']}) still has conflicts")
 
     # strays: new revisions nothing reaches.
-    orphan = "mutable() ~ ::(working_copies() | bookmarks() | remote_bookmarks())"
-    strays = set(repo.ids(orphan)) - set(repo.ids(orphan, op=op))
-    for rev in repo.revs("|".join(sorted(strays))) if strays else []:
+    for rev in new_strays(repo, op):
         fails.append(f"strays: {rev['change']} ({rev['subject'] or 'no description'}) is left unreachable")
 
     # style: the repo's subject habit, for the descriptions the janitor wrote.
@@ -283,8 +298,77 @@ def check(repo, op, frm, command=None):
     info["stack"] = [{"change": r["change"], "subject": r["subject"],
                       "files": repo.files("-r", r["commit"])}
                      for r in reversed(stack)]
-    info["op"] = op
+    info["op"], info["from"] = op, frm
     return {"ok": not fails, "fail": fails, "notes": notes, "info": info}
+
+
+def undo(repo, op, frm):
+    """The stack at OP again: @ back on its commit, bookmarks back, the janitor's revisions abandoned."""
+    op_id(repo)  # snapshot @, so an edit made since the audit stays in its commit
+    base = repo.ids(frm, op=op)
+    if not base:
+        raise JJError(f"no base revision for {frm!r} at {op}")
+    scope = f"({'|'.join(base)})..@"
+    old, new = repo.ids(scope, op=op), repo.ids(scope)
+    old_head, new_head = repo.ids("@", op=op)[0], repo.ids("@")[0]
+    for commit in base:
+        if not repo.ids(f"present({commit}) & ::@"):
+            raise JJError(f"not undone: the base {commit[:12]} is no longer below @. Only `jj op restore {op}` puts "
+                          "it back, and that rolls back every workspace of the repo")
+    made = "|".join(c for c in new if c not in old) or "none()"
+    above = repo.revs(f"({made}):: ~ ::@")
+    if above:
+        raise JJError(f"not undone: these sit on the janitor's stack and would lose it: {named(above)}. "
+                      "Abandon what the janitor left; anything else is its owner's to move")
+    fixed = repo.revs(f"({made}) & immutable()")
+    if fixed:
+        raise JJError(f"not undone: these are immutable now, so they were pushed: {named(fixed)}")
+    held = repo.revs(f"({made}) & working_copies() ~ @")
+    if held:
+        raise JJError(f"not undone: another workspace works in these: {named(held)}")
+    dropped = [r for r in repo.revs(made) if r["subject"] or not r["empty"]]
+
+    before, after = repo.bookmarks(op=op), repo.bookmarks()
+    moved = {name: target for name, target in before.items()
+             if "@" not in name and target and after.get(name) != target
+             and (target in old or after.get(name) in new)}
+
+    if old_head != new_head:
+        # A plain call: this one moves the working copy.
+        r = subprocess.run(["jj", "--no-pager", "--color=never", "edit", old_head], cwd=repo.cwd,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise JJError(r.stderr.strip())
+    for name, target in moved.items():
+        repo.jj("bookmark", "set", name, "-r", target, "--allow-backwards")
+    left = f"({made}) & ::visible_heads()"
+    if repo.ids(left):
+        repo.jj("abandon", left)
+    return {"at": old_head, "was": new_head, "revisions": len(old), "bookmarks": sorted(moved),
+            "dropped": dropped, "strays": new_strays(repo, op),
+            "same": not repo.files("--from", old_head, "--to", new_head)}
+
+
+def render_undo(u):
+    if u["at"] == u["was"]:
+        lines = ["nothing to undo: @ is the commit it was at the start"]
+    else:
+        lines = [f"undone: @ is {u['at'][:12]} again, {u['revisions']} revision(s) as they were at the start"]
+    if u["dropped"]:
+        lines.append("abandoned: " + named(u["dropped"]))
+    if u["strays"]:
+        lines.append(f"left alone, nothing reaches them: {named(u['strays'])}; "
+                     "`jj abandon` one only if the janitor made it")
+    if u["bookmarks"]:
+        lines.append("bookmarks put back: " + ", ".join(u["bookmarks"]))
+    if not u["same"]:
+        lines.append(f"the files differ from what @ held just before; to take one back: "
+                     f"jj restore --from {u['was'][:12]} PATH")
+    return "\n".join(lines)
+
+
+def undo_line(op, frm):
+    return f"undo: janitor-audit undo --op {op}" + ("" if frm == DEFAULT_FROM else f" --from {shlex.quote(frm)}")
 
 
 def render_check(result):
@@ -303,7 +387,7 @@ def render_check(result):
         lines.append(f"conflict resolved in {path}:")
         lines.append(diff.rstrip())
     if info.get("op"):
-        lines.append(f"undo: jj op restore {info['op']}")
+        lines.append(undo_line(info["op"], info["from"]))
     return "\n".join(lines)
 
 
@@ -319,7 +403,8 @@ def render_start(s):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="janitor-audit", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="janitor-audit", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("-R", "--repo", default=".", help="a path inside the jj workspace (default .)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_start = sub.add_parser("start", help="record the op and show the scope")
@@ -331,12 +416,18 @@ def main(argv=None):
                          help="the base revset, evaluated at --op (default: nearest bookmark/immutable)")
     p_check.add_argument("--check", dest="command", help="a fast check command to run on every new revision")
     p_check.add_argument("--json", action="store_true")
+    p_undo = sub.add_parser("undo", help="put this workspace's stack back as it was at --op")
+    p_undo.add_argument("--op", required=True)
+    p_undo.add_argument("--from", dest="frm", default=DEFAULT_FROM)
     args = parser.parse_args(argv)
     repo = Repo(str(Path(args.repo).resolve()))
     try:
         if args.cmd == "start":
             s = start(repo, args.frm)
             print(json.dumps(s, indent=2) if args.json else render_start(s))
+            return 0
+        if args.cmd == "undo":
+            print(render_undo(undo(repo, args.op, args.frm)))
             return 0
         result = check(repo, args.op, args.frm, args.command)
         print(json.dumps(result, indent=2) if args.json else render_check(result))
