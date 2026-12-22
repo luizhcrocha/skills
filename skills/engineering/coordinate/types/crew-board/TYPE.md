@@ -14,4 +14,5 @@ fleet publishes one for each crew and feeds it; no captain or lane keeps it by h
 
 - `src/board.ts` parses the data. Fields are only ever added: the page ignores one it does not know, and says "not told" for one that is missing. A change to what a field means is a new field.
 - The chart draws the open lanes and those that ended in the last day; the rest are a folded list under it.
+- The tasks stand in fleet's order, each with the state fleet recorded and the lane that has it. The page works no state out. Those closed in the last day are a folded list under them.
 - The page says how old its word is. After five minutes without news from fleet it says so and keeps the last data on screen.

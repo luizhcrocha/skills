@@ -20,6 +20,18 @@ export type Page = {
   readonly life: string | undefined;
   readonly until: number | undefined;
 };
+/** `state` is the name fleet recorded, one this page may not know. `lane` holds it or built it, and may be in no lane's entry. */
+export type Task = {
+  readonly id: string;
+  readonly title: string;
+  readonly state: string;
+  readonly on: readonly string[];
+  readonly lane: string | undefined;
+  readonly change: string | undefined;
+  readonly area: string | undefined;
+  readonly why: string | undefined;
+  readonly since: number | undefined;
+};
 export type Machine = { readonly name: string; readonly link: string | undefined; readonly lastHeard: number | undefined };
 export type Note = { readonly name: string; readonly text: string; readonly at: number | undefined };
 
@@ -34,6 +46,7 @@ export type Board = {
   readonly pages: readonly Page[] | undefined;
   readonly docs: readonly Note[] | undefined;
   readonly rulings: readonly Note[] | undefined;
+  readonly tasks: readonly Task[] | undefined;
 };
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -66,6 +79,12 @@ const parsePage = (f: Fields): Page | undefined => {
   const title = text(f["title"]) ?? text(f["name"]);
   return title === undefined ? undefined : { title, lane: text(f["lane"]), type: text(f["type"]), url: link(f["url"]), at: time(f["at"]), life: text(f["life"]), until: time(f["until"]) };
 };
+const parseTask = (f: Fields): Task | undefined => {
+  const [id, title, state] = [text(f["id"]), text(f["title"]), text(f["state"])];
+  if (id === undefined || title === undefined || state === undefined) return undefined;
+  const on = Array.isArray(f["on"]) ? f["on"].flatMap((one) => text(one) ?? []) : [];
+  return { id, title, state, on, lane: text(f["lane"]), change: text(f["change"]), area: text(f["area"]), why: text(f["why"]), since: time(f["since"]) };
+};
 const parseMachine = (f: Fields): Machine | undefined => {
   const name = text(f["name"]);
   return name === undefined ? undefined : { name, link: text(f["link"]), lastHeard: time(f["lastHeard"]) };
@@ -91,6 +110,7 @@ export const parseBoard = (value: unknown): Board | undefined => {
     pages: list(value["pages"], parsePage),
     docs: list(value["docs"], parseNote("name", "summary")),
     rulings: list(value["rulings"], parseNote("id", "text")),
+    tasks: list(value["tasks"], parseTask),
   };
 };
 
@@ -112,6 +132,15 @@ const RANK: Readonly<Record<Standing, number>> = { waiting: 0, working: 1, queue
 /** Lanes that wait on Luiz, then those at work, those not started and the ended, newest first in each. */
 export const ordered = (lanes: readonly Lane[], asks: readonly Ask[]): readonly Lane[] =>
   lanes.toSorted((a, b) => RANK[standingOf(a, asks)] - RANK[standingOf(b, asks)] || (b.ended ?? b.since ?? 0) - (a.ended ?? a.since ?? 0));
+
+/** The states that end a task. One this page does not know is not among them, so its task stays in sight. */
+const CLOSED: ReadonlySet<string> = new Set(["done", "split", "dropped"]);
+
+/** The tasks still to finish, and those fleet says are closed, each in fleet's order, which is the captain's. */
+export const listed = (tasks: readonly Task[]): { readonly open: readonly Task[]; readonly closed: readonly Task[] } => ({
+  open: tasks.filter((task) => !CLOSED.has(task.state)),
+  closed: tasks.filter((task) => CLOSED.has(task.state)),
+});
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;

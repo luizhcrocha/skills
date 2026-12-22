@@ -4,7 +4,7 @@ import { type Feed, feedStep } from "../../../../designer/page-kit/feed.ts";
 import { byId, esc, rich } from "../../../../designer/page-kit/html.ts";
 import type { Stamp } from "../../../../designer/page-kit/reading.ts";
 import { GLYPHS } from "../../../../designer/page-kit/scene.ts";
-import { type Ask, type Board, type Lane, type Note, type Page, type Standing, ago, charted, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
+import { type Ask, type Board, type Lane, type Note, type Page, type Standing, type Task, ago, charted, listed, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
 
 type Content = { readonly title: string; readonly lede?: string; readonly page?: Stamp };
 
@@ -57,6 +57,14 @@ const none = (list: readonly unknown[] | undefined, empty: string): string => `<
 
 const askItem = (ask: Ask): string => `<li><b>${esc(ask.title)}</b><p>${ask.lane ? `${esc(ask.lane)}, ` : ""}${since(ask.at)}</p>${ask.holds ? `<p>Holds: ${rich(ask.holds)}</p>` : ""}</li>`;
 
+const taskItem = (task: Task): string => {
+  const facts = [task.id, task.area === undefined ? [] : `area ${task.area}`, task.change === undefined ? [] : `change ${task.change.slice(0, 8)}`].flat();
+  return `<li><div><b>${esc(capital(task.state))}</b>${task.lane ? `<p class="by">by ${esc(task.lane)}</p>` : ""}<p>${since(task.since)}</p></div><div><b>${esc(task.title)}</b><p>${esc(facts.join(", "))}</p>${task.on.length > 0 ? `<p>Waits on ${esc(task.on.join(", "))}</p>` : ""}${task.why ? `<p>${rich(capital(task.why))}</p>` : ""}</div></li>`;
+};
+
+const closedTasks = (all: readonly Task[]): string =>
+  all.length === 0 ? "" : `<details data-key="closed tasks"><summary>${all.length} ${all.length === 1 ? "task" : "tasks"} closed in the last day</summary><ol class="tasks">${all.map(taskItem).join("")}</ol></details>`;
+
 const pageItem = (page: Page): string => {
   const name = page.url ? `<a href="${esc(page.url)}">${esc(page.title)}</a>` : `<b>${esc(page.title)}</b>`;
   const stays = page.life === "expiring" && page.until !== undefined ? `, removed on ${day(page.until)}` : "";
@@ -76,6 +84,9 @@ const drawBoard = ({ objective, captain, machines, ...now }: Board): void => {
   if (drawn.length === 0) byId("axis").innerHTML = "";
   byId("lanes").innerHTML = drawn.length > 0 ? lanes(drawn, asks, pages, Date.now()) : none(now.lanes, earlier.length > 0 ? "No lane is open." : "No lane has joined yet.");
   byId("earlier").innerHTML = earlierLanes(earlier);
+  const { open, closed } = listed(now.tasks ?? []);
+  byId("tasks").innerHTML = open.length > 0 ? open.map(taskItem).join("") : none(now.tasks, closed.length > 0 ? "No task is open." : "None yet.");
+  byId("closed").innerHTML = closedTasks(closed);
   byId("pages").innerHTML = pages.length > 0 ? pages.toSorted((a, b) => (b.at ?? 0) - (a.at ?? 0)).map(pageItem).join("") : none(now.pages, "None yet.");
   const machine = machines?.map(({ name, link, lastHeard }): Note => ({ name, text: `${link ?? NOT_TOLD}${lastHeard === undefined ? "" : `, heard ${ago(lastHeard, Date.now())}`}`, at: lastHeard }));
   byId("ground").innerHTML = `${captain ? `<p>Captain: ${esc(captain)}</p>` : ""}${folded("Rulings in force", now.rulings)}${folded("Crew docs", now.docs)}${folded("Machines", machine)}`;

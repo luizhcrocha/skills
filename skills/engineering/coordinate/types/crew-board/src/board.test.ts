@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type Lane, ago, charted, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
+import { type Lane, ago, charted, listed, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
 
 const NOW = Date.parse("2026-12-21T20:00:00Z");
 const feed = (more: object) => parseBoard({ fedAt: "2026-12-21T20:00:00Z", ...more });
@@ -21,6 +21,21 @@ describe("the board's data", () => {
   test("a page's address is followed only over http", () => {
     const board = feed({ pages: [{ title: "ok", url: "https://hub/x" }, { title: "bad", url: "javascript:alert(1)" }] });
     expect(board?.pages?.map((page) => page.url)).toEqual(["https://hub/x", undefined]);
+  });
+});
+
+describe("the tasks", () => {
+  const task = (id: string, state: string, more: object = {}) => ({ id, title: `The ${id}`, state, since: "2026-12-21T19:00:00Z", ...more });
+  test("left out by fleet are not told, which an empty list is not", () => {
+    expect([feed({})?.tasks, feed({ tasks: [] })?.tasks]).toEqual([undefined, []]);
+  });
+  test("keep the state fleet recorded, and a lane that is in no lanes entry", () => {
+    const board = feed({ lanes: [], tasks: [task("T1", "held", { lane: "far", on: ["T2", 5] }), { id: "T3", title: "no state" }] });
+    expect(board?.tasks?.map(({ id, state, lane, on, since }) => ({ id, state, lane, on, since }))).toEqual([{ id: "T1", state: "held", lane: "far", on: ["T2"], since: NOW - 3_600_000 }]);
+  });
+  test("stay in fleet's order, the closed apart; a state the page doesn't know is not closed", () => {
+    const { open, closed } = listed(feed({ tasks: [task("T1", "done"), task("T5", "ready"), task("T2", "paused"), task("T3", "split"), task("T4", "dropped")] })?.tasks ?? []);
+    expect([open, closed].map((some) => some.map((one) => one.id))).toEqual([["T5", "T2"], ["T1", "T3", "T4"]]);
   });
 });
 
