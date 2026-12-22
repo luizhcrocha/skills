@@ -20,7 +20,7 @@ The session works on A; B came up. Give B to a fresh agent in a tab beside this 
    - `mixed`, `not-yours` (A, in one sentence).
    - `class`: its row in [docs/models.md](../../../docs/models.md).
    - `skills`: the ones to load.
-   - `end`: whether it may land on its own (only when Luiz said so; else it asks him first); a release, if any, asks him only through `fleet approval request` (fleet's pool-run), never a decide first; then `work-end <slug>`, `fleet agent deliver`, `fleet suspend me`.
+   - `end`: whether it may land on its own (only when Luiz said so; else with `fleet land --ask`, which asks him when it must; quote him when he asked to see it first); a release, if any, asks him only through `fleet approval request` (fleet's pool-run), never a decide first; then `work-end <slug>`, `fleet agent deliver`, `fleet suspend me`.
    - `waits`, `next`: when B is one piece of a design.
    Point at files; paste nothing a path carries; no secrets.
 5. **Start**: `fleet agent start <slug> --dir <workspace> --model --effort` (the class's row) `[--waits <change>] --about "<scope, one line>" --handoff <file> --opening "Continue the work in <file>."` B needs a design Luiz approves first → open with `/tstack:designer <file>`, on the Designer row. `fleet help agent start` is the manual.

@@ -16,7 +16,7 @@ For one yes on work he did not watch. A change he followed, or one he already sa
 
 1. Write the content as JSON. `shell.html` beside this file holds the schema (`#schema`) and an example that passes it (`#content`).
 2. `fleet page publish NAME FILE --type review`.
-3. Attach the link to the ask that holds the landing. The page repeats the question; he answers it in the inbox.
+3. Put the link in the one ask that holds it: the file you give `fleet land --ask`, or a release's `--why`. The page repeats the question; he answers it in the inbox.
 4. The change moved after you asked: publish again and say on the ask's thread what changed. His yes was to what the page showed.
 
 No `fleet page` on this machine, or you have no lane: put your JSON in a copy of the shell in place of the text of `#content`, with every `<` written `\u003c`, and serve the copy with `peek`.
