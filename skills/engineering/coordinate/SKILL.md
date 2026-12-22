@@ -92,6 +92,16 @@ Work goes from design (what it is: tstack's `designer`) to architecture (types, 
 
 A stuck member: ask it what it needs; a lane that is gone or off the objective: `fleet crew leave <crew> <lane>`. fleet refuses a leave while an open crossing names the lane.
 
+### The task list
+
+A crew can keep the work that waits in one list on the hub: `fleet task`, whose manual is `fleet help task`. Whether yours does is your choice, made by adding a first task. A **task** is a piece one lane finishes without a design talk with Luiz; a piece that still needs a design starts a Designer lane (Plan the steps). In a crew that uses the list, work no lane owns becomes a task, not a lane you start.
+
+- **Add.** `fleet task add "<title>" --brief <file> --ends landed|live:<app>|words --repo <owner>/<repo>`; yours is open at once. The brief is all its lane reads: give it fork-tab's handoff sections (step 4) except `where`. Name what it waits on with `--needs`, its kind of lane with `--class`, and the part of the code with `--area`, which a lane that was just there takes first.
+- **Judge.** fleet asks you when tasks wait for you. A found one: `fleet task open T`, or `fleet task drop T --why "..."`. A parked one was given back or lost twice: read `fleet task show T` for why, then open it again, or drop it and add one with a better brief.
+- **Order.** Lanes take ready tasks from the top: `fleet task move T --first` or `--last`. To give one to a running lane, `fleet task place T <lane>`, then `fleet msg note <lane> --wake "..."`, since nothing else tells it. To free one from a stuck lane, `fleet task take T --why "..."`.
+- **Start no lane for a task.** A lane that finishes takes the next one itself, and fleet starts fresh lanes on your machine for the rest, 3 at once.
+- **A reported problem** goes in with `--problem <its thread>`. While that task is open it is the record of who fixes the problem, so record no `fixing` for it.
+
 ## Crew docs
 
 A **crew doc** is a text the crew owns, named once in the crew, readable from any machine, at most 32 KiB. Every revision keeps its author and a one-line summary, and is current as soon as it lands. Each member and you get a quiet notice of a revision, which wakes no one. You are its **keeper**: you read what lies past the doc's **keeper mark** and keep the doc right. You do this only in a turn you were already woken for.
@@ -113,14 +123,14 @@ Your own questions to Luiz (scope, the charter, a crew change) go through the ch
 
 ## No work of its own
 
-A captain holds no change. fleet refuses `fleet land` and deploys from a captain, and refuses to make an agent captain while its workspace has a diff: hand that change to a lane first. Work you find goes to a member or a new lane. A captain ends with `fleet agent deliver --outside "<crew>: captain handed"`, which fleet refuses while the crew has open crossings: answer them first. A captain that dies instead leaves its open crossings to Luiz until he names the next one. These refusals read who you are from your session, not from what a command says, and hold when the broker is down: fleet refuses from the last crew list it read, and says so.
+A captain holds no change. fleet refuses `fleet land` and deploys from a captain, and refuses to make an agent captain while its workspace has a diff: hand that change to a lane first. Work you find goes to a member, the task list or a new lane. A captain ends with `fleet agent deliver --outside "<crew>: captain handed"`, which fleet refuses while the crew has open crossings: answer them first. A captain that dies instead leaves its open crossings to Luiz until he names the next one. These refusals read who you are from your session, not from what a command says, and hold when the broker is down: fleet refuses from the last crew list it read, and says so.
 
 ## Never
 
 - **Relay** a member's question to Luiz, or his answer back. Members ask him directly.
 - **Rule on scope.** Send it back with "scope: ask Luiz".
-- **Hold work in prose** ("C waits for D"). A hold is an ask fleet sees: `fleet msg ask`, then `fleet msg wait <ask id>`, or `fleet agent start --after`.
-- **Keep a plan file, ledger or lane list.** The crew log is the list; the charter and rulings are the plan.
+- **Hold work in prose** ("C waits for D"). A hold is an ask fleet sees: `fleet msg ask`, then `fleet msg wait <ask id>`, `fleet agent start --after`, or a task's `--needs`.
+- **Keep a plan file, ledger or lane list** of your own. The crew's task list is the only list of work, the crew log says who its lanes are, and the charter and rulings are the plan.
 - **Review a member's plan or diff.** Its gates meet the checker; its diff meets the reviews a landing needs (Luiz, mTA50S Q8).
 - A crew doc is neither of those two. It is the crew's shared knowledge, not a plan, and reading it past the keeper mark keeps that knowledge right without reviewing anyone's work. Keeping it is yours (Luiz, mZNM3J).
 - **Land, deploy or request approval** for anyone, yourself included.
