@@ -363,7 +363,7 @@ JJ_HINTS = """\
 This repo is jj, colocated with git; a detached git HEAD is normal here, leave it as it is.
 - History goes through jj, by the `tstack:jj` skill's rules. git checkout, stash, commit and reset stay unused: they fight jj's working copy.
 - One jj workspace per agent (`ws-add <lane> -r <base>`: <repos>/.ws/<repo>/<lane>); rebases, bookmark moves and pushes belong to whoever holds the landing turn.
-- Landing is tuca-mode's Land: `fleet land` where fleet is on PATH, else `land-check -b <b>` before `jj git push --bookmark <b>`.
+- Landing: `fleet land` where fleet is on PATH, else `land-check -b <b>` before `jj git push --bookmark <b>`.
 - `gh` runs from the main workspace: a secondary workspace has no .git.{where}
 - @ holding several unrelated edits, or about to land: run /tstack:worktree-janitor to shape it into a described stack."""
 
@@ -1382,7 +1382,7 @@ def _cap_ask(hook, count, limit):
 # The context wall (Luiz, 2026-11-20): a subagent past WALL_TOKENS of context hands off instead of working on; a fresh
 # agent continues from its handoff. Its context is the last assistant message's usage in its own transcript, which
 # Claude Code keeps at <session>/subagents/agent-<agent_id>.jsonl (the hook's transcript_path is the session's).
-# docs/models.md's 150k is the early nudge; a session's main thread restarts by tuca-mode's line 7.
+# docs/models.md's 150k is the early nudge; fleet restarts a session's main thread past its own line.
 # The wall's trial (Luiz, 2026-12-08, m71894): 250k until 2026-12-22, then the measurement is rerun. At 200k, of 488
 # walled subagents (11-20 to 12-08), 70% were mid-task and 22% of their successors were walled again, each successor
 # re-reading about 100k before its first edit (scratchpad wall/ scripts, unhobbling review).
@@ -1974,13 +1974,8 @@ def _rm_shown(path, home):
 # tstack:lang-go, and 29% of 532 subagents had (68% of 57 lane sessions); no brief named it. A subagent's context is
 # its own, so a skill its parent loaded never reaches it: the check reads the editing agent's own transcript.
 LANG_SKILLS = {
-    ".go": ("lang-go",), ".py": ("lang-py",), ".pyi": ("lang-py",), ".nix": ("lang-nix",), ".nu": ("lang-nu",),
-    ".nuon": ("lang-nu",), ".rs": ("lang-rust",), ".ts": ("lang-ts",), ".tsx": ("lang-ts",), ".mts": ("lang-ts",),
-    ".cts": ("lang-ts",), ".c": ("lang-c",), ".h": ("lang-c", "lang-cpp"), ".cc": ("lang-cpp",),
-    ".cpp": ("lang-cpp",), ".cxx": ("lang-cpp",), ".hpp": ("lang-cpp",), ".hh": ("lang-cpp",), ".hxx": ("lang-cpp",),
-    ".zig": ("lang-zig",), ".swift": ("lang-swift",), ".cs": ("lang-cs",), ".css": ("lang-css",),
-    ".scss": ("lang-css",), ".less": ("lang-css",), ".pcss": ("lang-css",), ".postcss": ("lang-css",), ".html": ("lang-html",),
-    ".htm": ("lang-html",),
+    ".go": ("lang-go",), ".py": ("lang-py",), ".pyi": ("lang-py",), ".nix": ("lang-nix",), ".ts": ("lang-ts",),
+    ".tsx": ("lang-ts",), ".mts": ("lang-ts",), ".cts": ("lang-ts",),
 }
 LANG_EDITS = ("Edit", "Write", "MultiEdit")
 # Claude Code 2.1.341 shows a hook's additionalContext over 10,000 characters as a 2 KB preview and a file path (lang-ts's
@@ -2099,9 +2094,8 @@ def lang_skill(hook):
     except OSError:
         log(hook.data_dir, f"PreToolUse lang_skill read no skill file; refused with its name only\n{traceback.format_exc()}")
         files = " or ".join(str(ROOT / "skills" / "engineering" / s / "SKILL.md") for s in skills)
-        return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Read {files} "
-                    "(the Skill tool refuses the rarer lang-* skills), then retry the edit. A skill a parent loaded is "
-                    "not yours: every agent loads its own.")
+        return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Read {files}, "
+                    "then retry the edit. A skill a parent loaded is not yours: every agent loads its own.")
     note = (f"tstack: {os.path.basename(path)} is {names} code, which this agent had not loaded, so this edit ran "
             "without its rules. They follow, loaded for you now (no Skill call needed): check what this edit wrote "
             f"against them and fix what breaks them before you go on.\n\n{rules}")

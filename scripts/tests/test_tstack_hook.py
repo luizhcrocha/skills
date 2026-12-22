@@ -1250,7 +1250,7 @@ class AgentCapTest(HookCase):
 class ContextWallTest(HookCase):
     """context_wall (PreToolUse, every tool): a subagent past 250k tokens (200k until the 2026-12-08 trial) of context may only write its handoff to its
     work folder, which a reboot keeps, and report back (Luiz, 2026-11-20). Its context: the last assistant message's usage in its own transcript,
-    <session>/subagents/agent-<id>.jsonl. A session's main thread is tuca-mode's line 7's to restart."""
+    <session>/subagents/agent-<id>.jsonl. A session's main thread is fleet's to restart."""
 
     def setUp(self):
         super().setUp()
@@ -1377,21 +1377,13 @@ class LangSkillTest(HookCase):
                 self.assertEqual(result.stdout.strip(), "")
 
     def test_each_language_names_its_own_skill(self):
-        for path, skill in (("a.py", "lang-py"), ("a.nix", "lang-nix"), ("a.nu", "lang-nu"), ("a.rs", "lang-rust"),
-                            ("a.tsx", "lang-ts"), ("a.c", "lang-c"), ("a.hpp", "lang-cpp"), ("a.zig", "lang-zig"),
-                            ("a.swift", "lang-swift"), ("a.cs", "lang-cs"), ("a.css", "lang-css"),
-                            ("a.scss", "lang-css"), ("a.html", "lang-html")):
+        for path, skill in (("a.py", "lang-py"), ("a.pyi", "lang-py"), ("a.go", "lang-go"), ("a.nix", "lang-nix"),
+                            ("a.ts", "lang-ts"), ("a.tsx", "lang-ts"), ("a.mts", "lang-ts"), ("a.cts", "lang-ts")):
             with self.subTest(path=path):
                 self.assertIn(f"tstack:{skill}", self.denied(self.edit(f"/r/{path}")))
 
-    def test_a_header_takes_the_c_or_the_cpp_skill(self):
-        reason = self.denied(self.edit("/r/a.h"))
-        self.assertIn("tstack:lang-c or tstack:lang-cpp", reason)
-        self.transcribe(tool_use("Skill", skill="tstack:lang-cpp"))
-        self.assertSilent(self.edit("/r/a.h"))
-
     def test_other_files_and_tools_pass(self):
-        for path in ("/r/README.md", "/r/a.json", "/r/Makefile", "/r/go"):
+        for path in ("/r/README.md", "/r/a.json", "/r/Makefile", "/r/go", "/r/a.rs", "/r/a.css", "/r/a.html", "/r/a.h"):
             with self.subTest(path=path):
                 self.assertSilent(self.edit(path))
         payload = {**self.base("PreToolUse"), "tool_name": "Read", "tool_input": {"file_path": "/r/main.go"}}
@@ -1417,11 +1409,6 @@ class LangSkillTest(HookCase):
         self.assertIn('<tstack-lang-skill name="lang-go">', reason)
         self.assertIn("make no Skill call", reason)
         self.assertIn(f"Base directory for this skill: {ROOT / 'skills' / 'engineering' / 'lang-go'}", reason)
-
-    def test_a_header_s_deny_carries_both_skills(self):
-        reason = self.denied(self.edit("/r/a.h"))
-        self.assertIn('<tstack-lang-skill name="lang-c">', reason)
-        self.assertIn('<tstack-lang-skill name="lang-cpp">', reason)
 
     def test_without_the_skill_file_the_deny_names_the_file_to_read(self):
         root = self.tmp / "plugin"
@@ -1471,10 +1458,12 @@ class LangSkillTest(HookCase):
         self.assertSilent(self.hook("PreToolUse", payload, env=gate))
 
     def test_inject_refuses_with_the_text_where_claude_code_would_cut_it_to_a_preview(self):
-        size = len((ROOT / "skills" / "engineering" / "lang-ts" / "SKILL.md").read_text())
-        self.assertGreater(size, 10_000, "lang-ts no longer exceeds Claude Code's context cap; pick a larger skill")
+        root = self.tmp / "plugin"
+        skill = root / "skills" / "engineering" / "lang-ts" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("---\nname: lang-ts\n---\n" + "A rule.\n" * 1_250)
         payload = {**self.base("PreToolUse"), "tool_name": "Edit", "tool_input": {"file_path": "/r/a.ts"}}
-        reason = self.denied(self.hook("PreToolUse", payload, env={"TSTACK_LANG_GATE": "inject"}))
+        reason = self.denied(self.hook("PreToolUse", payload, env={"TSTACK_LANG_GATE": "inject", "CLAUDE_PLUGIN_ROOT": str(root)}))
         self.assertIn('<tstack-lang-skill name="lang-ts">', reason)
 
     def test_every_edit_tool_is_covered(self):

@@ -8,8 +8,8 @@ landing workspace (`*-land`, `deploy`), has a process working inside it, or hold
 A commit whose patch trunk() holds under another id (`git cherry`: the landing train relands a stack as new commits)
 is a landed copy, not work: it is abandoned with the workspace.
 It snapshots the workspace before judging it. There is no override: Luiz's settings allow `ws-rm *` without a prompt
-(2026-11-21: agents stalled on the prompt for `rm -rf <repos>/.ws/...`), so whatever it refuses goes to the asked sweep
-in tuca-mode's workspace-prune. A rerun after the forget deletes the orphan folder. Stdlib only.
+(2026-11-21: agents stalled on the prompt for `rm -rf <repos>/.ws/...`), so whatever it refuses goes to
+`fleet sweep`, which asks Luiz. A rerun after the forget deletes the orphan folder. Stdlib only.
 """
 import argparse
 import importlib.machinery

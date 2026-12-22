@@ -1,21 +1,10 @@
 # Luiz Rocha Skills
 
-A collection of agent skills (slash commands and behaviors) loaded by Claude Code. Skills are organized into buckets and consumed by per-repo configuration emitted by `/setup-luizrocha-skills`.
+A collection of agent skills (slash commands and behaviors) loaded by Claude Code. Skills are organized into buckets.
 
 Based on [mattpocock/skills](https://github.com/mattpocock/skills#)
 
 ## Language
-
-**Issue tracker**:
-The tool that hosts a repo's issues — GitHub Issues, Linear, a local `.scratch/` markdown convention, or similar. Skills like `to-issues`, `to-spec`, and `triage` read from and write to it.
-_Avoid_: backlog manager, backlog backend, issue host
-
-**Issue**:
-A single tracked unit of work inside an **Issue tracker** — a bug, task, spec, or slice produced by `to-issues`.
-_Avoid_: ticket (use only when quoting external systems that call them tickets)
-
-**Triage role**:
-A canonical state-machine label applied to an **Issue** during triage (e.g. `needs-triage`, `ready-for-afk`). Each role maps to a real label string in the **Issue tracker** via `docs/agents/triage-labels.md`.
 
 **Link kind**:
 What a **Link** is to the user: preview, prototype, doc, tool or service; an old `dev` or `page` row is read as one when shown.
@@ -51,7 +40,7 @@ Something unfinished: a thread, a question, or a task that waits on someone. A w
 _Avoid_: open thread, open note, todo
 
 **Owner**:
-The record that holds a **Work item** until it is done: a handoff, a `fleet msg` thread, or an **Issue**.
+The record that holds a **Work item** until it is done: a handoff, a `fleet msg` thread, or an issue in the repo's tracker.
 
 **History**:
 What happened in a session, turn by turn. tape records history; memo does not.
@@ -131,8 +120,6 @@ To open a **Summary** into the notes and summaries it stands for.
 
 ## Relationships
 
-- An **Issue tracker** holds many **Issues**
-- An **Issue** carries one **Triage role** at a time
 - A **Note** belongs to exactly one **Scope**, and a **Store** holds the notes of one scope
 - A session reads the **Repo scope** of its repository, the **Machine scope** of its computer, the **Group scope** of every **Group** that contains its repository, and the **User scope**
 - A **Group** contains one or more repositories, and a repository is in zero, one or two groups
@@ -143,8 +130,6 @@ To open a **Summary** into the notes and summaries it stands for.
 
 ## Flagged ambiguities
 
-- "backlog" was previously used to mean both the *tool* hosting issues and the *body of work* inside it — resolved: the tool is the **Issue tracker**; "backlog" is no longer used as a domain term.
-- "backlog backend" / "backlog manager" — resolved: collapsed into **Issue tracker**.
 - "open thread" was a kind of memo note for unfinished work. Resolved: unfinished work is a **Work item** with an **Owner**, and memo holds only **Knowledge**.
 - "global" meant both facts about Luiz and facts about several repositories. Resolved: **User scope** and **Group scope** are separate, and "global" is no longer a scope.
 - "wake" and "brief" named the text read at session start, with and without a size limit. Resolved: the text is the **Start read**, and it always has a **Budget**.

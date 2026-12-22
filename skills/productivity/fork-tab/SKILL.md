@@ -1,6 +1,6 @@
 ---
 name: fork-tab
-description: "Hand an idea the session drifted onto to the lane that owns it, else fork it to a fresh tuca-mode agent in its own Rex tab and jj workspace, or work that needs a design first to a designer, then resume. Use for /fork-tab, off-task drift, or \"spin this off\"."
+description: "Hand an idea the session drifted onto to the lane that owns it, else fork it to a fresh agent in its own Rex tab and jj workspace, or work that needs a design first to a designer, then resume. Use for /fork-tab, off-task drift, or \"spin this off\"."
 argument-hint: "[the new idea, in a few words]"
 ---
 
@@ -23,5 +23,5 @@ The session works on A; B came up. Give B to a fresh agent in a tab beside this 
    - `end`: whether it may land on its own (only when Luiz said so; else it asks him first); a release, if any, asks him only through `fleet approval request` (fleet's pool-run), never a decide first; then `work-end <slug>`, `fleet agent deliver`, `fleet suspend me`.
    - `waits`, `next`: when B is one piece of a design.
    Point at files; paste nothing a path carries; no secrets.
-5. **Start**: `fleet agent start <slug> --dir <workspace> --model --effort` (the class's row) `[--waits <change>] --about "<scope, one line>" --handoff <file> --opening "/tstack:tuca-mode Continue the work in <file>."` B needs a design Luiz approves first → open with `/tstack:designer <file>`, on the Designer row. `fleet help agent start` is the manual.
+5. **Start**: `fleet agent start <slug> --dir <workspace> --model --effort` (the class's row) `[--waits <change>] --about "<scope, one line>" --handoff <file> --opening "Continue the work in <file>."` B needs a design Luiz approves first → open with `/tstack:designer <file>`, on the Designer row. `fleet help agent start` is the manual.
 6. **Back to A**: reply with the tab and handoff (or the owner and the ask), the files that moved, and A's next step. Then continue A.

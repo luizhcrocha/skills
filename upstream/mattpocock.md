@@ -23,6 +23,7 @@ Seed: abeeaf95660ba9e8b7c753eb38f441ca707a8823
 | writing-for-agents is not taken; our old copy sits in skills/deprecated/writing-for-agents (Luiz) | 2026-11-20 | dropped |
 | tdd, teach and wait-what are read from the mirror only (Luiz) | 2026-11-20 | pstack's tdd, teach and bro are ours instead |
 | No ADRs: a decision goes to memo or the change's description (Luiz) | 2026-11-20 | tstack keeps no ADRs |
+| Only implement, prototype, research and handoff are still ours; the rest is ignored in upstreams.toml, and `—` in a review row below may be a skill cut since (Luiz) | 2026-12-22 | tstack keeps only what is about the fleet |
 
 ## Names
 
@@ -32,9 +33,9 @@ Seed: abeeaf95660ba9e8b7c753eb38f441ca707a8823
 | codebase-design | none: tstack dropped it (Luiz, 2026-11-20); the terms the text lists are enough |
 | GLOSSARY.md | CONTEXT.md |
 | GLOSSARY-MAP.md | CONTEXT-MAP.md |
-| setup-matt-pocock-skills | tstack:setup-luizrocha-skills |
-| to-tickets | to-issues |
-| zoom-out | tstack:how |
+| setup-matt-pocock-skills | none: cut (Luiz, 2026-12-22) |
+| to-tickets | none: to-issues, cut (Luiz, 2026-12-22) |
+| zoom-out | none: how, cut (Luiz, 2026-12-22) |
 | ADR | none: tstack keeps no ADRs (Luiz, 2026-11-20); a decision goes to memo or the change's description |
 | ADRs | none: tstack keeps no ADRs (Luiz, 2026-11-20); a decision goes to memo or the change's description |
 | docs/adr | none: tstack keeps no ADRs (Luiz, 2026-11-20); a decision goes to memo or the change's description |
@@ -43,29 +44,29 @@ Seed: abeeaf95660ba9e8b7c753eb38f441ca707a8823
 
 | commit | upstream change | ours | verdict | where or why |
 |---|---|---|---|---|
-| 2b7ab8c | domain-modeling: bold other glossary terms inside a definition | domain-modeling | taken | GLOSSARY-FORMAT.md § Rules and the example |
-| 8755a4c | domain-modeling: what happens to an ADR when the code moves on | domain-modeling | discarded | rule: no ADRs |
-| 64dedfb | domain-modeling, setup: link to Fowler's bounded context page | domain-modeling | taken | SKILL.md § File structure; the setup half has no line of ours |
-| 72188b2 | grilling: stop asking questions while sub-agents explore | grilling | taken | SKILL.md: "Don't block on it" goes |
-| 1fffdf0 | grilling: done means every fact looked up | grilling | taken | SKILL.md, last paragraph |
+| 2b7ab8c | domain-modeling: bold other glossary terms inside a definition | — | taken | GLOSSARY-FORMAT.md § Rules and the example |
+| 8755a4c | domain-modeling: what happens to an ADR when the code moves on | — | discarded | rule: no ADRs |
+| 64dedfb | domain-modeling, setup: link to Fowler's bounded context page | — | taken | SKILL.md § File structure; the setup half has no line of ours |
+| 72188b2 | grilling: stop asking questions while sub-agents explore | — | taken | SKILL.md: "Don't block on it" goes |
+| 1fffdf0 | grilling: done means every fact looked up | — | taken | SKILL.md, last paragraph |
 | 4536c43 | handoff: date the document, warn that its claims may be stale | handoff | adapted | dated header and the warning; the path stays work/<slug>, the state names jj and fleet |
 | fe3b143 | implement: commit before calling code-review | implement | discarded | rule: code-review is not taken; ours records jj changes and has no review step |
 | f56eded | implement: fetch a ticket's spec along with the ticket | implement | taken | SKILL.md, second paragraph |
-| 1429e4d | improve-codebase-architecture: load domain-modeling before grilling | improve-codebase-architecture | taken | SKILL.md § 3. Grilling loop |
+| 1429e4d | improve-codebase-architecture: load domain-modeling before grilling | — | taken | SKILL.md § 3. Grilling loop |
 | 328fd0e | prototype: cut the branch summaries so the agent reads the branch file | prototype | adapted | cut; our no-project sentence moves to UI.md § Sub-shape B |
-| 793bb19 | code-review: review uncommitted work too | review | discarded | rule: code-review is not taken; our review diffs @, which holds it |
-| 9223538 | to-tickets: name the parent issue's title in a ticket's Parent section | to-issues | taken | SKILL.md, issue template § Parent |
-| 70c7fbb | to-tickets: Parent reworded | to-issues | taken | SKILL.md, issue template § Parent |
-| 255351f | to-tickets: omit the Parent section when there is no parent issue | to-issues | taken | SKILL.md, issue template: Parent (optional) |
+| 793bb19 | code-review: review uncommitted work too | — | discarded | rule: code-review is not taken; our review diffs @, which holds it |
+| 9223538 | to-tickets: name the parent issue's title in a ticket's Parent section | — | taken | SKILL.md, issue template § Parent |
+| 70c7fbb | to-tickets: Parent reworded | — | taken | SKILL.md, issue template § Parent |
+| 255351f | to-tickets: omit the Parent section when there is no parent issue | — | taken | SKILL.md, issue template: Parent (optional) |
 | 3e16bfa | teach: remove orphaned GLOSSARY-FORMAT.md | — | discarded | rule: teach is read from the mirror only; pstack's teach keeps GLOSSARY.md |
-| e4d08bb | wizard: survive terminals without dim text | wizard | taken | template.sh |
+| e4d08bb | wizard: survive terminals without dim text | — | taken | template.sh |
 | 58af1d7 | implement-spec: comment the review reports on the PR | — | discarded | implement-spec ignored: tuca-mode and swarm run a spec's tickets |
 | bc50b96 | implement-spec: rewrite the PR body before marking it ready | — | discarded | implement-spec ignored |
 | f72828b | implement-spec: delegate all hands-on work, including debugging | — | discarded | implement-spec ignored |
 | b6bfc4e | retro: scope the style guide to steering files | — | discarded | retro ignored: it calls writing-for-agents, which we dropped |
 | e007eb3 | wayfinder: let the prototype skill define prototype tickets | — | discarded | wayfinder ignored: fleet and coordinate hold multi-ticket work |
-| 9d775f4 | setup-matt-pocock-skills: GitHub frontier query reads the map's sub-issues | setup-luizrocha-skills | discarded | it serves wayfinder |
-| 12634f6 | setup-matt-pocock-skills: point GitLab repos at pr for merge requests | setup-luizrocha-skills | discarded | no pr skill of ours |
-| 1f8d61c | setup-matt-pocock-skills: stop listing the skills that read the config | setup-luizrocha-skills | taken | SKILL.md § 5 Done |
-| 3de4df8 | setup-matt-pocock-skills: offer GLOSSARY-MAP by bounded context | setup-luizrocha-skills | adapted | § 1 Explore and Section C; CONTEXT-MAP.md stays our name |
-| 0cd50eb | setup-matt-pocock-skills: drop "don't raise it" from the request-surface line | setup-luizrocha-skills | discarded | ours has no request-surface flag |
+| 9d775f4 | setup-matt-pocock-skills: GitHub frontier query reads the map's sub-issues | — | discarded | it serves wayfinder |
+| 12634f6 | setup-matt-pocock-skills: point GitLab repos at pr for merge requests | — | discarded | no pr skill of ours |
+| 1f8d61c | setup-matt-pocock-skills: stop listing the skills that read the config | — | taken | SKILL.md § 5 Done |
+| 3de4df8 | setup-matt-pocock-skills: offer GLOSSARY-MAP by bounded context | — | adapted | § 1 Explore and Section C; CONTEXT-MAP.md stays our name |
+| 0cd50eb | setup-matt-pocock-skills: drop "don't raise it" from the request-surface line | — | discarded | ours has no request-surface flag |

@@ -8,7 +8,7 @@ Seed: aaeb0ea3a0584995aa8f55ce44c6c5259414b896
 
 | rule | since | why |
 |---|---|---|
-| typescript-best-practices is not copied: it was merged into lang-ts by hand | 2026-09-30 | what was taken and rejected is in [lang-ts sources.md](../skills/engineering/lang-ts/references/sources.md#pstack-merge) |
+| typescript-best-practices is not copied: it was merged into lang-ts by hand | 2026-09-30 | what was taken and rejected is in lang-ts's history: `references/sources.md`, before 2026-12-22 |
 | lang-ts discriminates unions on `_tag`, not `kind` | 2026-09-30 | Luiz's standard (pstack merge, rejected) |
 | Expected failures are typed values: no throwing parsers, no `try/catch` around persisted-JSON parses | 2026-09-30 | Luiz's standard (pstack merge, rejected) |
 | No "earned" `as` after hand-written checks: parse with the schema; casts only for branding inside the parser, with a `SAFETY:` comment | 2026-09-30 | Luiz's standard (pstack merge, rejected) |

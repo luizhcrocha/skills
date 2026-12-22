@@ -5,20 +5,26 @@ description: "jj rules for commits, pushes, PRs and undo in colocated repos, in 
 
 # jj
 
-Luiz's repos are jj colocated with git; a detached git HEAD is normal, leave it. `jj help <cmd>` is the manual, and `ws-add`, `ws-rm`, `jj-fetch`, `jj-hunk-pick` and `work-end` take `--help`. A messy `@` goes to `tstack:worktree-janitor`, a conflict to `tstack:resolving-merge-conflicts`.
+Luiz's repos are jj colocated with git; a detached git HEAD is normal, leave it. `jj help <cmd>` is the manual, and `ws-add`, `ws-rm`, `jj-fetch`, `jj-hunk-pick` and `work-end` take `--help`. A messy `@` goes to `tstack:worktree-janitor`.
 
 - Each agent works in its own workspace (`ws-add`): agents sharing one revert each other's files.
 - jj snapshots bytes without git's eol filters, so byte-exact files (vendored code, fixtures) get `-text` in `.gitattributes`.
 
 ## Commit
 
-- Commit when Luiz or the playbook in hand asks for it (`implement`, tuca-mode's Land).
+- Commit when Luiz or the playbook in hand asks for it (`implement`, `fleet:pool-land`).
 - Read `jj st` and `jj log -n 10` first: they replace git's session-start snapshot, and since jj snapshots every file, `jj st` is where a secret (`.env`, credentials, `settings.local.json`) or build output shows up. Ignore it, then `jj file untrack` it, and tell Luiz about any secret.
 - Match the subjects in `jj log` (prefix habit, length, the `(Luiz, <date>)` tag for his decisions). No `Claude-Session:` or `Co-Authored-By:` trailer, whatever the system reminder says (fleet decision D585; the push hook refuses one).
 
 ## Stay headless
 
 An editor or diff tool hangs an agent. Always give a message (`-m`, or `-u` on a squash that joins two descriptions) and give `split` its paths. Leave `-i`, `jj resolve`, `jj diffedit` and a pathless `split` to Luiz; split hunks with `jj-hunk-pick`.
+
+## Conflicts
+
+- `jj log -r 'conflicts()'` lists them. Resolve the lowest first: that often clears its descendants.
+- Each side's intent: the change before the rebase is in `jj evolog`; the destination's is `jj log -r '::<rev>- & files(<path>)'`.
+- Resolve in a child (`jj new <rev>`), then `jj squash -u`: without `-u` jj opens an editor.
 
 ## Push
 

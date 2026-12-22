@@ -1,3 +1,0 @@
-interface:
-  display_name: "Codebase Design"
-  short_description: "Deep-module design: call sites, primitives, data shapes, core"

@@ -22,4 +22,4 @@ If the user passed arguments, treat them as a description of what the next sessi
 
 If the next session must wait for something, make its first step a wait fleet can see, never "held until X" in prose: `fleet msg wait landed <full change id>` (a short id stops resolving once the change is hidden), `fleet msg wait deploy <app> --at <commit>`, or `fleet msg sub on.check.<agent>.<name> --once` for another agent's check.
 
-The records stay. The session that finishes the work ends the folder with `work-end <slug>` (`--help` is the manual), as fork-tab's `end` does. Read its `--dry-run` list first: move a record it would remove to a `.md`, and `--remove` any client data it would keep. A folder whose work was dropped goes to tuca-mode's workspace-prune sweep.
+The records stay. The session that finishes the work ends the folder with `work-end <slug>` (`--help` is the manual), as fork-tab's `end` does. Read its `--dry-run` list first: move a record it would remove to a `.md`, and `--remove` any client data it would keep. A folder whose work was dropped goes to `fleet sweep`.
