@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import socket
@@ -255,6 +256,35 @@ class PeekTest(unittest.TestCase):
         self.peek("refresh")
         self.assertIsNotNone(old.poll(), "the old build still runs")
         self.assertIn(b"Title", self.get(url)[2])
+
+    def shown_by(self, url):
+        base, entry, _ = url.rsplit("/", 2)
+        status, _, body = self.get(f"{base}/_peek/by/{entry}")
+        return json.loads(body)["session"] if status == 200 else status
+
+    def test_a_file_says_which_session_showed_it_last(self):
+        first, second = "ae588ddf-6436-42bd-ae49-600d7bf23278", "2cd6938b-c001-47bf-a36f-83adce5d1129"
+        self.env.pop("CLAUDE_CODE_SESSION_ID", None)
+        [url] = self.peek(str(self.doc))
+        self.assertEqual(self.shown_by(url), 404)
+        self.env["CLAUDE_CODE_SESSION_ID"] = first
+        self.peek(str(self.doc))
+        self.assertEqual(self.shown_by(url), first)
+        del self.env["CLAUDE_CODE_SESSION_ID"]
+        self.peek(str(self.doc))
+        self.assertEqual(self.shown_by(url), first, "a run outside a session erased it")
+        self.env["CLAUDE_CODE_SESSION_ID"] = second
+        self.peek(str(self.doc))
+        self.assertEqual(self.shown_by(url), second)
+        self.assertIn(url, self.peek("ls"))
+
+    def test_only_a_record_is_read_by_its_id(self):
+        self.env["CLAUDE_CODE_SESSION_ID"] = "../not a session"
+        [url] = self.peek(str(self.doc))
+        self.assertEqual(self.shown_by(url), 404)
+        base = url.rsplit("/", 2)[0]
+        for entry in ("", "../server.pid", "..%2fserver.pid", "0123456789", "0123456789/x"):
+            self.assertEqual(self.get(f"{base}/_peek/by/{entry}")[0], 404, entry)
 
     def test_only_peeked_files_are_served(self):
         [url] = self.peek(str(self.doc))

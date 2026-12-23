@@ -19,9 +19,11 @@ Each file gets <state>/files/<id>/<name>, a symlink to its absolute path, where
 <id> is a hash of that path: the same file keeps the same URL, and the link
 shows its current content. The server answers only for those links, on
 127.0.0.1, and `tailscale serve` publishes it to the tailnet, never to the
-internet. Quick Look renders only HTML (and images) fetched from a URL; it
-refuses a PDF or an Office file as "cannot be safely displayed" (tested from
-Rex on macOS, 2026-11-16). So the server converts: Markdown to HTML through
+internet. It also says which Claude Code session last linked a file, at
+/_peek/by/<id>, so picasso takes a mark on the page to that session's agent; a
+run outside a session leaves that as it was. Quick Look renders only HTML (and
+images) fetched from a URL; it refuses a PDF or an Office file as "cannot be
+safely displayed" (tested from Rex on macOS, 2026-11-16). So the server converts: Markdown to HTML through
 pandoc, in its sandbox, so a page carries no local file the Markdown points to,
 with each ```mermaid block drawn in the page by mermaid.js (Quick Look runs it),
 and mmdr's SVG (mermaid-rs-renderer) shown until then and when mermaid.js fails;
@@ -62,6 +64,9 @@ from pathlib import Path
 PORT = int(os.environ.get("TSTACK_PEEK_PORT", "8517"))
 HEALTH = "/_peek"
 VERSION = "/_peek/version"
+BY = "/_peek/by/"
+ENTRY_ID = re.compile(r"[0-9a-f]{10}")
+SESSION_ID = re.compile(r"[A-Za-z0-9-]{1,64}")
 SELF = Path(__file__).resolve()
 BUILD = {"sha": hashlib.sha256(SELF.read_bytes()).hexdigest(), "mtime_ns": SELF.stat().st_mtime_ns}
 
@@ -89,7 +94,32 @@ def link(path):
     if target.is_symlink() or target.exists():
         target.unlink()
     target.symlink_to(source)
+    record_session(entry.name)
     return f"{entry.name}/{urllib.parse.quote(source.name + view_suffix(source))}"
+
+
+def by_dir():
+    """Beside files/, not in it: listing() takes everything there for a link."""
+    return state_dir() / "by"
+
+
+def record_session(entry):
+    """Luiz's own runs (yazi, fleet's inbox) have no session, and must not erase who showed the file."""
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    if not SESSION_ID.fullmatch(session):
+        return
+    by_dir().mkdir(parents=True, exist_ok=True)
+    (by_dir() / entry).write_text(session)
+
+
+def session_of(entry):
+    if not ENTRY_ID.fullmatch(entry):
+        return None
+    try:
+        session = (by_dir() / entry).read_text()
+    except OSError:
+        return None
+    return session if SESSION_ID.fullmatch(session) else None
 
 
 def view_suffix(source):
@@ -282,6 +312,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(200, b"peek", "text/plain")
         if self.path == VERSION:
             return self.reply(200, json.dumps({**BUILD, "pid": os.getpid()}).encode(), "application/json")
+        if self.path.startswith(BY):
+            session = session_of(self.path[len(BY):])
+            if session is None:
+                return self.reply(404, b"no record", "text/plain")
+            return self.reply(200, json.dumps({"session": session}).encode(), "application/json")
         found = resolve(self.path)
         if found is None:
             return self.reply(404, b"not peeked", "text/plain")
