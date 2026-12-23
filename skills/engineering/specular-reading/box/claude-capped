@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""claude with a cost cap: each session at most SESSION_CAP_USD, and no new session once the run has spent RUN_CAP_USD.
+The costs are Claude Code's own total_cost_usd (API prices), kept per session in SPEND_LEDGER."""
+import json, os, select, signal, subprocess, sys
+REAL = "/usr/local/bin/claude"
+argv = sys.argv[1:]
+if "--print" not in argv and "-p" not in argv:
+    os.execv(REAL, [REAL, *argv])
+ledger = os.environ.get("SPEND_LEDGER", "/work/spend.jsonl")
+run_cap = float(os.environ.get("RUN_CAP_USD", "150")); session_cap = os.environ.get("SESSION_CAP_USD", "40")
+def spent():
+    top = {}
+    try:
+        for line in open(ledger):
+            r = json.loads(line); top[r["session"]] = max(top.get(r["session"], 0.0), r["usd"])
+    except FileNotFoundError: pass
+    return sum(top.values())
+if spent() >= run_cap:
+    print(f"claude-capped: the run has spent its cap of {run_cap} USD", file=sys.stderr); sys.exit(1)
+if "--max-budget-usd" not in argv: argv = ["--max-budget-usd", session_cap, *argv]
+def put(data):
+    # The reader may share this pipe in non-blocking mode (Specular does): wait for room, never drop or die.
+    view = memoryview(data)
+    while view:
+        try: view = view[os.write(1, view):]
+        except BlockingIOError: select.select([], [1], [])
+p = subprocess.Popen([REAL, *argv], stdout=subprocess.PIPE)
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, lambda n, _f: p.send_signal(n))
+for line in p.stdout:
+    put(line)
+    if b'"total_cost_usd"' in line:
+        try:
+            r = json.loads(line)
+            if isinstance(r, dict) and "total_cost_usd" in r:
+                with open(ledger, "a") as f: f.write(json.dumps({"session": r.get("session_id", "?"), "usd": r["total_cost_usd"], "usage": r.get("usage")}) + "\n")
+        except ValueError: pass
+rc = p.wait(); sys.exit(rc if rc >= 0 else 128 - rc)

@@ -37,6 +37,7 @@ Skills I use daily for code work.
 - **[lang-go](./skills/engineering/lang-go/SKILL.md)** — Luiz's Go picks and known traps, handed over at the first `.go` edit: JetBrains' use-modern-go for idioms, the linter each repo uses, rapid, hand-written fakes, and what bites in hum and clipse.
 - **[lang-nix](./skills/engineering/lang-nix/SKILL.md)** — Luiz's Nix rules and known traps, handed over at the first `.nix` edit: latest releases, no config applied to a real machine by an agent, clan's pins, and the VM check for the dotfiles.
 - **[lang-ts](./skills/engineering/lang-ts/SKILL.md)** — Luiz's TypeScript picks and known traps, handed over at the first `.ts` edit: Vite+, Effect 4 for new code, tests on the pool, and what bites on workerd.
+- **[specular-reading](./skills/engineering/specular-reading/SKILL.md)** — Specular's guided reading of one protocol for faults, in a closed container that holds only what the repo's `.specular-reading/paths` lets in and reaches only Claude; then every suspect is checked on master. About US$ 20 a run, each with Luiz's yes and sign-in.
 - **[worktree-janitor](./skills/engineering/worktree-janitor/SKILL.md)** — Shape a messy jj `@` into a clean, described stack through the worktree-janitor agent, then audit it with `janitor-audit`: same final tree, nothing below the stack touched, and an undo that puts back this stack alone.
 - **[tuca-mode](./skills/engineering/tuca-mode/SKILL.md)** — Retired; a two-line stand-in until no open agent was started with it.
 

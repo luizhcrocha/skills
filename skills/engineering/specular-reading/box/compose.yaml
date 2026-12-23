@@ -1,0 +1,36 @@
+# No mount, no docker socket, and no route out but the proxy. box.sh sets IMAGE and NAME.
+services:
+  proxy:
+    image: ${IMAGE:?run it through box.sh}
+    user: "65534:65534"
+    command: ["node", "/opt/proxy.mjs"]
+    environment: { ALLOW: "api.anthropic.com,platform.claude.com" }
+    networks: [inside, outside]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+  box:
+    image: ${IMAGE:?run it through box.sh}
+    init: true
+    networks: [inside]
+    depends_on: [proxy]
+    environment:
+      NAME: ${NAME:?run it through box.sh}
+      HTTPS_PROXY: http://proxy:3128
+      HTTP_PROXY: http://proxy:3128
+      NO_PROXY: localhost,127.0.0.1
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      ENABLE_CLAUDEAI_MCP_SERVERS: "false"
+      DISABLE_AUTOUPDATER: "1"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 16g
+    memswap_limit: 16g
+    cpus: 6
+    pids_limit: 4096
+networks:
+  inside:
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+  outside: {}
