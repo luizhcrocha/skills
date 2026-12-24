@@ -2,7 +2,7 @@
 
 import { type Feed, feedStep } from "../../../../designer/page-kit/feed.ts";
 import { byId, esc, rich } from "../../../../designer/page-kit/html.ts";
-import type { Stamp } from "../../../../designer/page-kit/reading.ts";
+import type { Stamp } from "../../../../designer/page-kit/stamp.ts";
 import { type Ask, type Board, type Lane, type Note, type Page, type Standing, type Task, ago, charted, listed, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
 
 type Content = { readonly title: string; readonly lede?: string; readonly page?: Stamp };

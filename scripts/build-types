@@ -5,9 +5,9 @@
     build-types --check            build nothing; exit 1 naming each shell whose sources changed since it was built
 
 A type's src/ holds body.html, style.css, main.ts, schema.json and example.json. The shell is one file that loads
-nothing: the kit's fonts and styles, the type's own, its schema with the kit's shared definitions, the example as its
-content, and main.ts bundled by bun. Its first line carries the hash of all of that, which --check compares, so the
-check needs no bun and a new bun version does not fail it.
+nothing: the kit's fonts and styles, the type's own, its schema, the example as its content, and main.ts bundled by
+bun. Its first line carries the hash of all of that, which --check compares, so the check needs no bun and a new bun
+version does not fail it.
 """
 import argparse
 import base64
@@ -20,8 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 KIT = REPO / "skills/engineering/designer/page-kit"
 FONTS = (("Libre Franklin", "libre-franklin.woff2", "400 600", "normal"),
-         ("Spectral", "spectral-600.woff2", "600", "normal"),
-         ("Spectral", "spectral-500-italic.woff2", "500", "italic"))
+         ("Spectral", "spectral-600.woff2", "600", "normal"))
 PARTS = ("body.html", "style.css", "schema.json", "example.json")
 
 
@@ -51,12 +50,6 @@ def in_script(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def schema(src: Path) -> dict:
-    own = json.loads((src / "schema.json").read_text())
-    own["$defs"] = json.loads((KIT / "schema.defs.json").read_text()) | own.get("$defs", {})
-    return own
-
-
 def shell(src: Path) -> str:
     body, style = (src / "body.html").read_text(), (src / "style.css").read_text()
     faces = "".join(
@@ -78,7 +71,7 @@ def shell(src: Path) -> str:
 {style}</style>
 </head>
 <body>
-{body}<script type="application/schema+json" id="schema">{in_script(schema(src))}</script>
+{body}<script type="application/schema+json" id="schema">{in_script(json.loads((src / "schema.json").read_text()))}</script>
 <script type="application/json" id="content">{in_script(example)}</script>
 <script>{bundle}</script>
 </body>
