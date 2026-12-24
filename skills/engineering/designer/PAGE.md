@@ -4,7 +4,7 @@ Luiz reads it cold, among many agents' asks, in a 720px pane or on a phone. Judg
 
 ## Which page
 
-- **Luiz decides something**: type `page`, made for that decision by the rules in its [TYPE.md](types/page/TYPE.md). A design and an architecture are this too. When there is nothing Luiz needs to see before choosing, ask in the inbox with no page.
+- **Luiz decides something**: type `page`, made for that decision by the rules in its [TYPE.md](types/page/TYPE.md). A design and an architecture are this too. When there is nothing Luiz needs to see before choosing, ask with no page.
 - **Luiz says yes to landing work they did not follow**: type `review`. Not every land gets one.
 - **Luiz reads what research found**: type `brief`.
 - **Luiz tries a screen or an interaction and marks it**: type `prototype`.
@@ -22,8 +22,19 @@ Keep the file in the work folder. A page with client data is published with `--c
 
 ## Look at it before you send it
 
-`node <tstack>/skills/engineering/prototype/scripts/round-check.mjs --out <scratchpad>/page --page <link> --scheme light,dark --width 720,390 --full`, then Read each PNG. A `--check` with a click in it runs before the shot, so one run a choice shows what each choice does. Check it against the test at the top, fix, and look once more.
+1. `node <tstack>/skills/engineering/prototype/scripts/round-check.mjs --out <scratchpad>/page --page file://<FILE> --scheme light,dark --width 720,390 --full`, then Read each PNG. A `--check`, one JavaScript expression that ends true, can hold a click and runs before the shot, so one run a choice shows what each choice does. Check it against the test at the top, fix, and look once more.
+2. For a page Luiz answers on, `fleet page try FILE --json-file Q.json`. Q.json holds the questions alone, as `{"questions": [{"header", "question", "options": [{"label", "description"}]}]}`; `--type` and `--body` stay flags of the ask. The file it writes has the page and fleet's real strip, blocks what fleet blocks, and sends nothing. Run round-check on it at 390 without `--full`: the strip takes part of a phone's screen, more with long questions and labels, and what matters must still show above it. Then serve it with `peek`, open that URL in a headless browser (`picasso browser launch`), change what Luiz can change, and see the strip take the words.
 
-## Answers come in the inbox
+Never press Send on a page of Luiz's, in any browser: fleet can't tell you from Luiz there.
 
-The page shows the choice and the ask holds it: `fleet msg decide` carries the link and one question for each decision that is Luiz's, with the page's options in the page's words and order. A `--question` needs a `--type`, what the answer decides: `go-ahead` when there is one plan and a yes starts it, `choice` between real alternatives, `land` when finished work goes out. The answer there closes it: write each one in `notes.md`, then publish the page again with it settled.
+## Luiz answers on the page
+
+Publish first, then ask on it: `fleet msg decide --page NAME`, with one question for each decision that is Luiz's, and the page's options in the page's words and order. fleet puts a strip under the page that shows the answer and sends it. The inbox shows the same question with the page's link, and the first answer, there or on the page, closes both.
+
+- **The question alone is enough.** Its own text and options, read with no page, are enough to answer from: wherever the page doesn't show, Luiz has only them. The page helps Luiz see; a fact the answer needs is never only on it.
+- A `--question` needs a `--type`, what the answer decides: `go-ahead` when there is one plan and a yes starts it, `choice` between real alternatives, `land` when finished work goes out.
+- `--page` takes a page you wrote (type `page` or `prototype`) and plain questions. A command to run, or an option with `--runs`, is asked in the inbox with the page's link in the body. So is anything about a `review` or `brief`.
+- A page holds one open ask of yours: asking again on it takes `--replaces ID`.
+- **"Not clear: ..." is no yes.** Luiz sent that question back. Nothing it holds goes ahead: fix the page and the question by the note, publish, and ask it again on the thread.
+
+Once answered, write each answer in `notes.md`, then publish the page again with it settled. Don't tell Luiz a page is kept for good.

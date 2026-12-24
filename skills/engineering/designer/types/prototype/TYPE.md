@@ -12,7 +12,7 @@ summary: "Luiz tries something and marks it: a screen, an interaction, a look."
 
 For something Luiz tries and marks. A choice Luiz makes between answers is a [`page`](../page/TYPE.md).
 
-The page is yours whole: there is no shell. `tstack:prototype` says how to build it, and the subject says how it looks. It is one HTML file that loads nothing from outside: fonts, images and scripts are inside it, or it does not show them.
+The page is yours whole: there is no shell. `tstack:prototype` says how to build it, and the subject says how it looks. It is one HTML file that loads nothing from outside: fonts, images and scripts are inside it, or it does not show them. What a published page can't do is in the [`page`](../page/TYPE.md) type, under Publish.
 
 1. Check it at 1440 and 390, light and dark, with `tstack:prototype`'s round check.
 2. `fleet page publish NAME FILE.html --type prototype`. The link stays across rounds.

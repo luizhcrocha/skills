@@ -3,7 +3,6 @@
 import { type Feed, feedStep } from "../../../../designer/page-kit/feed.ts";
 import { byId, esc, rich } from "../../../../designer/page-kit/html.ts";
 import type { Stamp } from "../../../../designer/page-kit/reading.ts";
-import { GLYPHS } from "../../../../designer/page-kit/scene.ts";
 import { type Ask, type Board, type Lane, type Note, type Page, type Standing, type Task, ago, charted, listed, marksOf, ordered, parseBoard, placeOf, reachOf, standingOf } from "./board.ts";
 
 type Content = { readonly title: string; readonly lede?: string; readonly page?: Stamp };
@@ -16,13 +15,24 @@ const NOT_TOLD = "not told";
 let feed: Feed = { tag: "Waiting" };
 let board: Board | undefined;
 
-const glyph = (name: string, size: number): string => `<svg width="${size}" height="${size}" viewBox="-16 -16 32 32" aria-hidden="true">${GLYPHS[name] ?? ""}</svg>`;
+/** The board's marks, about 24 units wide around 0,0, drawn in currentColor. */
+const MARKS = {
+  dot: '<circle r="8" fill="currentColor"/>',
+  question: '<circle r="13" fill="currentColor"/><path d="M-4.5-3.5a4.5 4.5 0 1 1 6.6 4Q0 1.7 0 4" fill="none" stroke="var(--paper)" stroke-width="2.6" stroke-linecap="round"/><circle cy="8" r="1.7" fill="var(--paper)"/>',
+  clock: '<circle r="11" fill="var(--paper)" stroke="currentColor" stroke-width="1.7"/><path d="M0-6V0L5 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  sheet: '<path d="M-10-13H5l6 6V13H-10Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M-5-3H6M-5 2H6M-5 7H2" stroke="currentColor" stroke-width="1.5"/>',
+  check: '<circle r="12" fill="var(--paper)" stroke="currentColor" stroke-width="1.7"/><path d="M-5.5 0.5-1.5 4.5 6-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  stop: '<rect x="-7" y="-7" width="14" height="14" fill="var(--paper)" stroke="currentColor" stroke-width="2"/>',
+} as const;
+type Mark = keyof typeof MARKS;
+
+const glyph = (name: Mark, size: number): string => `<svg width="${size}" height="${size}" viewBox="-16 -16 32 32" aria-hidden="true">${MARKS[name]}</svg>`;
 const day = (at: number): string => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 const capital = (line: string): string => line.charAt(0).toUpperCase() + line.slice(1);
 const since = (at: number | undefined): string => (at === undefined ? NOT_TOLD : `<time data-at="${at}">${ago(at, Date.now())}</time>`);
 
 /** What stands at the end of a lane's line. */
-const ENDS: Readonly<Record<Standing, string>> = { waiting: "ship", working: "ship", queued: "clock", landed: "anchor", ended: "town" };
+const ENDS: Readonly<Record<Standing, Mark>> = { waiting: "dot", working: "dot", queued: "clock", landed: "check", ended: "stop" };
 
 const lanes = (all: readonly Lane[], asks: readonly Ask[], pages: readonly Page[], now: number): string => {
   const reach = reachOf(all, now);
@@ -34,13 +44,13 @@ const lanes = (all: readonly Lane[], asks: readonly Ask[], pages: readonly Page[
       const standing = standingOf(lane, asks);
       const end = x(lane.ended ?? now);
       const old = lane.since !== undefined && now - lane.since > reach;
-      const wake = lane.since === undefined ? "" : `<i class="wake${old ? " cut" : ""}" style="left:${x(lane.since)}%;right:${100 - Number(end)}%"></i>`;
+      const run = lane.since === undefined ? "" : `<i class="run${old ? " cut" : ""}" style="left:${x(lane.since)}%;right:${100 - Number(end)}%"></i>`;
       const asked = asks.filter((ask) => ask.lane === lane.lane && ask.at !== undefined);
       const made = pages.filter((page) => page.lane === lane.lane && page.at !== undefined && page.url !== undefined);
       const says = lane.ended === undefined ? `${lane.life ?? NOT_TOLD}${lane.machine ? `, on ${lane.machine}` : ""}${lane.since === undefined ? `, start ${NOT_TOLD}` : ""}` : `${standing === "landed" ? "Landed" : "Ended"} ${since(lane.ended)}`;
-      return `<li class="lane" data-standing="${standing}"><div class="who"><b>${esc(lane.lane)}</b><p class="about" title="${esc(lane.about ?? "")}">${esc(lane.about ?? NOT_TOLD)}</p><p>${lane.ended === undefined ? esc(says) : says}</p>${lane.next && lane.ended === undefined ? `<p>Next: ${rich(lane.next)}</p>` : ""}</div><div class="track">${marks.map(({ left }) => `<i class="day" style="left:${left}%"></i>`).join("")}${wake}${made
+      return `<li class="lane" data-standing="${standing}"><div class="who"><b>${esc(lane.lane)}</b><p class="about" title="${esc(lane.about ?? "")}">${esc(lane.about ?? NOT_TOLD)}</p><p>${lane.ended === undefined ? esc(says) : says}</p>${lane.next && lane.ended === undefined ? `<p>Next: ${rich(lane.next)}</p>` : ""}</div><div class="track">${marks.map(({ left }) => `<i class="day" style="left:${left}%"></i>`).join("")}${run}${made
         .map((page) => `<a class="at" style="left:${x(page.at ?? now)}%" href="${esc(page.url ?? "")}" title="${esc(page.title)}" aria-label="Page: ${esc(page.title)}">${glyph("sheet", 20)}</a>`)
-        .join("")}${asked.map((ask) => `<span class="at ask-mark" style="left:${x(ask.at ?? now)}%" title="${esc(ask.title)}">${glyph("buoy", 22)}</span>`).join("")}<span class="at end" style="--end:${end}%">${glyph(ENDS[standing], 22)}</span></div></li>`;
+        .join("")}${asked.map((ask) => `<span class="at ask-mark" style="left:${x(ask.at ?? now)}%" title="${esc(ask.title)}">${glyph("question", 22)}</span>`).join("")}<span class="at end" style="--end:${end}%">${glyph(ENDS[standing], 22)}</span></div></li>`;
     })
     .join("");
 };
@@ -122,7 +132,7 @@ const read = async (url: string): Promise<void> => {
 document.title = content.title;
 byId("title").textContent = content.title;
 byId("lede").innerHTML = rich(content.lede ?? "");
-byId("key").innerHTML = `<span>${glyph("ship", 20)}at work</span><span class="ask-mark">${glyph("buoy", 20)}a question for you</span><span>${glyph("clock", 20)}not started</span><span>${glyph("sheet", 18)}a page</span><span>${glyph("anchor", 20)}landed</span><span>${glyph("town", 20)}ended</span>`;
+byId("key").innerHTML = `<span>${glyph("dot", 20)}at work</span><span class="ask-mark">${glyph("question", 20)}a question for you</span><span>${glyph("clock", 20)}not started</span><span>${glyph("sheet", 18)}a page</span><span>${glyph("check", 20)}landed</span><span>${glyph("stop", 20)}ended</span>`;
 drawFeed();
 
 const { page } = content;

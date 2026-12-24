@@ -14,7 +14,7 @@ One page, made for one decision. No template, no house picture, no house layout:
 
 ## Find what makes it hard
 
-Before any drawing, finish this sentence in one line: "Luiz can't choose yet because Luiz can't see ____." It names something real: how long something takes, which items fall on which side, what the customer would read, how a cost grows. If you can't finish it, ask in the inbox with no page.
+Before any drawing, finish this sentence in one line: "Luiz can't choose yet because Luiz can't see ____." It names something real: how long something takes, which items fall on which side, what the customer would read, how a cost grows. If you can't finish it, ask with no page.
 
 ## Make that visible
 
@@ -40,9 +40,16 @@ Several questions at once: each is shown on the thing it changes, and none is dr
 
 ## How Luiz answers
 
-In the inbox, not on the page: the ask carries the page's link and the same options, in the same words and order. The page has no send button and no box to type in, and says that the answer goes in the inbox.
+In a strip that fleet puts under the page. It shows the exact words that will be recorded, starts at your pick, takes Luiz's own words, has "This isn't clear", and is the only thing that sends. Your page only proposes words to it. Build no send button and no free-text box of your own, and don't repeat the strip's words on the page.
 
-Where Luiz can change something, the page shows the answer that makes in one plain line, for Luiz to type or copy into the inbox. Each question has a line of its own, since the inbox takes one answer a question. It starts at your pick, or says "nothing chosen yet" when you have none. When it equals an option, it is that option's words. The words must make sense alone, a month later: "Wait 3 seconds before the message", never "Option B".
+fleet puts `window.fleet` in the page:
+
+- `fleet.propose(header, words)` puts words in the strip for the question with that `--header`: an option's label, without its "(Recommended)", when it equals one, else other plain text, at most 600 characters. Call it when Luiz changes something, not at load, where the strip already has your pick. While Luiz's own words stand in the strip, or all the words are open there to read, a proposal waits: never say on the page that a press there changed the answer.
+- `fleet.on(fn)` calls `fn({ questions })` at load and each time Luiz changes something in the strip. Each question has `q` (its header), `question`, `options`, `pick`, `now` (the strip's words) and `status`. Show `now` on the page when it is something the page can show; Luiz's own words may not be. `status` is `open`; `back` (Luiz says it isn't clear, and can take that back until it is sent); `answered`; or `inbox` (it is answered there). On the last two, no control for that question looks live. Your own proposals don't come back, so draw those yourself.
+
+Write `window.fleet?.`: the file opened by itself has none.
+
+The words must make sense alone, a month later: "Wait 3 seconds before the message", never "Option B". The question must too, with no page beside it: [PAGE.md](../../PAGE.md) says how to ask.
 
 Once answered, publish the page again with the answer in it and no control that looks live.
 
@@ -54,4 +61,6 @@ It works at 390px and at 720px with no sideways scroll, in light and dark (`colo
 
 ## Publish
 
-One HTML file that loads nothing from outside; system fonts are fine. It begins `<!doctype html>`, `<html>`, `<head>`, `<meta charset="utf-8">`, in that order, and has a `<title>`. Then `fleet page publish NAME FILE.html --type page`; without `fleet page`, or with no lane, serve the file with `peek`.
+One HTML file that loads nothing from outside; system fonts are fine. It begins `<!doctype html>`, `<html>`, `<head>`, `<meta charset="utf-8">`, in that order, and has a `<title>` and `<meta name="viewport" content="width=device-width, initial-scale=1">`. These do nothing in a published page, with no error Luiz would see: `onclick=` and every other inline handler (use `addEventListener`), a script that a script writes, `window.open` (use a link with `target="_blank"`), and `fetch`. `localStorage` throws there, which stops your script.
+
+Try it as [PAGE.md](../../PAGE.md) says, then `fleet page publish NAME FILE.html --type page`, then ask on it. Without `fleet page`, or with no lane, serve the file with `peek`: it has no strip then, so the page says that the answer goes where you asked.
