@@ -14,6 +14,10 @@ Luiz reads it cold, among many agents' asks, in a 720px pane or on a phone. Judg
 
 Keep the file in the work folder. A page with client data is published with `--client-data`.
 
+## What it is for comes first
+
+The page and the question open on what Luiz wants the thing for, in their words where you have them. A risk comes after, weighed against that (mJYQEJ).
+
 ## Words and numbers
 
 - A heading says its point ("A write lands once, even after a retry"), never a topic ("Claims"). Each fact appears once.
