@@ -13,6 +13,7 @@ The design is fixed. When the structure can't hold one of its rules, go back to 
 - **Failure**: for each part, what happens when it is down, late, or runs twice, and who finds out.
 - **Modules**: the map of packages and what each hides.
 - **Operation**: signals and alerts, deploy and rollback, migration from what runs today, cost.
+- **Lab**, for what an agent, a model or a rule does ([LAB.md](LAB.md)): each part's pass rule, its examples, who writes the right answers, the most it may spend. They are on the page, and Luiz's yes to the architecture covers them.
 
 Sketch two really different structures, as [SKILL.md](SKILL.md) says. Replay the design's real cases through the one you pick, one at an edge. Every number is sourced, measured or labelled a guess. An advisor (Decider, [models.md](../../../docs/models.md)) attacks it before the ask.
 

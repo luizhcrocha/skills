@@ -63,7 +63,8 @@ Work goes from design (`designer`) to architecture (`architect`'s FROM-DESIGN.md
 |---|---|
 | No settled design: its purpose, primitives or look are still open | a Designer (`--opening "/tstack:designer <handoff>"`, the Designer row of [models.md](../../../docs/models.md)), which carries on to architecture and code |
 | A design, but its shapes across packages or functions are open | an Implementer whose brief starts with `architect` |
-| Both | an Implementer, `--class spec-to-code` |
+| Both, and it is what an agent, a model or a rule does, in a project with a lab, with no mark of Luiz's yet | a lane that tries it there, then the lane that builds, started `--after` it ([LAB.md](../architect/LAB.md)) |
+| Both, otherwise | an Implementer, `--class spec-to-code` |
 
 - **Judge what is settled by the part, not the document.** A ruling or a map can fix some shapes and leave others open: how a screen looks, how a judge decides, where a new fact is stored. A part it leaves open still needs its design step.
 - **UI** goes to a Designer whose prototype Luiz marks, unless its look is already settled.
