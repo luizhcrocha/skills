@@ -5,7 +5,7 @@ until: decision
 scope: lane
 act: pick
 content: html
-summary: Luiz decides something, on a page made for that one decision.
+summary: What Luiz decides, says yes to or reads, on a page made for that one thing.
 ---
 
 # Page

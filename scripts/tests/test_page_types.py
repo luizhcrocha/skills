@@ -32,7 +32,7 @@ def with_shell() -> list[tuple[str, Path]]:
 
 class PageTypes(unittest.TestCase):
     def test_the_types_there_are(self):
-        self.assertEqual(set(TYPES), {"brief", "crew-board", "page", "prototype", "review"})
+        self.assertEqual(set(TYPES), {"crew-board", "page", "prototype"})
 
     def test_front_matter_has_the_contracts_keys_and_values(self):
         for name, folder in TYPES.items():

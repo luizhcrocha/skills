@@ -5,8 +5,8 @@ Luiz reads it cold, among many agents' asks, in a 720px pane or on a phone. Judg
 ## Which page
 
 - **Luiz decides something**: type `page`, made for that decision by the rules in its [TYPE.md](types/page/TYPE.md). A design and an architecture are this too. When there is nothing Luiz needs to see before choosing, ask with no page.
-- **Luiz says yes to landing work they did not follow**: type `review`. Not every land gets one.
-- **Luiz reads what research found**: type `brief`.
+- **Luiz says yes to landing or releasing work they did not follow**: type `page` too. Not every land gets one. In any form, it shows what could go wrong for Luiz and the proof for each risk (what was run and what it showed, never "tests pass"; another agent's run counts once you have read its log), what was not checked, and how to undo it, with what is lost on the way.
+- **Luiz reads what research found**: type `page` too. In any form, it shows how well each finding is supported (measured, read at its source, or only reported, and what stands against it) and what is still open.
 - **Luiz tries a screen or an interaction and marks it**: type `prototype`.
 - **You explain something, with no choice in it**: type `page` too, made for the one thing that is hard to see.
 
@@ -23,7 +23,7 @@ Keep the file in the work folder. A page with client data is published with `--c
 ## Look at it before you send it
 
 1. `node <tstack>/skills/engineering/prototype/scripts/round-check.mjs --out <scratchpad>/page --page file://<FILE> --scheme light,dark --width 720,390 --full`, then Read each PNG. A `--check`, one JavaScript expression that ends true, can hold a click and runs before the shot, so one run a choice shows what each choice does. Check it against the test at the top, fix, and look once more.
-2. For a page Luiz answers on, `fleet page try FILE --json-file Q.json`. Q.json holds the questions alone, as `{"questions": [{"header", "question", "options": [{"label", "description"}]}]}`; `--type` and `--body` stay flags of the ask. The file it writes has the page and fleet's real strip, blocks what fleet blocks, and sends nothing. Run round-check on it at 390 without `--full`: the strip takes part of a phone's screen, more with long questions and labels, and what matters must still show above it. Then serve it with `peek`, open that URL in a headless browser (`picasso browser launch`), change what Luiz can change, and see the strip take the words.
+2. For a page Luiz answers on, `fleet page try FILE --json-file Q.json`. Q.json holds the questions alone, as `{"questions": [{"header", "question", "multiSelect": false, "options": [{"label", "description"}]}]}`; `--type` and `--body` stay flags of the ask. The file it writes has the page and fleet's real strip, blocks what fleet blocks, and sends nothing. Run round-check on it at 390 without `--full`: the strip takes part of a phone's screen, more with long questions and labels, and what matters must still show above it. Then serve it with `peek`, open that URL in a headless browser (`picasso browser launch`), change what Luiz can change, and see the strip take the words.
 
 Never press Send on a page of Luiz's, in any browser: fleet can't tell you from Luiz there.
 
@@ -33,7 +33,8 @@ Publish first, then ask on it: `fleet msg decide --page NAME`, with one question
 
 - **The question alone is enough.** Its own text and options, read with no page, are enough to answer from: wherever the page doesn't show, Luiz has only them. The page helps Luiz see; a fact the answer needs is never only on it.
 - A `--question` needs a `--type`, what the answer decides: `go-ahead` when there is one plan and a yes starts it, `choice` between real alternatives, `land` when finished work goes out.
-- `--page` takes a page you wrote (type `page` or `prototype`) and plain questions. A command to run, or an option with `--runs`, is asked in the inbox with the page's link in the body. So is anything about a `review` or `brief`.
+- `--page` takes a page you wrote (type `page` or `prototype`) and plain questions. A command to run, or an option with `--runs`, is asked in the inbox with the page's link in the body.
+- **Only a yes to land or release** is not asked on the page: its link goes in the file you give `fleet land --ask`, or in the release's `--why`. If the change moves after that, publish the page again and say on the ask's thread what changed: the yes was to what the page showed.
 - A page holds one open ask of yours: asking again on it takes `--replaces ID`.
 - **"Not clear: ..." is no yes.** Luiz sent that question back. Nothing it holds goes ahead: fix the page and the question by the note, publish, and ask it again on the thread.
 

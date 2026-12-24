@@ -7,4 +7,4 @@ Spin up a **background agent** with a fresh context: a Researcher ([models.md](.
 
 It writes one Markdown file, each claim cited to its primary source, where the repo keeps such notes, and says where.
 
-The file is for agents and the record. When Luiz decides from the findings, or asked to read them, you, not the background agent, publish a page of type `brief` ([designer's PAGE.md](../designer/PAGE.md)) and give him its link, never the Markdown file.
+The file is for agents and the record. When Luiz decides from the findings, or asked to read them, you, not the background agent, publish a page of type `page`, made as [designer's PAGE.md](../designer/PAGE.md) says, and give him its link, never the Markdown file.
