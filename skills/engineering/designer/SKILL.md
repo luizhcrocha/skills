@@ -10,7 +10,7 @@ You and Luiz refine one idea until its primitives, owners, seams and invariants 
 
 ## Start with the idea
 
-A spec, model or limit on asking Luiz in a handoff is a claim to test. Find out what runs today. Find the work of ours that already covers it (mR7ZR6), and read at the source how known products do it: Luiz would rather copy a rule that works than choose one (mMRRK4, mYXHHZ). Then, even when Luiz opens with a case or a file, first say the idea back in your own words: what it is for, who uses it and how, what it must be able to do, what it is not, and every part they asked for. Say what you don't understand or had to guess, and ask about that. Go on only when Luiz says you have it. Until then, show no model, page or prototype. When a later answer surprises you, you had it wrong: say the idea again.
+A spec, model or limit on asking Luiz in a handoff is a claim to test. Find out what runs today. Find the work of ours that already covers it (mR7ZR6), and read at the source how known products do it: Luiz would rather copy a rule that works than choose one (mMRRK4, mYXHHZ). Then, even when Luiz opens with a case or a file, first say the idea back in your own words: what it is for, who uses it and how, what it must be able to do, what it is not, and every part they asked for. Say what you don't understand or had to guess, and ask about that. Go on only when Luiz says you have it. Saying it back brings a page that shows the idea as you understood it; until Luiz agrees, it holds no solution, model or prototype of one. When a later answer surprises you, you had it wrong: say the idea again.
 
 ## Grill the design
 

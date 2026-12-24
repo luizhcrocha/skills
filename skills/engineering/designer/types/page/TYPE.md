@@ -14,7 +14,7 @@ One page, made for one decision. No template, no house picture, no house layout:
 
 ## Find what makes it hard
 
-Before any drawing, finish this sentence in one line: "Luiz can't choose yet because Luiz can't see ____." It names something real: how long something takes, which items fall on which side, what the customer would read, how a cost grows. If you can't finish it, ask with no page.
+Before any drawing, finish this sentence in one line: "Luiz can't choose yet because Luiz can't see ____." It names something real: how long something takes, which items fall on which side, what the customer would read, how a cost grows. If you can't finish it for an act, a fact or a check, ask with no page. For an idea, a design, a plan, versions to pick or a rule that lasts, the question isn't ready: work on it until you can, or give a reason [PAGE.md](../../PAGE.md) takes.
 
 ## Make that visible
 
