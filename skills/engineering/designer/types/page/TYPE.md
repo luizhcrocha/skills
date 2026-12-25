@@ -18,7 +18,7 @@ Before any drawing, finish this sentence in one line: "Luiz can't choose yet bec
 
 ## Make that visible
 
-Build the one thing that lets Luiz see it, and give it most of the first screen. Pick the form from the thing itself:
+Build the one thing that lets Luiz see it, and give it most of the first screen. When the answers differ in what happens or in how something looks, a page only to read is not enough: Luiz presses or changes something real and sees what each answer does with it. When nothing can be tried, the question says why. Pick the form from the thing itself:
 
 - It is felt (a wait, a motion, an order of events): let Luiz play it.
 - It is words (a message, a rule, an answer): show the real words of each choice, side by side.

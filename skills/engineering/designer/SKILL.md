@@ -37,7 +37,7 @@ The page and the ask name no host, runtime, database, table, library, API addres
 
 ## Prototype
 
-Optional, once the idea is refined: a quick one (`tstack:prototype`) on their real case. Open it from their link first. Luiz marks it, you evolve it and the design. Test a mark that changes the design like any answer.
+When people or agents will use the thing, the design's page holds something Luiz can try, once the idea is refined and before you ask for the yes: a quick prototype (`tstack:prototype`) on their real case. For a screen, that is the screen. For a rule or a mechanism, it is a real situation Luiz changes, to see what the design does in it. When nothing can be tried, the question says so on top, and why. Open it from their link first. Luiz marks it, you evolve it and the design. Test a mark that changes the design like any answer.
 
 ## Close
 
