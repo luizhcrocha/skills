@@ -4,7 +4,7 @@ Luiz reads it cold, among many agents' asks, in a 720px pane or on a phone. Judg
 
 ## Which page
 
-- **Luiz decides something**: type `page`, made for that decision by the rules in its [TYPE.md](types/page/TYPE.md). A design and an architecture are this too. An idea said back, a design, a plan, versions to pick and a rule that lasts always bring one. Only a reason at the top of the question stands in for it: it can't wait (what breaks, and when), it can't be made (what you tried) or, for a rule that lasts, there is nothing to see (why). For an act, a fact or a check, when there is nothing Luiz needs to see before choosing, ask with no page.
+- **Luiz decides something**: type `page`, made for that decision by the rules in its [TYPE.md](types/page/TYPE.md). A design and an architecture are this too. `fleet help msg decide` says which questions always bring one and which reasons stand in for it. For the others, when there is nothing Luiz needs to see before choosing, ask with no page.
 - **Luiz says yes to landing or releasing work they did not follow**: type `page` too. Not every land gets one. In any form, it shows what could go wrong for Luiz and the proof for each risk (what was run and what it showed, never "tests pass"; another agent's run counts once you have read its log), what was not checked, and how to undo it, with what is lost on the way.
 - **Luiz reads what research found**: type `page` too. In any form, it shows how well each finding is supported (measured, read at its source, or only reported, and what stands against it) and what is still open.
 - **Luiz tries a screen or an interaction and marks it**: type `prototype`.
