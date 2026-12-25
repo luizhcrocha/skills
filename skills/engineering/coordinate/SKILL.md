@@ -17,7 +17,7 @@ When Luiz asks you to set up a crew or a captain, you are its setup agent, not i
 1. **Choose, don't ask.** The run's body names your picks, and he corrects any of them by answering no.
    - The crew's name, for its domain (`court-coverage`), never `fleet` alone: that is one letter from the `fleets` broadcast. The captain is `cap-<crew>`.
    - The lanes that join now, which exist. The captain starts the others itself.
-   - The charter, from what Luiz said, each rule citing his message id. His run adopts it.
+   - The charter, from what Luiz said, each rule citing his message id. His run adopts it. `fleet crew new` takes no `--page`: make the page The charter asks for, and put its link first in the opening, which he reads with the run.
 2. **Make the captain's workspace**, from trunk, so it holds no work: `jj-fetch -R ~/repos/<owner>/<repo>`, then `ws-add cap-<crew> -r 'trunk()'` in that repo.
 3. **Send the run**, then `fleet msg wait` on the decision it prints:
 
@@ -49,7 +49,7 @@ A ruling holds until every lane it binds has ended or Luiz overrules it, which i
 
 ## The charter
 
-The crew's objective, what done is, what is out, and the rules in force. You draft it, Luiz adopts it: `fleet crew charter <crew> "objective: ...\ndone: ...\nout: ...\nrules: ... (mXXXXX)"`. Draft a new one when he changes the objective or a rule. Each rule cites his message; never add one he did not say.
+The crew's objective, what done is, what is out, and the rules in force. You draft it, Luiz adopts it: `fleet crew charter <crew> "objective: ...\ndone: ...\nout: ...\nrules: ... (mXXXXX)" --page <name>`. The page is made for this charter ([designer's PAGE.md](../designer/PAGE.md)): it takes real work of the crew's and lets Luiz switch between the charter in force, or none, and yours, to see what each does to it. When no page can be made, `--unshown` says why, in your own words. Draft a new one when he changes the objective or a rule. Each rule cites his message; never add one he did not say.
 
 ## Place work
 
