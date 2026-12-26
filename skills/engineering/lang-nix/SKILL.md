@@ -10,7 +10,7 @@ paths: ["**/*.nix", "**/flake.lock", "**/devenv.yaml"]
 
 - **Latest release** (Luiz's rule): a CLI added or touched in a flake, module or devenv is upstream's latest. When the pinned nixpkgs is older, take it from an unstable input or the release binary (`pkgs/uv.nix` is the pattern). Say which version went in, and comment when the pick can go.
 - **No agent applies a config to a real machine**: no `nixos-rebuild switch`, `darwin-rebuild switch`, `clan machines update`, or `entropic-switch` without `--dry-run` or `--build-only`. Hand Luiz the command.
-- **Moving the dotfiles `master` bookmark deploys to every machine**, with every commit under it. Only when Luiz asks. `arch` is a frozen archive: never set or push it.
+- **Moving the dotfiles `master` bookmark deploys to every machine**, with every commit under it. Never push it yourself: ask with `fleet approval request --bookmark master --at SHA --why TEXT -- CHECK`, and fleet checks and pushes it on Luiz's yes or the landings rule's. `arch` is a frozen archive: never set or push it.
 - `flake.lock` moves one input at a time, `nix flake update <input>`, and the change says so.
 - Before a change is done: `just check` in the dotfiles, elsewhere `nix fmt` and `nix flake check --no-build`. A dotfiles change to `flake.nix`, `modules/**` or `machines/**` also boots in the VM (the repo's `nixvm` skill).
 - Secrets: clan vars in the dotfiles, `secretspec` with 1Password in devenv.
