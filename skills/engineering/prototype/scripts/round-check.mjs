@@ -7,10 +7,18 @@
 //        [--wait SELECTOR] [--criteria SELECTOR] [--check JS ...] [--timeout S] [--jobs N] [--chromium PATH] [--full] [--plan]
 //
 // A load passes when the page answers below 400, the --wait selector shows up within --timeout, the page throws
-// nothing, and every --check expression is truthy. --criteria reads the text of every element it matches into
+// nothing, every --check expression is truthy, and the page and each frame that shows in the picture have painted
+// within --timeout ("page not painted", "frame not painted: URL"). --criteria reads the text of every element it matches into
 // the line. The defaults (light, 1440) are the mid-round scoped check; the full matrix is
 // `--scheme light,dark --width 1440,390`. --full shoots the whole page, not only the first screen.
 // --plan prints the loads as JSON and opens no browser.
+// Painted means: the document has begun to load, its main thread answered two animation frames, and, when it holds
+// text or an image, Chromium reports its first paint. It does not prove that what matters is drawn: content a
+// script adds later needs a --wait or a --check. A frame that is hidden, has no size or lies outside the picture is
+// not asked. Loads side by side share a process for frames of one site, so a frame whose script never yields can
+// fail another load's frame too: --jobs 1 tells them apart. Chromium does not draw a frame of another process below
+// the first screen, so when --full meets one it lays the page out again on a screen as tall as the page, where
+// 100vh is that height too.
 // Output: DIR/summary.txt (one line per load: PASS|FAIL, path, scheme, width, errors, screenshot, reasons,
 // criteria) and a PNG per load in DIR. Every DevTools call of a load ends within --timeout plus 5 s, so a server
 // that never answers or a page that never yields fails its load instead of hanging the run.
@@ -141,7 +149,7 @@ function launch(bin) {
     new Promise((resolve, reject) => {
       if (dead) return reject(dead);
       next += 1;
-      waiting.set(next, { resolve, reject });
+      waiting.set(next, { resolve, reject, sessionId });
       ws.send(JSON.stringify({ id: next, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
   /** Send `signal` to Chromium's process group: the browser and every helper it forked. */
@@ -206,13 +214,23 @@ function launch(bin) {
         waiting.delete(msg.id);
         if (msg.error) reject(new Error(`${msg.error.message}${msg.error.data ? `: ${msg.error.data}` : ""}`));
         else resolve(msg.result);
-      } else if (msg.method) for (const l of listeners) l(msg);
+      } else if (msg.method) {
+        // Chromium never answers what was asked of a session that has gone.
+        if (msg.method === "Target.detachedFromTarget") {
+          for (const [id, call] of waiting) {
+            if (call.sessionId !== msg.params.sessionId) continue;
+            waiting.delete(id);
+            call.reject(new Error("its frame went away"));
+          }
+        }
+        for (const l of listeners) l(msg);
+      }
     };
   })().catch(async (e) => {
     await close();
     throw e;
   });
-  return { ready, send, listeners, close };
+  return { ready, send, listeners, close, isDead: () => dead !== null };
 }
 
 /** `promise`, or a rejection naming `what` once `deadline` (ms since the epoch) passes. */
@@ -232,13 +250,150 @@ async function evaluate(send, session, expression) {
   return r.result.value;
 }
 
+/** Asked of a document that shows: resolves once it has painted. Chromium reports no first paint for a document
+ * with nothing to draw, so one that is loaded and holds no text or image in view needs only the animation frames. */
+const PAINTED = `new Promise((resolve) => {
+  const inView = (r) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const draws = () => {
+    for (const i of document.images) if (i.naturalWidth > 0 && seen(i) && inView(i.getBoundingClientRect())) return true;
+    if (!document.body) return false;
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (texts.nextNode()) {
+      const t = texts.currentNode;
+      if (t.data.trim() === "" || !seen(t.parentElement)) continue;
+      range.selectNodeContents(t);
+      if (inView(range.getBoundingClientRect())) return true;
+    }
+    return false;
+  };
+  const look = () => {
+    if (performance.getEntriesByType("paint").length > 0 || (document.readyState !== "loading" && !draws())) resolve(true);
+    else setTimeout(look, 50);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(look));
+})`;
+
+/** Called on a frame's element, in the document that holds it. `place` is "seen" when some of it shows on the
+ * screen, "past" when it starts beyond the screen in a page that scrolls there, else "hidden". `cut` is whether
+ * some of it may lie off the screen. `src` is the address it was given, if any. */
+const FRAME_PLACE = `function () {
+  const given = this.src || this.data || "";
+  const src = this.hasAttribute("srcdoc") ? "about:srcdoc" : /^(about:blank|javascript:)/i.test(given) ? "" : given;
+  const r = this.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0 || !this.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return { place: "hidden", cut: false, src };
+  const page = document.scrollingElement ?? document.documentElement;
+  const past = (r.top >= innerHeight && r.top + scrollY < page.scrollHeight) || (r.left >= innerWidth && r.left + scrollX < page.scrollWidth);
+  return new Promise((resolve) => {
+    new IntersectionObserver(([e], observer) => {
+      observer.disconnect();
+      const seen = e.intersectionRect.width > 0 && e.intersectionRect.height > 0;
+      resolve({ place: seen ? "seen" : past ? "past" : "hidden", cut: !seen || r.bottom > innerHeight || r.right > innerWidth, src });
+    }).observe(this);
+  });
+}`;
+
+/** The node of frame `id` in a DevTools frame tree. */
+const inTree = (tree, id) => (tree.frame.id === id ? tree : (tree.childFrames ?? []).map((t) => inTree(t, id)).find(Boolean));
+
+/** What of the page has not painted by `until` (ms since the epoch), as reasons, and whether --full must lay it out
+ * taller (`cut`). `frames` maps the session of each frame that runs in a process of its own to {parent, frameId}. */
+async function unpainted(browser, sessionId, frames, full, until) {
+  let cut = false;
+  const reasons = new Set();
+  const send = (method, params, session) => within(browser.send(method, params, session), until, method);
+  /** `ask`, again until it answers or `until` passes: a frame that navigates or changes process drops its calls. */
+  const settle = async (ask) => {
+    for (;;) {
+      try {
+        const answer = await ask();
+        if (answer !== undefined) return answer;
+      } catch (e) {
+        if (browser.isDead()) throw e;
+      }
+      if (Date.now() >= until) return undefined;
+      await sleep(50);
+    }
+  };
+  const treeOf = async (session) => (await send("Page.getFrameTree", {}, session)).frameTree;
+  const documentPainted = async (session, frameId) => {
+    const { executionContextId } = await send("Page.createIsolatedWorld", { frameId, worldName: "round-check" }, session);
+    const r = await send("Runtime.evaluate", { expression: PAINTED, contextId: executionContextId, returnByValue: true, awaitPromise: true }, session);
+    return r.exceptionDetails ? undefined : true;
+  };
+  const placeOf = async (session, frameId) => {
+    const { backendNodeId } = await send("DOM.getFrameOwner", { frameId }, session);
+    const { object } = await send("DOM.resolveNode", { backendNodeId }, session);
+    const r = await send("Runtime.callFunctionOn", { functionDeclaration: FRAME_PLACE, objectId: object.objectId, returnByValue: true, awaitPromise: true }, session);
+    return r.exceptionDetails ? undefined : r.result.value;
+  };
+  /** Every frame directly inside the document `frameId` of `session`. */
+  const childrenOf = async (session, frameId) => {
+    const local = (inTree(await treeOf(session), frameId)?.childFrames ?? []).map((t) => t.frame.id);
+    const own = [...frames.values()].filter((f) => f.parent === session && (f.parentFrameId ?? frameId) === frameId).map((f) => f.frameId);
+    return [...new Set([...local, ...own])].map((id) => ({ id, holder: session, inside: frameId }));
+  };
+  /** Where the frame's document lives now: a frame that changes process moves between its holder and a session. */
+  const homeOf = async (child) => {
+    const own = [...frames].find(([, f]) => f.frameId === child.id)?.[0];
+    const frame = inTree(await treeOf(own ?? child.holder), child.id)?.frame;
+    return frame && { session: own ?? child.holder, remote: own !== undefined, url: frame.url };
+  };
+  const visitFrame = async (child) => {
+    let src = "";
+    const gone = {};
+    const home = await settle(async () => {
+      let where;
+      try {
+        where = await placeOf(child.holder, child.id);
+      } catch (e) {
+        if ((await childrenOf(child.holder, child.inside)).some((c) => c.id === child.id)) throw e;
+        return gone;
+      }
+      if (where === undefined) return undefined;
+      src = where.src;
+      if (where.place === "hidden" && !where.cut) return gone;
+      if (where.place !== "seen" && !full) return gone;
+      const at = await homeOf(child);
+      if (at === undefined) return undefined;
+      const waits = src !== "" && (at.url === "" || at.url === "about:blank");
+      if (full && where.cut && (at.remote || waits)) {
+        cut = true;
+        if (where.place === "past") return { past: true };
+      }
+      if (where.place !== "seen") return gone;
+      return waits ? undefined : at;
+    });
+    if (home === gone) return;
+    const name = src === "" ? "" : `: ${src.slice(0, 200)}`;
+    if (home === undefined) reasons.add(`frame not painted${name}`);
+    else if (home.past) reasons.add(`frame not painted${name} (--full can't bring it on screen)`);
+    else await visit(async () => (await homeOf(child))?.session, child.id, `frame not painted${name}`);
+  };
+  const visit = async (sessionOf, frameId, reason) => {
+    const session = await settle(async () => {
+      const s = await sessionOf();
+      return s !== undefined && (await documentPainted(s, frameId)) ? s : undefined;
+    });
+    if (session === undefined) return void reasons.add(reason);
+    const children = await settle(() => childrenOf(session, frameId));
+    if (children === undefined) return void reasons.add(reason);
+    await Promise.all(children.map(visitFrame));
+  };
+  const top = await settle(async () => (await treeOf(sessionId)).frame.id);
+  if (top === undefined) return { reasons: ["page not painted"], cut };
+  await visit(async () => sessionId, top, "page not painted");
+  return { reasons: [...reasons], cut };
+}
+
 function slug(load, index) {
   const u = new URL(load.url);
   const name = `${u.pathname}${u.search}`.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "root";
   return `${String(index + 1).padStart(2, "0")}-${name}-${load.scheme}-${load.width}.png`;
 }
 
-/** One load in a fresh tab: its line's fields. The waits for the page end at the load's deadline; every call to
+/** One load in a fresh window: its line's fields. The waits for the page end at the load's deadline; every call to
  * the browser ends 5 s after it at the latest, so a load that reached its deadline still reads its page. */
 async function check(browser, o, load, shot) {
   const deadline = Date.now() + o.timeout * 1000;
@@ -248,7 +403,8 @@ async function check(browser, o, load, shot) {
   let targetId;
   let sessionId;
   try {
-    ({ targetId } = await send("Target.createTarget", { url: "about:blank" }));
+    // A window of its own: of the tabs in one window only the front one paints, and loads run side by side.
+    ({ targetId } = await send("Target.createTarget", { url: "about:blank", newWindow: true }));
     ({ sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }));
   } catch (e) {
     result.reasons.push(`error: ${e.message}`);
@@ -257,7 +413,15 @@ async function check(browser, o, load, shot) {
   }
   const errors = result.errors;
   let loaded = false;
+  const frames = new Map();
+  const attachFrames = (session) => browser.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, session);
   const listen = (msg) => {
+    if (msg.method === "Target.attachedToTarget" && (msg.sessionId === sessionId || frames.has(msg.sessionId)) && msg.params.targetInfo.type === "iframe") {
+      const { targetId: frameId, parentFrameId } = msg.params.targetInfo;
+      frames.set(msg.params.sessionId, { parent: msg.sessionId, frameId, parentFrameId });
+      attachFrames(msg.params.sessionId).catch(() => {}); // the frame may be gone already
+    }
+    if (msg.method === "Target.detachedFromTarget") frames.delete(msg.params.sessionId);
     if (msg.sessionId !== sessionId) return;
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0] ?? msg.params.exceptionDetails.text);
     if (msg.method === "Page.loadEventFired") loaded = true;
@@ -266,7 +430,9 @@ async function check(browser, o, load, shot) {
   try {
     await send("Page.enable", {}, sessionId);
     await send("Runtime.enable", {}, sessionId);
-    await send("Emulation.setDeviceMetricsOverride", { width: load.width, height: load.width < 600 ? 844 : 900, deviceScaleFactor: 1, mobile: load.width < 600 }, sessionId);
+    await within(attachFrames(sessionId), deadline + 5000, "Target.setAutoAttach");
+    const screen = (height) => send("Emulation.setDeviceMetricsOverride", { width: load.width, height, deviceScaleFactor: 1, mobile: load.width < 600 }, sessionId);
+    await screen(load.width < 600 ? 844 : 900);
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: load.scheme }] }, sessionId);
     const nav = await send("Page.navigate", { url: load.url }, sessionId);
     if (nav.errorText) {
@@ -290,6 +456,14 @@ async function check(browser, o, load, shot) {
         result.reasons.push(`check threw: ${js}: ${e.message}`);
       }
     }
+    // A page that used up its time on --wait or a --check still gets a second to say it has painted.
+    const until = () => Math.max(deadline, Date.now() + 1000);
+    let paint = await unpainted(browser, sessionId, frames, o.full, until());
+    if (paint.cut) {
+      await screen(Math.ceil((await send("Page.getLayoutMetrics", {}, sessionId)).cssContentSize.height));
+      paint = await unpainted(browser, sessionId, frames, o.full, until());
+    }
+    result.reasons.push(...paint.reasons);
     const area = o.full ? { captureBeyondViewport: true, clip: { ...(await send("Page.getLayoutMetrics", {}, sessionId)).cssContentSize, scale: 1 } } : {};
     const { data } = await send("Page.captureScreenshot", { format: "png", ...area }, sessionId);
     writeFileSync(shot, Buffer.from(data, "base64"));

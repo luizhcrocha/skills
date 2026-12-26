@@ -1,6 +1,7 @@
 """Tests for the prototype skill's round-check.mjs. A page's URL reaches the browser whole, query and every "="
 in it included. Each load sees its own width and color scheme. A load fails when its page never shows, throws,
-or a --check is false. A run fails with a summary when the browser dies or a page hangs, removes its browser
+or a --check is false. A load whose page or a frame in it has not painted fails, and its picture is taken after the
+paint; a hidden frame is not waited for. A run fails with a summary when the browser dies or a page hangs, removes its browser
 profile, also when it is stopped by a signal or a helper of a dead browser outlives it, takes its Chromium with it
 when killed outright, runs under a $TMPDIR too deep for Chromium's socket path, and refuses a Chromium that does not
 run. The browser tests run a local HTTP server and the machine's Chromium; without Node or Chromium they skip and
@@ -22,6 +23,7 @@ import termios
 import threading
 import time
 import unittest
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -50,6 +52,53 @@ TALL = b"""<!doctype html><meta charset="utf-8"><title>t</title>
 
 BUSY = b"""<!doctype html><meta charset="utf-8"><title>t</title><main id="where">here</main>
 <script>setTimeout(() => { for (;;) {} }, 0);</script>"""
+
+FRAME = b"""<!doctype html><meta charset="utf-8"><title>f</title><body style="margin:0;background:#06c">
+<h1>frame</h1>"""
+
+BUSY_FRAME = FRAME + b"""<script>const end = performance.now() + 4000; while (performance.now() < end);</script>"""
+
+ENDLESS_FRAME = FRAME + b"""<script>setTimeout(() => { for (;;) {} }, 0);</script>"""
+
+
+def framed(src, style="", before=""):
+    """A page that gives its sandboxed frame an address only after its own load event, as fleet's door does, so
+    the load event does not wait for the frame."""
+    return f"""<!doctype html><meta charset="utf-8"><title>t</title><body style="margin:0">{before}
+<iframe id="f" sandbox="allow-scripts" style="border:0;width:300px;height:300px;{style}"></iframe>
+<script>addEventListener("load", () => {{ document.getElementById("f").src = "{src}"; }});</script>""".encode()
+
+
+def pixel(png, x, y):
+    """The (red, green, blue) at x, y of Chromium's screenshot: 8 bits a channel, not interlaced."""
+    data, at, idat = png, 8, b""
+    while at < len(data):
+        size, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        body = data[at + 8:at + 8 + size]
+        if kind == b"IHDR":
+            width, channels = int.from_bytes(body[:4], "big"), {2: 3, 6: 4}[body[9]]
+        elif kind == b"IDAT":
+            idat += body
+        at += size + 12
+    raw, stride = zlib.decompress(idat), width * channels
+    above = bytearray(stride)
+    for row in range(y + 1):
+        start = row * (stride + 1)
+        how, line = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            left = line[i - channels] if i >= channels else 0
+            up, corner = above[i], above[i - channels] if i >= channels else 0
+            if how == 4:
+                guess = left + up - corner
+                near = min((left, up, corner), key=lambda v: abs(guess - v))
+            else:
+                near = (0, left, up, (left + up) // 2)[how]
+            line[i] = (line[i] + near) & 255
+        above = line
+    return tuple(above[x * channels:x * channels + 3])
+
+
+BLUE = (0, 0x66, 0xCC)
 
 
 def run(*args, env=None):
@@ -129,7 +178,13 @@ class Browser(unittest.TestCase):
         self.chromium.write_text(f'#!/bin/sh\necho $$ > "{pidfile}"\nprintf \'%s\\n\' "$@" >> "{self.argsfile}"\n'
                                  f'exec "{CHROMIUM}" "$@"\n')
         self.chromium.chmod(0o755)
-        pages = {"/processos": PAGE, "/sees": SEES, "/throws": THROWS, "/busy": BUSY, "/tall": TALL}
+        pages = {"/processos": PAGE, "/sees": SEES, "/throws": THROWS, "/busy": BUSY, "/tall": TALL,
+                 "/frame": FRAME, "/busy-frame": BUSY_FRAME, "/endless-frame": ENDLESS_FRAME, "/blank-frame": b"<!doctype html>",
+                 "/late": framed("/busy-frame"), "/never": framed("/endless-frame"), "/light": framed("/frame"),
+                 "/stalled": framed("/hang"), "/blank": framed("/blank-frame"),
+                 "/none": framed("/endless-frame", "display:none"), "/unseen": framed("/endless-frame", "visibility:hidden"),
+                 "/below": framed("/endless-frame", before='<div style="height:3000px"></div>'),
+                 "/below-light": framed("/frame", "display:block", before='<div style="height:3000px"></div>')}
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -205,6 +260,49 @@ class Browser(unittest.TestCase):
             heights.append(int.from_bytes(png[20:24], "big"))  # a PNG's height, in its IHDR chunk
         self.assertEqual(heights[0], 900)
         self.assertGreaterEqual(heights[1], 3000)
+
+    def shots(self):
+        return [Path(line.split(" shot=")[1].split(" ")[0]).read_bytes() for line in self.summary()]
+
+    def test_the_picture_waits_for_a_frame_whose_script_holds_its_thread(self):
+        done = self.check("--page", self.base + "/late")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(pixel(self.shots()[0], 290, 10), BLUE)
+
+    def test_a_frame_that_has_not_painted_by_the_timeout_fails(self):
+        started = time.monotonic()
+        done = self.check("--page", self.base + "/never", "--page", self.base + "/stalled", "--timeout", "3")
+        self.assertLess(time.monotonic() - started, 30)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        for line, name, src in zip(self.summary(), ("/never", "/stalled"), ("/endless-frame", "/hang"), strict=True):
+            self.assertTrue(line.startswith(f"FAIL {name} light 1440 errors=0"), line)
+            self.assertIn(f'why="frame not painted: {self.base}{src}"', line)
+
+    def test_a_frame_that_shows_nothing_in_the_picture_is_not_waited_for(self):
+        pages = ("/none", "/unseen", "/below")
+        done = self.check(*(arg for page in pages for arg in ("--page", self.base + page)), "--timeout", "10")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(self.summary()), len(pages))
+
+    def test_a_frame_with_nothing_to_draw_passes(self):
+        done = self.check("--page", self.base + "/blank", "--timeout", "10")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_loads_side_by_side_all_paint(self):
+        """Of the tabs in one window only the front one paints, so each load has a window of its own."""
+        done = self.check(*(arg for n in range(4) for arg in ("--page", f"{self.base}/light?{n}")), "--jobs", "4")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([pixel(shot, 290, 10) for shot in self.shots()], [BLUE] * 4)
+
+    def test_full_draws_a_frame_below_the_first_screen(self):
+        done = self.check("--page", self.base + "/below-light", "--full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(pixel(self.shots()[0], 290, 3010), BLUE)
+
+    def test_full_fails_a_frame_below_the_first_screen_that_has_not_painted(self):
+        done = self.check("--page", self.base + "/below", "--full", "--timeout", "3")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f"frame not painted: {self.base}/endless-frame", self.summary()[0])
 
     def test_a_page_that_never_shows_fails(self):
         done = self.check("--page", self.base + "/elsewhere", "--wait", "#where", "--timeout", "3")
