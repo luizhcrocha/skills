@@ -10,7 +10,7 @@ Luiz reads it cold, among many agents' asks, in a 720px pane or on a phone. Judg
 - **Luiz tries a screen or an interaction and marks it**: type `prototype`.
 - **You explain something, with no choice in it**: type `page` too, made for the one thing that is hard to see.
 
-`fleet page types` lists your lane's pages, then the types, each with the `TYPE.md` to read before you write. A page your lane already has on the subject is published again under its name, so its link stays. If `fleet page publish` says the page's type no longer exists, publish the new version as a `page` under a new name and send its link on the ask's thread: the old link keeps showing the last version.
+`fleet page types` lists your lane's pages, then the types, each with the `TYPE.md` to read before you write. Start from an empty file, never from an earlier page of ours: its form was made for another question, by older rules, even when Luiz said yes to it (a page of 26 December filled with new rows came back on the 28th, m-cwj4ogs5). A page your lane already has on the subject is published again under its name, so its link stays. If `fleet page publish` says the page's type no longer exists, publish the new version as a `page` under a new name and send its link on the ask's thread: the old link keeps showing the last version.
 
 Keep the file in the work folder. A page with client data is published with `--client-data`.
 

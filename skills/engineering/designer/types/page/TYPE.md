@@ -18,14 +18,15 @@ Before any drawing, finish this sentence in one line: "Luiz can't choose yet bec
 
 ## Make that visible
 
-Build the one thing that lets Luiz see it, and give it most of the first screen. When the answers differ in what happens or in how something looks, a page only to read is not enough: Luiz presses or changes something real and sees what each answer does with it. When nothing can be tried, the question says why. Pick the form from the thing itself:
+Build the one thing that lets Luiz see it, and give it most of the first screen. When the answers differ in what happens or in how something looks, a page only to read is not enough: Luiz presses or changes something real and sees what each answer does with it. When nothing can be tried, the question says why.
+
+From the design on, first name where Luiz will meet the thing, or its result. If that is a screen, draw that screen and let Luiz press through it, as [SKILL.md](../../SKILL.md) says under Prototype; a list whose labels change, such as "asks you" and "goes out", is not that screen. To show many states at once, cut each out of that same screen, with a press that goes to its moment. The forms below then go inside it, or stand alone when there is no screen. Pick them from the thing itself:
 
 - It is felt (a wait, a motion, an order of events): let Luiz play it.
 - It is words (a message, a rule, an answer): show the real words of each choice, side by side.
 - It is a set (which items, how many): show every item, and let Luiz move them.
 - It is an amount or a time: draw it to scale, and let Luiz change what it depends on.
 - It is a path (who gets what, in which order): draw the real parts and what moves.
-- It shows on a screen, from the design on: draw that screen, and let Luiz press through it, as [SKILL.md](../../SKILL.md) says under Prototype. To show many states at once, cut each out of that same screen, with a press that goes to its moment.
 
 Several may be needed, or one not listed here. Use the real case and its real numbers, and say where something is invented or not measured. No metaphor: nothing on the page stands for something else.
 
