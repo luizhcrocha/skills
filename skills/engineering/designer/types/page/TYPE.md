@@ -18,7 +18,7 @@ Before any drawing, finish this sentence in one line: "Luiz can't choose yet bec
 
 ## Make that visible
 
-Build the one thing that lets Luiz see it, and give it most of the first screen. When the answers differ in what happens or in how something looks, a page only to read is not enough: Luiz presses or changes something real and sees what each answer does with it. When nothing can be tried, the question says why.
+Build the one thing that lets Luiz see it, and give it most of the first screen. One decision gets one thing to press. A new version starts again from that sentence, also when Luiz asked for more, and never adds a second thing to press under the first. When the answers differ in what happens or in how something looks, a page only to read is not enough: Luiz presses or changes something real and sees what each answer does with it. When nothing can be tried, the question says why.
 
 From the design on, first name where Luiz will meet the thing, or its result. If that is a screen, draw that screen and let Luiz press through it, as [SKILL.md](../../SKILL.md) says under Prototype; a list whose labels change, such as "asks you" and "goes out", is not that screen. To show many states at once, cut each out of that same screen, with a press that goes to its moment. The forms below then go inside it, or stand alone when there is no screen. Pick them from the thing itself:
 
@@ -36,9 +36,9 @@ Several may be needed, or one not listed here. Use the real case and its real nu
 - What each choice changes, shown on the thing itself, not only told.
 - Your pick, why, and what it costs.
 - What Luiz changes on the page is a possible answer, not only your options.
-- Nothing else, unless without it the choice would be wrong. Background goes last and folded.
+- Nothing else, unless without it the choice would be wrong. A case that comes out the same whatever Luiz answers leaves the choice. Background goes last and folded: the causes you found, how it is built and what you took for granted are background.
 
-Several questions at once: each is shown on the thing it changes, and none is dropped. What is settled, and the calls you made yourself, are short lists after them.
+A question you can answer yourself is not Luiz's: decide it and list it as your call. Several that are Luiz's: each is shown on the thing it changes, and none is dropped. What is settled, and the calls you made yourself, are short lists after them, folded; a call the answer could turn on stays open to read.
 
 ## How Luiz answers
 

@@ -16,7 +16,7 @@ Keep the file in the work folder. A page with client data is published with `--c
 
 ## What it is for comes first
 
-The page and the question open on what Luiz wants the thing for, in their words where you have them. A risk comes after, weighed against that (mJYQEJ).
+The page and the question open on what Luiz wants the thing for, in their words where you have them, and on what a yes gives Luiz and what stays as it is without one. A risk comes after, weighed against that (mJYQEJ). A page that explains what you found, or how the thing is built, doesn't help Luiz decide: three came back for that in one evening (28 December: m-tmtkjhj0, m-94tiq9bs, m-phrk4pcw). That part goes last, folded.
 
 ## Words and numbers
 
