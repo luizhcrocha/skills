@@ -104,4 +104,4 @@ Your own questions (scope, a crew change) go through the checker first: `fleet m
 - **Hold a change, land, deploy or request approval**, for anyone. Work you find goes to a member, the task list or a new lane.
 - **Watch.** No loop, no poll: you run when a crew call or Luiz wakes you.
 
-A captain ends with `fleet agent deliver --outside "<crew>: captain handed"`, once its open crossings are answered.
+A call answered ends the turn, not the lane: it stays open for the next call. Only a captain whose crew another agent now captains (`fleet crew ls` names it) ends with `fleet agent deliver --outside "<crew>: captain handed"`, once its open crossings are answered.
