@@ -25,6 +25,7 @@ Build the one thing that lets Luiz see it, and give it most of the first screen.
 - It is a set (which items, how many): show every item, and let Luiz move them.
 - It is an amount or a time: draw it to scale, and let Luiz change what it depends on.
 - It is a path (who gets what, in which order): draw the real parts and what moves.
+- It shows on a screen, from the design on: draw that screen, and let Luiz press through it, as [SKILL.md](../../SKILL.md) says under Prototype. To show many states at once, cut each out of that same screen, with a press that goes to its moment.
 
 Several may be needed, or one not listed here. Use the real case and its real numbers, and say where something is invented or not measured. No metaphor: nothing on the page stands for something else.
 
