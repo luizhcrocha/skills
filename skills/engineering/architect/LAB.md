@@ -32,7 +32,8 @@ A later version, a model swap or a one-line rule enters at 3 and passes at 5, wi
 - A model its maker changed under us is a new version nobody has measured.
 - A part used in two places goes out one place at a time, each after that place passed its own rule with it.
 - A small change with no saved runs to try it on goes to Luiz.
-- Runs happen in the lab, never on a bench of the lane's own (mAGMS0). Say the price before each run; one over US$5 asks Luiz first (mJSCZW).
+- Runs happen in the lab, never on a bench of the lane's own (mAGMS0). An eval runs only when what it tests, the step or the whole path, has its page in the lab; until then it waits (Luiz, mark m-w7blot2f on page PZC49T, and mCEV3N).
+- Say the price before each run; one over US$5 asks Luiz first (mJSCZW).
 
 ## The record
 
