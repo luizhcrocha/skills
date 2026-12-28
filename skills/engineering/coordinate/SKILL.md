@@ -79,7 +79,7 @@ A crew can keep the work that waits in one list on the hub: `fleet task`, whose 
 - **Add.** `fleet task add "<title>" --brief <file> --ends landed|live:<app>|words --repo <owner>/<repo>`; yours is open at once. The brief is all its lane reads: give it fork-tab's handoff sections (step 4) except `where`. Name what it waits on with `--needs`, its kind of lane with `--class`, and the part of the code with `--area`, which a lane that was just there takes first.
 - **Judge.** fleet asks you when tasks wait for you. A found one: `fleet task open T`, or `fleet task drop T --why "..."`. A parked one was given back or lost twice: read `fleet task show T` for why, then open it again, or drop it and add one with a better brief.
 - **Order.** Lanes take ready tasks from the top: `fleet task move T --first` or `--last`. To give one to a running lane, `fleet task place T <lane>`, ready or waiting (don't open it first: a fresh lane may take it), then `fleet msg note <lane> --wake "..."`, since nothing else tells it. To free one from a stuck lane, `fleet task take T --why "..."`; to put it off, add `--needs words:"..."`.
-- **Start no lane for a task.** A lane that finishes takes the next one itself, and fleet starts fresh lanes on your machine for the rest, 3 at once.
+- **Start no lane for a task.** A lane that finishes takes the next one itself, and fleet starts fresh lanes on your machine for the rest, up to the limit in `fleet agent start --help`.
 - **A reported problem** goes in with `--problem <its thread>`. While that task is open it is the record of who fixes the problem, so record no `fixing` for it.
 
 ## Crew docs
