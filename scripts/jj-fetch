@@ -5,10 +5,17 @@
 
 Every workspace of a repo shares one git store. fleet land fetches holding <git dir>/fleet-fetch.lock (an exclusive
 flock), and so does cr-sede-pc's nightly git-maintenance-shared gc; a bare `jj git fetch` beside them takes no turn.
-This takes the same lock, at the git dir `jj git root` names, for the fetch alone, then lets it go. A git dir jj does
+This takes the same lock, at the git dir `jj git root` names, for the fetch and what follows it here, then lets it go. A git dir jj does
 not name, or a lock it cannot open, fetches unlocked, as a bare fetch does. The exit is jj's. Stdlib only.
+
+Still under the lock, a fetch that went well then moves git's refs/remotes/REMOTE/BOOKMARK forward to the commit jj
+has for each bookmark it tracks. jj writes git's refs only from a colocated workspace, so a fetch from another one
+leaves them behind; when a plain `git fetch` had moved one since jj last looked, the next jj command in the colocated
+checkout imports it and takes the bookmark back for every workspace (14 times, 22 to 28 December 2026). A ref that is
+no ancestor of jj's commit is left alone: git's may be the newer one. A ref that cannot move is one line on stderr.
 """
 import fcntl
+import json
 import os
 import subprocess
 import sys
@@ -16,22 +23,66 @@ import sys
 LOCK = "fleet-fetch.lock"
 
 
-def git_root(args):
+def repo_args(args):
     at = []
     for i, a in enumerate(args):
         if a in ("-R", "--repository") and i + 1 < len(args):
             at = [a, args[i + 1]]
-        elif a.startswith("--repository="):
+        elif a.startswith("--repository=") or (a.startswith("-R") and a != "-R"):
             at = [a]
+    return at
+
+
+def git_root(at):
     r = subprocess.run(["jj", *at, "git", "root", "--ignore-working-copy"], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def out(*cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise OSError(" ".join(r.stderr.split()) or f"{cmd[0]} exited {r.returncode}")
+    return r.stdout
+
+
+def keep_up(at, root):
+    """Move git's remote refs forward to jj's tracked remote bookmarks."""
+    try:
+        listed = out("jj", *at, "bookmark", "list", "--tracked", "--ignore-working-copy", "--color=never",
+                     "-T", 'json(self) ++ "\\n"')
+        refs = out("git", "--git-dir", root, "for-each-ref", "--format=%(objectname) %(refname)", "refs/remotes/")
+        gits = {ref: commit for commit, ref in (line.split(" ", 1) for line in refs.splitlines())}
+        jjs = [json.loads(line) for line in listed.splitlines()]
+    except (OSError, ValueError) as e:
+        print(f"jj-fetch: git's remote refs not compared with jj's ({e})", file=sys.stderr)
+        return
+    for b in jjs:
+        remote, target = b.get("remote"), b["target"]
+        if not remote or len(target) != 1:  # a local bookmark, or a conflicted or deleted one
+            continue
+        ref = f"refs/remotes/{remote}/{b['name']}"
+        old, new = gits.get(ref), target[0]
+        # A ref git doesn't have takes nothing back: jj imports only what changed since it last looked.
+        if old is None or old == new:
+            continue
+        try:
+            r = subprocess.run(["git", "--git-dir", root, "merge-base", "--is-ancestor", old, new],
+                               capture_output=True, text=True)
+            if r.returncode > 1:
+                raise OSError(" ".join(r.stderr.split()))
+            if r.returncode == 0:
+                out("git", "--git-dir", root, "update-ref", "-m", "jj-fetch: jj's remote bookmark", ref, new, old)
+        except OSError as e:
+            print(f"jj-fetch: git's ref stays behind {b['name']}@{remote}, and a later jj command may take it back ({e})",
+                  file=sys.stderr)
 
 
 def main(args):
     if any(a in ("-h", "--help") for a in args):
         print(__doc__.strip(), "\n\n`jj git fetch --help` follows.\n", sep="", flush=True)
         return subprocess.run(["jj", "git", "fetch", "--help"]).returncode
-    root = git_root(args)
+    at = repo_args(args)
+    root = git_root(at)
     fd = None
     if root:
         try:
@@ -40,7 +91,10 @@ def main(args):
         except OSError as e:
             print(f"jj-fetch: {LOCK} not taken ({e}); fetching unlocked", file=sys.stderr)
     try:
-        return subprocess.run(["jj", "git", "fetch", *args]).returncode
+        code = subprocess.run(["jj", "git", "fetch", *args]).returncode
+        if code == 0 and root:
+            keep_up(at, root)
+        return code
     finally:
         if fd is not None:
             os.close(fd)

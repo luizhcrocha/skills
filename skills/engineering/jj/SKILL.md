@@ -27,7 +27,7 @@ description: "jj rules for commits, pushes, PRs and undo in colocated repos, in 
 ## Beside other agents
 
 - **Undo your own work only.** The operation log is shared: `jj op restore` rolls back every workspace, and `jj undo --allow-cross-workspace` undoes another's. Use `jj op revert <your op>` or `jj restore --from <rev> <paths>`.
-- Fetch with `jj-fetch`, never `jj git fetch`.
+- Fetch with `jj-fetch`, never `jj git fetch` or plain `git fetch`: a ref git fetched by itself can take `<bookmark>@origin` back for every workspace.
 - Look into another workspace from your own: `jj log -r '<workspace>@'` or `jj -R <path> --at-op=@ st`. A plain `jj st` there snapshots its files into its owner's change.
 - Name changes by change id. A commit id is evidence, stale after the next rewrite.
 - Before rewriting a change, run `jj log -r '<rev>+::'`: a rewrite rebases what someone stacked on it. Tell the owner.
