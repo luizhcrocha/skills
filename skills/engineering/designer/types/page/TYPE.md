@@ -10,7 +10,7 @@ summary: What Luiz decides, says yes to or reads, on a page made for that one th
 
 # Page
 
-One page, made for one decision. No template, no house picture, no house layout: two pages for two decisions should not look like siblings.
+One page, made for one decision, and yours to create. No template, no house picture, no house layout: two pages for two decisions should not look like siblings. Luiz comes to decide knowing only what the page brings, so put the work into the presentation: find what gets the idea, the problem and the solution across best for this decision, be it a drawing, a mock of the real thing or something to press.
 
 ## Find what makes it hard
 
@@ -33,8 +33,8 @@ Several may be needed, or one not listed here. Use the real case and its real nu
 ## What it holds, in any form
 
 - The question, in words Luiz would use, readable with no chat and no other page. A term Luiz has not used is explained where it first appears.
-- What each choice changes, shown on the thing itself, not only told.
-- Your pick, why, and what it costs.
+- What each choice changes, shown on the thing itself, not only told. When the answers differ in what happens, follow one real case: the problem in it, how it goes today, and what each choice does to it.
+- What is good and what is bad about every choice, its cost included. Then your pick, and why.
 - What Luiz changes on the page is a possible answer, not only your options.
 - Nothing else, unless without it the choice would be wrong. A case that comes out the same whatever Luiz answers leaves the choice. Background goes last and folded: the causes you found, how it is built and what you took for granted are background.
 
