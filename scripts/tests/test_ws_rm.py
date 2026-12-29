@@ -69,6 +69,69 @@ class WsRm(unittest.TestCase):
         self.assertNotIn(original, self.jj("log", "--no-graph", "-r", "all()", "-T", 'change_id ++ "\\n"'))
         self.assertEqual(self.jj("log", "--no-graph", "-r", "heads(all()) ~ ::master ~ @", "-T", "change_id"), "")
 
+    def ids(self, revset):
+        return self.jj("log", "--no-graph", "-r", revset, "-T", 'commit_id ++ "\\n"').split()
+
+    def lane_with_two_landed_copies(self):
+        """lane@ on two commits, one and two, that master holds under other ids; returns the folder and their ids."""
+        path = self.add("lane")
+        for name in ("one", "two"):
+            (path / name).write_text(f"{name}\n")
+            self.jj("commit", "-m", name, cwd=path)
+        one, two = self.ids("lane@--") + self.ids("lane@-")
+        (self.repo / "c").write_text("c\n")
+        self.jj("commit", "-m", "other")
+        self.jj("bookmark", "set", "master", "-r", "@-")
+        self.jj("duplicate", f"{one}::{two}", "-o", "master")
+        self.jj("bookmark", "set", "master", "-r", 'heads(master:: & description(substring:"two"))')
+        return path, one, two
+
+    def test_a_copy_another_lanes_commits_sit_on_stays(self):
+        path, one, two = self.lane_with_two_landed_copies()
+        other = self.add("other")
+        self.jj("new", one, cwd=other)
+        for name in ("x", "y"):
+            (other / name).write_text(f"{name}\n")
+            self.jj("commit", "-m", f"live {name}", cwd=other)
+        before = self.ids(f"{one}:: & ::other@")
+        r = self.rm("lane")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.ids("::other@ ~ ::master"), before)
+        self.assertNotIn(two, self.ids("all()"))
+        self.assertIn("abandoned 1 landed copies, kept 1", r.stdout)
+        self.assertIn(one[:12], r.stdout)
+        self.assertIn("live x", r.stdout)
+
+    def test_the_copies_under_a_kept_one_stay(self):
+        path, one, two = self.lane_with_two_landed_copies()
+        other = self.add("other")
+        self.jj("new", two, cwd=other)
+        before = self.ids("other@")
+        r = self.rm("lane")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.ids("other@"), before, "an empty @ of another workspace counts")
+        self.assertEqual(self.ids("::other@- ~ ::master"), [two, one])
+        self.assertIn("other@", r.stdout)
+
+    def test_a_copy_another_workspace_has_checked_out_stays(self):
+        _, one, two = self.lane_with_two_landed_copies()
+        other = self.add("other")
+        self.jj("edit", one, cwd=other)
+        r = self.rm("lane")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.ids("other@"), [one])
+        self.assertNotIn(two, self.ids("all()"))
+
+    def test_copies_nobody_sits_on_all_go(self):
+        _, one, two = self.lane_with_two_landed_copies()
+        self.jj("describe", "-m", "an empty @ with a description outlives the forget", "lane@")
+        r = self.rm("lane")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse({one, two} & set(self.ids("all()")))
+        self.assertIn("abandoned 2 landed copies\n", r.stdout)
+
     def test_unsnapshotted_edits_refuse(self):
         path = self.add("lane")
         (path / "b").write_text("unsaved\n")

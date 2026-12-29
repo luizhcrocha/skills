@@ -6,7 +6,9 @@
 It refuses, exit 1 naming the check, a workspace that is not a direct child of <repos>/.ws/<repo>/, is `default`, a
 landing workspace (`*-land`, `deploy`), has a process working inside it, or holds a non-empty commit trunk() lacks.
 A commit whose patch trunk() holds under another id (`git cherry`: the landing train relands a stack as new commits)
-is a landed copy, not work: it is abandoned with the workspace.
+is a landed copy, not work: it is abandoned with the workspace, unless something outside the lane sits on it (a commit
+NAME@ does not reach, or another workspace's @, even an empty one). Abandoning would rebase that, so the copy stays, with
+the copies under it, and the output names them; the folder goes all the same.
 It snapshots the workspace before judging it. There is no override: Luiz's settings allow `ws-rm *` without a prompt
 (2026-11-21: agents stalled on the prompt for `rm -rf <repos>/.ws/...`), so whatever it refuses goes to
 `fleet sweep`, which asks Luiz. A rerun after the forget deletes the orphan folder. Stdlib only.
@@ -76,10 +78,11 @@ def patches_on_trunk(main: Path, name: str) -> set[str]:
     return {line[2:] for line in r.stdout.splitlines() if line.startswith("- ")}
 
 
-def check_landed(path: Path, name: str, main: Path) -> list[str]:
-    """The commit ids of name@'s landed copies, which go with the workspace; refused if any other work is off trunk()."""
+def check_landed(path: Path, name: str, main: Path) -> tuple[str, list[str]]:
+    """name@'s commit id and those of its landed copies; refused if any other work is off trunk()."""
     jj("workspace", "update-stale", cwd=path)
     jj("status", cwd=path)
+    head = jj("log", "--no-graph", "-r", f"{name}@", "-T", "commit_id", cwd=path)
     rows = jj("log", "--no-graph", "-r", f"(::{name}@ ~ ::trunk()) ~ empty()",
               "-T", 'commit_id ++ " " ++ change_id.short() ++ " " ++ description.first_line() ++ "\n"', cwd=path)
     rows = [row.split(" ", 2) for row in rows.splitlines()]
@@ -87,7 +90,26 @@ def check_landed(path: Path, name: str, main: Path) -> list[str]:
     left = [f"{change} {subject}" for commit, change, subject in rows if commit not in copies]
     if left:
         raise Refused(f"{name} holds work trunk() lacks:\n" + "\n".join(left))
-    return [commit for commit, _, _ in rows]
+    return head, [commit for commit, _, _ in rows]
+
+
+def abandon_copies(head: str, copies: list[str], main: Path) -> str:
+    """Abandon the landed copies nothing outside the lane sits on, and say what went and what stayed.
+
+    Runs after the forget, so working_copies() is every other workspace's @. The abandon takes the revset, not the ids
+    listed for the message, so a commit another lane makes in between still keeps its copy.
+    """
+    ids = " | ".join(copies)
+    sitting = f"(({ids}):: & (~::{head} | working_copies()))"
+    kept = f"(({ids}) & ::{sitting})"
+    line = 'separate(" ", change_id.short(), commit_id.short(), working_copies, description.first_line()) ++ "\n"'
+    stay = jj("log", "--no-graph", "-r", kept, "-T", line, cwd=main).splitlines()
+    on_them = jj("log", "--no-graph", "-r", f"roots({sitting})", "-T", line, cwd=main).splitlines() if stay else []
+    jj("abandon", f"({ids}) ~ {kept}", cwd=main)
+    said = f", abandoned {len(copies) - len(stay)} landed copies"
+    if stay:
+        said += f", kept {len(stay)} ({'; '.join(stay)}) under what sits on them ({'; '.join(on_them)})"
+    return said
 
 
 def remove(name: str, start: Path) -> str:
@@ -109,13 +131,11 @@ def remove(name: str, start: Path) -> str:
     check_place(root, home)
     path = root.resolve()
     check_no_process_inside(path)
-    copies = check_landed(path, name, main)
+    head, copies = check_landed(path, name, main)
     jj("workspace", "forget", name, cwd=main)
     shutil.rmtree(path)
-    if copies:
-        jj("abandon", *copies, cwd=main)
-        return f"{name}: forgotten, removed {path}, abandoned {len(copies)} landed copies"
-    return f"{name}: forgotten, removed {path}"
+    said = abandon_copies(head, copies, main) if copies else ""
+    return f"{name}: forgotten, removed {path}{said}"
 
 
 def main(argv: list[str]) -> int:
