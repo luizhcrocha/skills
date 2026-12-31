@@ -21,7 +21,7 @@ The session works on A; B came up. Give B to a fresh agent in a tab beside this 
    - `mixed`, `not-yours` (A, in one sentence).
    - `class`: its row in [docs/models.md](../../../docs/models.md).
    - `skills`: the ones to load.
-   - `end`: whether it may land on its own (only when Luiz said so; else with `fleet land --ask`, which asks him when it must; quote him when he asked to see it first); a release, if any, asks him only through `fleet approval request` (fleet's pool-run), never a decide first; then `work-end <slug>`, `fleet agent deliver`, `fleet suspend me`.
+   - `end`: a repair lands and deploys by `fleet help simple-fix` (where that asks Luiz before the landing, the one request covers the deploy too). Other work: whether it may land on its own (only when Luiz said so; else with `fleet land --ask`, which asks him when it must; quote him when he asked to see it first); a release, if any, asks him only through `fleet approval request` (fleet's pool-run), never a decide first. Either way, then `work-end <slug>`, `fleet agent deliver`, `fleet suspend me`.
    - `waits`, `next`: when B is one piece of a design.
    Point at files; paste nothing a path carries; no secrets.
 5. **Start**: `fleet agent start <slug> --files <path>,... --model --effort` (the class's row) `[--waits <change>] --about "<scope, one line>" --handoff <file> --opening "Continue the work in <file>."` `--files` is every file B will change, from the repo's root, or `none` when it can't name one yet. B in another repo adds `--workspace <repo>/<slug>`. B needs a design Luiz approves first → open with `/tstack:designer <file>`, on the Designer row, `--files none`. `fleet help agent start` is the manual.
