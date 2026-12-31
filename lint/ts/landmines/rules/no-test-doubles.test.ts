@@ -2,9 +2,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "vitest";
+import { afterAll, expect, test } from "vitest";
 
 import { lint, lintBatch, ruleConfiguration } from "./rule.test-utils";
+
+const allowDirectory = mkdtempSync(join(tmpdir(), "no-test-doubles-allow-"));
+
+afterAll(() => rmSync(allowDirectory, { recursive: true, force: true }));
 
 test("reports every double when vi is imported from vite-plus/test", () => {
   const result = lint(
@@ -275,6 +279,12 @@ const behaviorReplacements = [
   'import * as tools from "vitest"; tools.vi.stubGlobal("fetch", request);',
   'import * as tools from "@jest/globals"; tools.jest.fn(() => 42);',
   'import { jest as tools } from "@jest/globals"; tools.fn(() => 42);',
+  'import { rs } from "@rstest/core"; rs.fn(() => 42);',
+  'import { rstest as tools } from "@rstest/core"; tools.mock("client");',
+  'import { rs as mocker } from "effect-rstest"; mocker.stubGlobal("fetch", request);',
+  'import * as api from "@rstest/core"; api.rs.doMock("client", () => ({}));',
+  'rs.mock("client");',
+  "rstest.fn(() => 42);",
   'vi.mock("client", () => ({ send: () => true }));',
   'vi.mock("client");',
   'vi.doMock("client", () => ({ send: () => true }));',
@@ -492,6 +502,11 @@ const realImplementations = [
   'function run(Reflect) { Reflect.set(globalThis, "fetch", request); }',
   "Object.assign(globalThis, { testSetting: true });",
   'import { http, HttpResponse } from "msw"; http.get("/api", () => HttpResponse.json({ ok: true }));',
+  'import { rs } from "@rstest/core"; rs.mock("client", { spy: true });',
+  'import { rstest as observe } from "effect-rstest"; observe.fn();',
+  "const rs = { fn: callback => callback }; rs.fn(() => 42);",
+  'function run(rstest) { rstest.stubGlobal("fetch", request); }',
+  'import { rs } from "./helpers"; rs.mock("client");',
 ];
 
 test.each(lintBatch(realImplementations, false, "testing"))(
@@ -536,6 +551,9 @@ test.each([
   ["browser.fixture.ts", ""],
   ["browser.ts", 'import { vi } from "vitest";'],
   ["browser.ts", 'import { test } from "node:test";'],
+  ["browser.ts", 'import { test } from "bun:test";'],
+  ["browser.ts", 'import { test } from "@rstest/core";'],
+  ["browser.ts", 'import { it } from "effect-rstest";'],
 ])("rejects replacements in test context %s %s", (filename, imports) => {
   expect(
     lint(
@@ -1158,4 +1176,263 @@ test.each([
 
   expect(result.status).toBe(1);
   expect(result.output).toContain("no-test-doubles");
+});
+
+const bunReplacements = [
+  'import { mock } from "bun:test"; mock.module("./client", () => ({ send: () => true }));',
+  'import { mock as fake } from "bun:test"; fake.module("client", () => ({}));',
+  'import { mock } from "bun:test"; const { module: replace } = mock; replace("client", () => ({}));',
+  'import { mock } from "bun:test"; mock.module.call(mock, "client", () => ({}));',
+  'import * as bt from "bun:test"; bt.mock.module("client", () => ({}));',
+  'import * as bt from "bun:test"; const { mock } = bt; mock.module("client", () => ({}));',
+  'import { mock } from "bun:test"; mock(() => 42);',
+  'import { mock as fake } from "bun:test"; fake(async () => undefined);',
+  'import { mock } from "bun:test"; const create = mock; create(() => 42);',
+  'import * as bt from "bun:test"; bt.mock(() => 42);',
+  'import * as bt from "bun:test"; const { mock: fake } = bt; fake(() => 42);',
+  'import { mock } from "bun:test"; mock().mockReturnValue(42);',
+  'import { spyOn } from "bun:test"; spyOn(client, "send").mockResolvedValue({});',
+  'import * as bt from "bun:test"; bt.spyOn(globalThis, "fetch").mockImplementation(async () => new Response());',
+  'import { vi } from "bun:test"; vi.fn(() => 42);',
+  'import { vi } from "bun:test"; vi.mock("client", () => ({}));',
+  'import { jest } from "bun:test"; jest.fn(() => 42);',
+  'import { jest as tools } from "bun:test"; tools.mock("client", () => ({}));',
+  'import * as bt from "bun:test"; bt.vi.fn(() => 42);',
+  'import * as bt from "bun:test"; const { jest: tools } = bt; tools.fn(() => 42);',
+  'import { vi } from "bun:test"; vi.mock("client", { spy: true });',
+  'import * as bt from "bun:test"; bt.jest.mock("client", { spy: true });',
+  'import { mock } from "bun:test"; mock.module("client", { spy: true });',
+];
+
+test.each(lintBatch(bunReplacements, false, "testing"))(
+  "rejects bun:test behavior replacement: %s",
+  (_code, result) => {
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("Do not replace");
+  },
+);
+
+const bunObservation = [
+  'import { mock } from "bun:test"; const observer = mock();',
+  'import { mock } from "bun:test"; mock(undefined);',
+  'import * as bt from "bun:test"; bt.mock();',
+  'import { spyOn } from "bun:test"; spyOn(console, "info");',
+  'import * as bt from "bun:test"; bt.spyOn(globalThis, "fetch");',
+  'import { mock } from "bun:test"; mock.restore(); mock.clearAllMocks();',
+  'import { vi } from "bun:test"; vi.fn(); vi.spyOn(client, "send");',
+  'import { jest } from "bun:test"; jest.fn(); jest.restoreAllMocks();',
+  'import { mock } from "./helpers"; mock(() => 42); mock.module("client", () => ({}));',
+  'import * as helpers from "./helpers"; helpers.mock(() => 42);',
+  'import { mock } from "bun:test"; function run(mock) { mock(() => 42); }',
+  "const mock = (value) => value; mock(() => 42);",
+];
+
+test.each(lintBatch(bunObservation, false, "testing"))(
+  "allows bun:test observation: %s",
+  (_code, result) => {
+    expect(result.status).toBe(0);
+  },
+);
+
+const fakeWorkersBindings = [
+  'worker.fetch(request, { CACHE: { get: async () => "x" } } as unknown as Env, {} as ExecutionContext);',
+  "new Counter({ storage: { get: async () => 1 } } as unknown as DurableObjectState, env);",
+  "const step = { do: async (_name: string, fn: () => unknown) => fn() } as unknown as WorkflowStep;",
+  "workflow.run({ payload: {} } as WorkflowEvent<unknown>, step);",
+  "const context = {} as ExecutionContext;",
+  "const context = <ExecutionContext>{ waitUntil() {} };",
+  "const cache = { get: async () => null } satisfies Partial<KVNamespace> as KVNamespace;",
+  "const db = ({ prepare: () => statement }) as D1Database;",
+  "const bucket = { get: async () => null }! as R2Bucket;",
+  "const storage = { get: async () => 1 } as unknown as DurableObjectStorage;",
+  "const service = { fetch: async () => new Response() } satisfies Fetcher;",
+  "const namespace = { idFromName: () => id } as unknown as DurableObjectNamespace;",
+  "class FakeQueue implements Queue { async send() {} }",
+  "const FakeKv = class implements KVNamespace {};",
+  "class FakeContext implements Partial<ExecutionContext>, ExecutionContext {}",
+];
+
+test.each(
+  lintBatch(fakeWorkersBindings, false, "testing", undefined, "worker.test.ts"),
+)("rejects a hand-built Workers binding in a test: %s", (_code, result) => {
+  expect(result.status).toBe(1);
+  expect(result.output).toContain("Do not replace");
+});
+
+const realWorkersBindings = [
+  'import { env } from "cloudflare:workers"; worker.fetch(request, { ...env } as Env, context);',
+  'import { env } from "cloudflare:workers"; const bindings = { ...env, TOKEN: "token" } as unknown as Env;',
+  'import { createExecutionContext } from "cloudflare:test"; const context = createExecutionContext() as ExecutionContext;',
+  "const context = existing as unknown as ExecutionContext;",
+  "const options = { retries: 1 } as QueueOptions;",
+  "const queue = { items: [] } as unknown as Cloudflare.Queue;",
+  "class Counter implements Disposable { [Symbol.dispose]() {} }",
+  "class Jobs extends Queue {}",
+];
+
+test.each(
+  lintBatch(realWorkersBindings, false, "testing", undefined, "worker.test.ts"),
+)(
+  "accepts real or unrelated Workers bindings in a test: %s",
+  (_code, result) => {
+    expect(result.status).toBe(0);
+  },
+);
+
+test.each(
+  lintBatch(
+    [
+      "export const context = {} as ExecutionContext;",
+      "export class MemoryQueue implements Queue { async send() {} }",
+    ],
+    false,
+    "testing",
+    undefined,
+    "worker.ts",
+  ),
+)("ignores Workers casts outside test code: %s", (_code, result) => {
+  expect(result.status).toBe(0);
+});
+
+const allowPath = "src/legacy/api.test.ts";
+
+const replacementMessage = "Do not replace test dependency behavior";
+
+const staleMessage = `lower its no-test-doubles allowlist entry for ${allowPath}`;
+
+const twoDoubles = [
+  'vi.mock("client");',
+  'vi.stubGlobal("fetch", fetcher);',
+].join("\n");
+
+const allowConfiguration = (count: number) =>
+  ruleConfiguration(allowDirectory, "testing/no-test-doubles", {
+    allow: { [allowPath]: count },
+  });
+
+const occurrences = (output: string, text: string) =>
+  output.split(text).length - 1;
+
+test("accepts exactly the allowed number of test doubles", () => {
+  const result = lint(
+    twoDoubles,
+    false,
+    "testing",
+    allowConfiguration(2),
+    allowPath,
+  );
+
+  expect(result.status).toBe(0);
+  expect(result.output).not.toContain(staleMessage);
+});
+
+test("reports every double beyond the allowed number", () => {
+  const result = lint(
+    `${twoDoubles}\nvi.stubGlobal("localStorage", storage);`,
+    false,
+    "testing",
+    allowConfiguration(2),
+    allowPath,
+  );
+
+  expect(result.status).toBe(1);
+  expect(occurrences(result.output, replacementMessage)).toBe(3);
+});
+
+test("asks to lower an allowance that is larger than the count", () => {
+  const result = lint(
+    'vi.mock("client");',
+    false,
+    "testing",
+    allowConfiguration(2),
+    allowPath,
+  );
+
+  expect(result.status).toBe(1);
+  expect(result.output).toContain(staleMessage);
+  expect(result.output).toContain("to 1, or remove the entry at 0");
+  expect(result.output).not.toContain(replacementMessage);
+});
+
+test("asks to remove an allowance for a file without doubles", () => {
+  const result = lint(
+    "expect(1).toBe(1);",
+    false,
+    "testing",
+    allowConfiguration(1),
+    allowPath,
+  );
+
+  expect(result.status).toBe(1);
+  expect(result.output).toContain(staleMessage);
+  expect(result.output).toContain("to 0, or remove the entry at 0");
+  expect(result.output).not.toContain(replacementMessage);
+});
+
+test("still rejects test doubles in files outside the allowlist", () => {
+  const result = lint(
+    twoDoubles,
+    false,
+    "testing",
+    allowConfiguration(2),
+    "src/other/api.test.ts",
+  );
+
+  expect(result.status).toBe(1);
+  expect(occurrences(result.output, replacementMessage)).toBe(2);
+});
+
+const bindingsApp =
+  'import { createApp } from "@acme/http"; const app = createApp()({service:"gateway"}); app.request("/", {}, {QUEUE: {send: async () => {}}});';
+
+test("combines the allowlist with configured app factories", () => {
+  const configuration = ruleConfiguration(
+    allowDirectory,
+    "testing/no-test-doubles",
+    {
+      appFactories: [{ name: "createApp", from: "@acme/http" }],
+      allow: { [allowPath]: 1 },
+    },
+  );
+
+  expect(
+    lint(bindingsApp, false, "testing", configuration, allowPath).status,
+  ).toBe(0);
+
+  expect(
+    lint(bindingsApp, false, "testing", configuration, "src/other/api.test.ts")
+      .status,
+  ).toBe(1);
+});
+
+test("counts a saved and restored method replacement toward the allowance", () => {
+  const code =
+    "const original = router.navigate; router.navigate = () => false; router.navigate = original;";
+
+  expect(
+    lint(code, false, "testing", allowConfiguration(1), allowPath).status,
+  ).toBe(0);
+
+  const result = lint(code, false, "testing", allowConfiguration(2), allowPath);
+
+  expect(result.status).toBe(1);
+  expect(result.output).toContain(staleMessage);
+  expect(result.output).toContain("to 1, or remove the entry at 0");
+});
+
+test("counts doubles found by different handlers once each", () => {
+  const code = [
+    'vi.stubGlobal("fetch", fetcher);',
+    "globalThis.fetch = async () => new Response();",
+    "delete globalThis.localStorage;",
+    'import { env } from "cloudflare:workers"; use({ ...env, TOKEN: { get: async () => "key" } });',
+  ].join("\n");
+
+  expect(
+    lint(code, false, "testing", allowConfiguration(4), allowPath).status,
+  ).toBe(0);
+
+  const result = lint(code, false, "testing", allowConfiguration(3), allowPath);
+
+  expect(occurrences(result.output, replacementMessage)).toBe(4);
 });

@@ -2,6 +2,8 @@ import { basename, dirname } from "node:path";
 import type { Context } from "@oxlint/plugins";
 import { z } from "zod";
 
+import { projectSegments } from "./project-path.ts";
+
 const sourceExtension = /\.[cm]?[jt]sx?$/u;
 
 const testName = /\.(?:test|e2e|test-utils|fixture)\.[cm]?[jt]sx?$/u;
@@ -34,11 +36,11 @@ const sizeOptions = z
   .or(z.tuple([]));
 
 export function isSourceFile(path: string) {
-  return sourceExtension.test(path) && !path.endsWith(".d.ts");
+  return sourceExtension.test(path) && !/\.d\.[cm]?ts$/u.test(path);
 }
 
 export function isTestFile(path: string) {
-  const segments = path.replaceAll("\\", "/").split("/");
+  const segments = projectSegments(path);
 
   return (
     testName.test(basename(path)) ||
@@ -47,7 +49,7 @@ export function isTestFile(path: string) {
 }
 
 export function isGeneratedPath(path: string) {
-  const segments = path.replaceAll("\\", "/").split("/");
+  const segments = projectSegments(path);
 
   return (
     generatedName.test(basename(path)) ||

@@ -1,18 +1,36 @@
 import { defineRule } from "@oxlint/plugins";
-import type { ESTree } from "@oxlint/plugins";
+import type { ESTree, SourceCode } from "@oxlint/plugins";
 
 import { allowlistSchema, reportAllowed } from "../lib/allowlist.ts";
+import { imported } from "../lib/import-binding.ts";
+import { helperFunction, namedFunction } from "../lib/local-helper.ts";
+import type { FunctionNode } from "../lib/local-helper.ts";
+import { testApiName } from "../lib/test-context.ts";
+import { isTestSupportFile } from "../lib/test-file.ts";
 
-type FunctionNode = ESTree.ArrowFunctionExpression | ESTree.Function;
+type Region = number;
 
-type Owner = "test" | "warm" | "warmHook" | "hook" | { helper: string };
+type Owner =
+  | "test"
+  | "warm"
+  | { hook: Region; warms: boolean }
+  | { helper: FunctionNode };
 
 interface Load {
   node: ESTree.ImportExpression;
   key: string;
 }
 
+interface Warmed<T> {
+  value: T;
+  region: Region;
+}
+
+const everywhere: Region = -Infinity;
+
 const warmers = new Set(["describe", "suite"]);
+
+const tests = new Set(["test", "it"]);
 
 const warmHooks = new Set(["beforeAll"]);
 
@@ -26,21 +44,9 @@ const hooks = new Set([
   "extend",
 ]);
 
-function callRoot(node: ESTree.Node) {
-  let current = node;
+const mocks = new Set(["mock", "unmock", "doMock", "doUnmock"]);
 
-  while (true) {
-    if (current.type === "CallExpression") {
-      current = current.callee;
-    } else if (current.type === "MemberExpression") {
-      current = current.object;
-    } else if (current.type === "TaggedTemplateExpression") {
-      current = current.tag;
-    } else {
-      return current.type === "Identifier" ? current.name : undefined;
-    }
-  }
-}
+const extension = /\.[cm]?[jt]sx?$/u;
 
 function calleeMember(node: ESTree.Node) {
   return node.type === "MemberExpression" &&
@@ -50,49 +56,77 @@ function calleeMember(node: ESTree.Node) {
     : undefined;
 }
 
-function functionName(node: FunctionNode) {
-  if (node.type === "FunctionDeclaration") {
-    return node.id?.name;
+function apiKind(
+  source: SourceCode,
+  call: ESTree.CallExpression,
+  support: boolean,
+) {
+  const root = testApiName(source, call.callee) ?? "";
+  const testApi = support || tests.has(root) || warmers.has(root);
+  const member = testApi ? (calleeMember(call.callee) ?? "") : "";
+
+  if (hooks.has(root) || hooks.has(member)) {
+    return "hook";
   }
 
-  const { parent } = node;
+  if (warmHooks.has(root) || warmHooks.has(member)) {
+    return "warmHook";
+  }
 
-  return parent.type === "VariableDeclarator" && parent.id.type === "Identifier"
-    ? parent.id.name
-    : undefined;
+  if (warmers.has(root)) {
+    return "warm";
+  }
+
+  return tests.has(root) ? "test" : undefined;
 }
 
-function ownerOf(node: FunctionNode) {
-  const call = node.parent;
-
-  if (call.type === "CallExpression" && call.arguments.includes(node)) {
-    const root = callRoot(call.callee) ?? "";
-    const member = calleeMember(call.callee) ?? "";
-
-    if (hooks.has(root) || hooks.has(member)) {
-      return "hook";
-    }
-
-    if (warmHooks.has(root) || warmHooks.has(member)) {
-      return "warmHook";
-    }
-
-    if (warmers.has(root)) {
-      return "warm";
-    }
-
-    if (root === "test" || root === "it") {
-      return "test";
+function enclosingFunction(node: ESTree.Node) {
+  for (
+    let current: ESTree.Node | null = node.parent;
+    current;
+    current = current.parent
+  ) {
+    if (
+      current.type === "ArrowFunctionExpression" ||
+      current.type === "FunctionExpression" ||
+      current.type === "FunctionDeclaration"
+    ) {
+      return current;
     }
   }
 
-  const helper = functionName(node);
-
-  return helper === undefined ? undefined : { helper };
+  return null;
 }
 
-function moduleKey(specifier: string) {
-  return specifier.replace(/\.[cm]?[jt]sx?$/u, "");
+function regionOf(
+  source: SourceCode,
+  call: ESTree.CallExpression,
+  support: boolean,
+) {
+  const suite = enclosingFunction(call);
+  const parent = suite?.parent;
+
+  return suite &&
+    parent?.type === "CallExpression" &&
+    parent.arguments.includes(suite) &&
+    apiKind(source, parent, support) === "warm"
+    ? suite.range[0]
+    : everywhere;
+}
+
+function covers(region: Region, position: number) {
+  return position >= region;
+}
+
+function sameModule(a: string, b: string) {
+  if (a === b) {
+    return true;
+  }
+
+  const bareA = a.replace(extension, "");
+  const bareB = b.replace(extension, "");
+
+  return bareA === bareB && (bareA === a || bareB === b);
 }
 
 function specifierOf(source: ESTree.Expression) {
@@ -108,22 +142,55 @@ function specifierOf(source: ESTree.Expression) {
 function importedKey(node: ESTree.ImportExpression) {
   const specifier = specifierOf(node.source);
 
-  return typeof specifier === "string" ? moduleKey(specifier) : undefined;
+  return typeof specifier === "string" ? specifier : undefined;
 }
 
-function reachable(roots: Set<string>, calls: Map<string, Set<string>>) {
-  const seen = new Set<string>();
-  const queue = [...roots];
+function mockArgument(source: SourceCode, node: ESTree.ImportExpression) {
+  const call = node.parent;
 
-  for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
-    if (!seen.has(name)) {
-      seen.add(name);
+  if (
+    call.type !== "CallExpression" ||
+    !call.arguments.includes(node) ||
+    call.callee.type !== "MemberExpression" ||
+    call.callee.object.type !== "Identifier" ||
+    !mocks.has(calleeMember(call.callee) ?? "")
+  ) {
+    return false;
+  }
 
-      queue.push(...(calls.get(name) ?? []));
+  const binding = imported(source, call.callee.object);
+
+  return binding
+    ? binding.module === "vitest" && binding.name === "vi"
+    : call.callee.object.name === "vi";
+}
+
+function reachable(
+  root: FunctionNode,
+  calls: Map<FunctionNode, Set<FunctionNode>>,
+) {
+  const seen = new Set<FunctionNode>();
+  const queue = [root];
+
+  for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
+    if (!seen.has(next)) {
+      seen.add(next);
+
+      queue.push(...(calls.get(next) ?? []));
     }
   }
 
   return seen;
+}
+
+function append<K, V>(map: Map<K, V[]>, key: K, value: V) {
+  const list = map.get(key);
+
+  if (list) {
+    list.push(value);
+  } else {
+    map.set(key, [value]);
+  }
 }
 
 export const noColdImportInTest = defineRule({
@@ -135,7 +202,7 @@ export const noColdImportInTest = defineRule({
         "Keep the first, cold dynamic import of a module outside test assertion budgets.",
     },
     messages: {
-      cold: "Only a test reaches this dynamic import, so the 5 s test budget measures a cold module load instead of the assertion and fails under CI load. Import the same specifier once at module scope or in describe; vi.resetModules() re-imports in tests then only re-evaluate it.",
+      cold: "Only a test reaches this dynamic import, so the configured test timeout measures a cold module load instead of the assertion and fails under CI load. Import the same specifier once at module scope or in describe; vi.resetModules() re-imports in tests then only re-evaluate it.",
       coldHook:
         "This dynamic import runs inside a hook, so a cold module load competes with the hook's own timeout instead of the assertion it sets up for. Import the same specifier once at module scope or in describe; vi.resetModules() re-imports in tests then only re-evaluate it.",
       stale:
@@ -143,14 +210,39 @@ export const noColdImportInTest = defineRule({
     },
   },
   create(context) {
+    const source = context.sourceCode;
+    const support = isTestSupportFile(context.physicalFilename);
     const stack: (Owner | undefined)[] = [];
-    const warm = new Set<string>();
+    const warm: Warmed<string>[] = [];
     const inTests: Load[] = [];
-    const inHooks: Load[] = [];
-    const inHelpers = new Map<string, Load[]>();
-    const calls = new Map<string, Set<string>>();
-    const fromTests = new Set<string>();
-    const fromWarm = new Set<string>();
+    const inHooks: (Load & { region: Region })[] = [];
+    const inHelpers = new Map<FunctionNode, Load[]>();
+    const calls = new Map<FunctionNode, Set<FunctionNode>>();
+    const fromTests: { helper: FunctionNode; site: number }[] = [];
+    const fromWarm: Warmed<FunctionNode>[] = [];
+
+    function ownerOf(node: FunctionNode) {
+      const call = node.parent;
+
+      if (call.type === "CallExpression" && call.arguments.includes(node)) {
+        const kind = apiKind(source, call, support);
+
+        if (kind === "hook" || kind === "warmHook") {
+          return {
+            hook: regionOf(source, call, support),
+            warms: kind === "warmHook",
+          };
+        }
+
+        if (kind !== undefined) {
+          return kind;
+        }
+      }
+
+      const helper = namedFunction(node);
+
+      return helper === undefined ? undefined : { helper };
+    }
 
     function owner() {
       return (
@@ -160,6 +252,62 @@ export const noColdImportInTest = defineRule({
 
     function enter(node: FunctionNode) {
       stack.push(ownerOf(node));
+    }
+
+    function isWarm(list: readonly Warmed<string>[], key: string, at: number) {
+      return list.some(
+        ({ value, region }) => sameModule(value, key) && covers(region, at),
+      );
+    }
+
+    function passedHelpers(node: ESTree.CallExpression) {
+      const kind = apiKind(source, node, support);
+
+      if (kind === undefined || kind === "hook") {
+        return;
+      }
+
+      for (const argument of node.arguments) {
+        const helper = helperFunction(source, argument);
+
+        if (!helper) {
+          continue;
+        }
+
+        if (kind === "test") {
+          fromTests.push({ helper, site: argument.range[0] });
+        } else {
+          fromWarm.push({
+            value: helper,
+            region:
+              kind === "warm" ? everywhere : regionOf(source, node, support),
+          });
+        }
+      }
+    }
+
+    function called(node: ESTree.CallExpression, current: Owner) {
+      const helper = helperFunction(source, node.callee);
+
+      if (!helper) {
+        return;
+      }
+
+      if (current === "warm") {
+        fromWarm.push({ value: helper, region: everywhere });
+      } else if (current === "test") {
+        fromTests.push({ helper, site: node.range[0] });
+      } else if ("hook" in current) {
+        fromWarm.push({ value: helper, region: current.hook });
+      } else {
+        const set = calls.get(current.helper);
+
+        if (set) {
+          set.add(helper);
+        } else {
+          calls.set(current.helper, new Set([helper]));
+        }
+      }
     }
 
     function exit() {
@@ -184,82 +332,84 @@ export const noColdImportInTest = defineRule({
             ));
 
         if (!erased) {
-          warm.add(moduleKey(node.source.value));
+          warm.push({ value: node.source.value, region: everywhere });
         }
       },
       ImportExpression(node) {
         const key = importedKey(node);
         const current = owner();
 
-        if (key === undefined) {
+        if (key === undefined || mockArgument(source, node)) {
           return;
         }
 
-        if (current === "hook" || current === "warmHook") {
-          inHooks.push({ node, key });
-        } else if (current === "warm") {
-          warm.add(key);
+        if (current === "warm") {
+          warm.push({ value: key, region: everywhere });
         } else if (current === "test") {
           inTests.push({ node, key });
+        } else if ("hook" in current) {
+          inHooks.push({ node, key, region: current.hook });
         } else {
-          inHelpers.set(current.helper, [
-            ...(inHelpers.get(current.helper) ?? []),
-            { node, key },
-          ]);
+          append(inHelpers, current.helper, { node, key });
         }
       },
       CallExpression(node) {
         const current = owner();
 
-        if (node.callee.type !== "Identifier" || current === "hook") {
+        passedHelpers(node);
+
+        if (
+          typeof current === "object" &&
+          "hook" in current &&
+          !current.warms
+        ) {
           return;
         }
 
-        const { name } = node.callee;
-
-        if (current === "warm" || current === "warmHook") {
-          fromWarm.add(name);
-        } else if (current === "test") {
-          fromTests.add(name);
-        } else {
-          calls.set(
-            current.helper,
-            new Set([...(calls.get(current.helper) ?? []), name]),
-          );
-        }
+        called(node, current);
       },
       "Program:exit"(program) {
-        for (const helper of reachable(fromWarm, calls)) {
-          for (const { key } of inHelpers.get(helper) ?? []) {
-            warm.add(key);
+        for (const { value: root, region } of fromWarm) {
+          for (const helper of reachable(root, calls)) {
+            for (const { key } of inHelpers.get(helper) ?? []) {
+              warm.push({ value: key, region });
+            }
           }
         }
 
         const hookReports: ESTree.ImportExpression[] = [];
 
-        for (const { key, node } of inHooks) {
-          if (!warm.has(key)) {
+        for (const { key, node, region } of inHooks.toSorted(
+          (a, b) => a.node.range[0] - b.node.range[0],
+        )) {
+          if (!isWarm(warm, key, node.range[0])) {
             hookReports.push(node);
-            warm.add(key);
           }
+
+          warm.push({ value: key, region });
         }
 
-        const loads = [
-          ...inTests,
-          ...[...reachable(fromTests, calls)].flatMap(
-            (helper) => inHelpers.get(helper) ?? [],
+        const coldLoads = new Set<ESTree.Node>([
+          ...inTests.flatMap(({ key, node }) =>
+            isWarm(warm, key, node.range[0]) ? [] : [node],
           ),
-        ];
+          ...fromTests.flatMap(({ helper, site }) =>
+            [...reachable(helper, calls)].flatMap((inner) =>
+              (inHelpers.get(inner) ?? []).flatMap(({ key, node }) =>
+                isWarm(warm, key, site) ? [] : [node],
+              ),
+            ),
+          ),
+        ]);
 
         const hookNodes = new Set<ESTree.Node>(hookReports);
 
         reportAllowed(
           context,
           program,
-          [
-            ...hookReports,
-            ...loads.flatMap(({ key, node }) => (warm.has(key) ? [] : [node])),
-          ],
+          [...new Set([...hookReports, ...coldLoads])].toSorted(
+            (a, b) => a.range[0] - b.range[0],
+          ),
           "cold",
           undefined,
           (node) => (hookNodes.has(node) ? "coldHook" : "cold"),

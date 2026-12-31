@@ -2,10 +2,18 @@ import { defineRule } from "@oxlint/plugins";
 import type { ESTree, Scope, SourceCode, Variable } from "@oxlint/plugins";
 
 import { allowlistSchema, reportAllowed } from "../lib/allowlist.ts";
+import { testCallName } from "../lib/test-context.ts";
 
 const testFunctions = new Set(["test", "it", "describe", "suite"]);
 const configTimeouts = new Set(["testTimeout", "hookTimeout"]);
 const testTimeouts = new Set(["timeout"]);
+const playwrightConfigTimeouts = new Set(["timeout", "globalTimeout"]);
+const testModules = new Set([
+  "vitest",
+  "@jest/globals",
+  "@playwright/test",
+  "bun:test",
+]);
 
 function keyName(property: ESTree.Node) {
   if (property.type !== "Property" || property.computed) {
@@ -78,9 +86,15 @@ const testBinding: (
 
   seen.add(variable);
 
-  return variable.defs.every(({ type, node }) => {
+  return variable.defs.every(({ type, node, parent }) => {
     if (type === "ImportBinding") {
-      return true;
+      return (
+        parent?.type === "ImportDeclaration" &&
+        (testModules.has(parent.source.value) ||
+          (node.type === "ImportSpecifier" &&
+            node.imported.type === "Identifier" &&
+            node.imported.name === "test"))
+      );
     }
 
     if (
@@ -115,8 +129,62 @@ function playwrightImport(source: SourceCode, identifier: ESTree.Node) {
 function testIdentifier(source: SourceCode, node: ESTree.Node) {
   return (
     node.type === "Identifier" &&
-    testFunctions.has(node.name) &&
+    testFunctions.has(testCallName(source, node) ?? "") &&
     testBinding(source, node)
+  );
+}
+
+function unwrap(node: ESTree.Node) {
+  let current = node;
+
+  while (
+    current.type === "TSAsExpression" ||
+    current.type === "TSSatisfiesExpression" ||
+    current.type === "TSNonNullExpression"
+  ) {
+    current = current.expression;
+  }
+
+  return current;
+}
+
+function resolveValue(source: SourceCode, node: ESTree.Node | undefined) {
+  let current: ESTree.Node | undefined = node && unwrap(node);
+
+  for (let depth = 0; current?.type === "Identifier" && depth < 5; depth++) {
+    const variable = variableOf(source, current, current.name);
+    const [definition] = variable?.defs ?? [];
+
+    if (variable?.defs.length !== 1 || definition === undefined) {
+      return current;
+    }
+
+    if (definition.type === "FunctionName") {
+      return definition.node;
+    }
+
+    if (
+      definition.type !== "Variable" ||
+      definition.node.type !== "VariableDeclarator" ||
+      definition.node.id.type !== "Identifier" ||
+      definition.parent?.type !== "VariableDeclaration" ||
+      definition.parent.kind !== "const" ||
+      definition.node.init === null
+    ) {
+      return current;
+    }
+
+    current = unwrap(definition.node.init);
+  }
+
+  return current;
+}
+
+function functionLike(node: ESTree.Node | undefined) {
+  return (
+    node?.type === "ArrowFunctionExpression" ||
+    node?.type === "FunctionExpression" ||
+    node?.type === "FunctionDeclaration"
   );
 }
 
@@ -222,6 +290,7 @@ export const noFlakeMasking = defineRule({
   create(context) {
     const source = context.sourceCode;
     const timeouts: ESTree.Node[] = [];
+    const inspected = new Set<ESTree.Node>();
 
     function testCall(node: ESTree.CallExpression) {
       const root = rootIdentifier(node.callee);
@@ -229,7 +298,7 @@ export const noFlakeMasking = defineRule({
 
       return (
         root !== null &&
-        testFunctions.has(root.name) &&
+        testFunctions.has(testCallName(source, node.callee) ?? "") &&
         member !== "each" &&
         member !== "for" &&
         member !== "extend" &&
@@ -241,9 +310,11 @@ export const noFlakeMasking = defineRule({
     }
 
     function inspect(node: ESTree.Node | undefined, keys: ReadonlySet<string>) {
-      if (node?.type !== "ObjectExpression") {
+      if (node?.type !== "ObjectExpression" || inspected.has(node)) {
         return;
       }
+
+      inspected.add(node);
 
       for (const property of node.properties) {
         const key = keyName(property);
@@ -256,26 +327,61 @@ export const noFlakeMasking = defineRule({
       }
     }
 
-    function inspectRetries(node: ESTree.Node | undefined | null) {
-      if (node?.type !== "ObjectExpression") {
-        return;
-      }
+    function inspectRetries(...nodes: (ESTree.Node | undefined | null)[]) {
+      let retry: ESTree.Node | undefined;
 
-      for (const property of node.properties) {
-        if (property.type !== "Property") {
+      for (const node of nodes) {
+        if (node?.type !== "ObjectExpression") {
           continue;
         }
 
-        const key = keyName(property);
+        for (const property of node.properties) {
+          if (property.type !== "Property") {
+            continue;
+          }
 
-        if (key === "retries" && !zero(property.value)) {
-          context.report({ node: property, messageId: "retry" });
-        } else if (
-          key === "projects" &&
-          property.value.type === "ArrayExpression"
-        ) {
-          for (const project of property.value.elements) {
-            inspectRetries(project);
+          const key = keyName(property);
+
+          if (key === "retries") {
+            retry = zero(property.value) ? undefined : property;
+          } else if (
+            key === "projects" &&
+            property.value.type === "ArrayExpression"
+          ) {
+            for (const project of property.value.elements) {
+              inspectRetries(project);
+            }
+          }
+        }
+      }
+
+      if (retry) {
+        context.report({ node: retry, messageId: "retry" });
+      }
+    }
+
+    function inspectConfigTimeouts(
+      ...nodes: (ESTree.Node | undefined | null)[]
+    ) {
+      for (const node of nodes) {
+        if (node?.type !== "ObjectExpression") {
+          continue;
+        }
+
+        for (const property of node.properties) {
+          if (property.type !== "Property") {
+            continue;
+          }
+
+          const key = keyName(property);
+
+          if (key !== null && playwrightConfigTimeouts.has(key)) {
+            timeouts.push(property);
+          } else if (
+            key === "projects" &&
+            property.value.type === "ArrayExpression"
+          ) {
+            inspectConfigTimeouts(...property.value.elements);
           }
         }
       }
@@ -312,10 +418,12 @@ export const noFlakeMasking = defineRule({
 
         if (
           callee.type === "Identifier" &&
-          callee.name === "defineConfig" &&
+          testCallName(source, callee) === "defineConfig" &&
           playwrightImport(source, callee)
         ) {
-          inspectRetries(node.arguments[0]);
+          inspectRetries(...node.arguments);
+
+          inspectConfigTimeouts(...node.arguments);
 
           return;
         }
@@ -355,17 +463,18 @@ export const noFlakeMasking = defineRule({
         }
 
         const [, second, third] = node.arguments;
+        const options = resolveValue(source, second);
+        const last = resolveValue(source, third);
 
-        inspect(second, testTimeouts);
+        inspect(options, testTimeouts);
 
-        inspect(third, testTimeouts);
+        inspect(last, testTimeouts);
 
         if (
           third !== undefined &&
-          second?.type !== "ObjectExpression" &&
-          third.type !== "ObjectExpression" &&
-          third.type !== "ArrowFunctionExpression" &&
-          third.type !== "FunctionExpression"
+          options?.type !== "ObjectExpression" &&
+          last?.type !== "ObjectExpression" &&
+          !functionLike(last)
         ) {
           timeouts.push(third);
         }

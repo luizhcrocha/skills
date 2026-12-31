@@ -36,11 +36,18 @@ test.each([
   "flush().catch((_error) => {});",
   "flush().catch(async () => {});",
   "flush().catch(function () {});",
+  "void p.catch(() => { return undefined; });",
+  "void p.catch(() => { return; });",
+  "p.catch(function () { return null; });",
+  "flush().then(done, () => { return void 0; });",
   "void reader.cancel().catch(() => undefined);",
   "void body?.cancel().catch(() => undefined);",
   "document.fonts.ready.then(measure).catch(() => {});",
   "flush().catch(() => {}).finally(done);",
   "flush().then(done, () => {});",
+  'flush()["catch"](() => {});',
+  'flush()["then"](done, () => {});',
+  'flush().catch(() => {})["finally"](done);',
   "function hide() { this.flush().catch(() => {}); }",
 ])(
   "reports a discarded promise with an empty rejection handler: %s",
@@ -58,10 +65,19 @@ test.each([
   "const settled = Promise.all([a.catch(() => null), b]);",
   "flush().catch((error) => log.warn('flush failed', { error }));",
   "flush().catch(() => false);",
+  "void p.catch(() => { return false; });",
+  "void p.catch((error) => { report(error); return undefined; });",
   "flush().then(done);",
+  'await flush()["catch"](() => {});',
   "fireAndForget(flush());",
 ])("allows awaited, returned and handled rejections: %s", (code) => {
   expect(messages(code)).toStrictEqual([]);
+});
+
+test("does not use a computed identifier as the method name", () => {
+  expect(
+    messages('const then = "addEventListener"; win[then]("resize", () => {});'),
+  ).toStrictEqual([]);
 });
 
 test.each([

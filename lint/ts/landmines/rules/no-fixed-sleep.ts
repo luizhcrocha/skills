@@ -1,7 +1,16 @@
 import { defineRule } from "@oxlint/plugins";
-import type { ESTree, Scope, SourceCode } from "@oxlint/plugins";
+import type { ESTree, Scope } from "@oxlint/plugins";
 
 import { allowlistProperties, reportAllowed } from "../lib/allowlist.ts";
+import {
+  importedTimer,
+  isMember,
+  isSleep as isSleepNode,
+  sleepsInHelper,
+  timedAwaits,
+  timerModules,
+} from "../lib/sleep.ts";
+import { testCallName } from "../lib/test-context.ts";
 
 const defaultRunNow = ["act", "waitFor", "then", "catch", "finally", "step"];
 
@@ -16,121 +25,9 @@ const testCallees = new Set([
   "afterAll",
 ]);
 
-const timerModules = new Set(["node:timers/promises", "timers/promises"]);
-
 const storyFile = /\.stories\.[cm]?[jt]sx?$/u;
 
-type TimerBinding = "setTimeout" | "scheduler" | "namespace";
-
-function timerProperty(node: ESTree.MemberExpression) {
-  if (!node.computed && node.property.type === "Identifier") {
-    return node.property.name;
-  }
-
-  if (node.computed && node.property.type === "Literal") {
-    return node.property.value;
-  }
-
-  return null;
-}
-
-const timerBinding: (
-  source: SourceCode,
-  node: ESTree.Node,
-) => TimerBinding | undefined = (source, node) => {
-  if (node.type === "MemberExpression") {
-    const property = timerProperty(node);
-    const object = timerBinding(source, node.object);
-
-    if (object === "namespace") {
-      return property === "setTimeout" || property === "scheduler"
-        ? property
-        : undefined;
-    }
-
-    return object === "scheduler" && property === "wait"
-      ? "setTimeout"
-      : undefined;
-  }
-
-  if (node.type !== "Identifier") {
-    return;
-  }
-
-  for (
-    let scope: Scope | null = source.getScope(node);
-    scope !== null;
-    scope = scope.upper
-  ) {
-    const definition = scope.set.get(node.name)?.defs[0];
-
-    if (!definition) {
-      continue;
-    }
-
-    const { node: importedNode, parent } = definition;
-
-    if (
-      parent?.type !== "ImportDeclaration" ||
-      !timerModules.has(parent.source.value)
-    ) {
-      return;
-    }
-
-    if (importedNode.type === "ImportSpecifier") {
-      const imported =
-        importedNode.imported.type === "Identifier"
-          ? importedNode.imported.name
-          : importedNode.imported.value;
-
-      return imported === "setTimeout" || imported === "scheduler"
-        ? imported
-        : undefined;
-    }
-
-    return importedNode.type === "ImportNamespaceSpecifier" ||
-      importedNode.type === "ImportDefaultSpecifier"
-      ? "namespace"
-      : undefined;
-  }
-
-  return node.name === "scheduler" ? "scheduler" : undefined;
-};
-
-function isMember(node: ESTree.Node, object: string, property: string) {
-  return (
-    node.type === "MemberExpression" &&
-    node.object.type === "Identifier" &&
-    node.object.name === object &&
-    node.property.type === "Identifier" &&
-    !node.computed &&
-    node.property.name === property
-  );
-}
-
-function isSetTimeout(node: ESTree.Node) {
-  return (
-    (node.type === "Identifier" && node.name === "setTimeout") ||
-    isMember(node, "globalThis", "setTimeout") ||
-    isMember(node, "window", "setTimeout")
-  );
-}
-
-const calleeRoot: (node: ESTree.Node) => string | undefined = (node) => {
-  if (node.type === "CallExpression") {
-    return calleeRoot(node.callee);
-  }
-
-  if (node.type === "MemberExpression") {
-    return calleeRoot(node.object);
-  }
-
-  if (node.type === "TaggedTemplateExpression") {
-    return calleeRoot(node.tag);
-  }
-
-  return node.type === "Identifier" ? node.name : undefined;
-};
+type RootName = (callee: ESTree.Node) => string | undefined;
 
 function calleeName(node: ESTree.Node) {
   if (node.type === "Identifier") {
@@ -148,6 +45,7 @@ function fakeTimerScope(
   node: ESTree.Node,
   runNow: ReadonlySet<string>,
   isStory: boolean,
+  rootName: RootName,
 ) {
   let current = node;
   let sharedSetup = false;
@@ -164,7 +62,7 @@ function fakeTimerScope(
     }
 
     const name =
-      call?.type === "CallExpression" ? calleeRoot(call.callee) : undefined;
+      call?.type === "CallExpression" ? rootName(call.callee) : undefined;
 
     const member =
       call?.type === "CallExpression" && call.callee.type === "MemberExpression"
@@ -213,7 +111,8 @@ const inTestBody: (
   node: ESTree.Node,
   runNow: ReadonlySet<string>,
   isStory: boolean,
-) => boolean = (node, runNow, isStory) => {
+  rootName: RootName,
+) => boolean = (node, runNow, isStory, rootName) => {
   let current: ESTree.Node | null = node.parent;
 
   while (
@@ -235,72 +134,15 @@ const inTestBody: (
     return false;
   }
 
-  if (testCallees.has(calleeRoot(parent.callee) ?? "")) {
+  if (testCallees.has(rootName(parent.callee) ?? "")) {
     return true;
   }
 
   return (
     runNow.has(calleeName(parent.callee) ?? "") &&
-    inTestBody(parent, runNow, isStory)
+    inTestBody(parent, runNow, isStory, rootName)
   );
 };
-
-function scheduled(body: ESTree.Node | null) {
-  if (body?.type !== "BlockStatement") {
-    return body;
-  }
-
-  const [statement, ...rest] = body.body;
-
-  return statement?.type === "ExpressionStatement" && rest.length === 0
-    ? statement.expression
-    : null;
-}
-
-function resolvesAfterTimeout(node: ESTree.NewExpression) {
-  const [executor] = node.arguments;
-
-  if (
-    !executor ||
-    (executor.type !== "ArrowFunctionExpression" &&
-      executor.type !== "FunctionExpression")
-  ) {
-    return false;
-  }
-
-  const [resolve] = executor.params;
-
-  if (resolve?.type !== "Identifier") {
-    return false;
-  }
-
-  const call = scheduled(executor.body);
-
-  if (call?.type !== "CallExpression" || !isSetTimeout(call.callee)) {
-    return false;
-  }
-
-  const [handler] = call.arguments;
-
-  if (handler?.type === "Identifier") {
-    return handler.name === resolve.name;
-  }
-
-  if (
-    handler?.type !== "ArrowFunctionExpression" &&
-    handler?.type !== "FunctionExpression"
-  ) {
-    return false;
-  }
-
-  const settle = scheduled(handler.body);
-
-  return (
-    settle?.type === "CallExpression" &&
-    settle.callee.type === "Identifier" &&
-    settle.callee.name === resolve.name
-  );
-}
 
 const idleStates = new Set(["networkidle", "networkidle0", "networkidle2"]);
 
@@ -337,26 +179,6 @@ function waitsUntilIdle(node: ESTree.Node) {
   );
 }
 
-function returned(node: ESTree.Node | null | undefined) {
-  if (
-    node?.type !== "ArrowFunctionExpression" &&
-    node?.type !== "FunctionExpression" &&
-    node?.type !== "FunctionDeclaration"
-  ) {
-    return null;
-  }
-
-  const { body } = node;
-
-  if (body?.type !== "BlockStatement") {
-    return body ?? null;
-  }
-
-  const last = body.body.at(-1);
-
-  return last?.type === "ReturnStatement" ? last.argument : null;
-}
-
 export const noFixedSleep = defineRule({
   meta: {
     type: "problem",
@@ -387,37 +209,97 @@ export const noFixedSleep = defineRule({
     const [options] = context.options as NoFixedSleepOptions;
     const runNow = new Set(options?.runNow ?? defaultRunNow);
     const isStory = storyFile.test(context.filename.replaceAll("\\", "/"));
+    const rootName: RootName = (callee) =>
+      testCallName(context.sourceCode, callee);
     const sleeps: ESTree.Node[] = [];
     const fakeTimers = new Set<ESTree.Node>();
     const blockingSleeps: ESTree.Node[] = [];
     const timedWaits: ESTree.Node[] = [];
-    const helpers = new Map<string, ESTree.Node>();
-    const helperCalls: [ESTree.Node, string][] = [];
+    const helperCalls: [ESTree.Node, ESTree.IdentifierReference][] = [];
+    const timedAwaitsOf = new WeakMap<ESTree.Node, ReadonlySet<ESTree.Node>>();
 
-    function recordHelper(name: string, node: ESTree.Node | null | undefined) {
-      const value = returned(node);
-
-      if (value) {
-        helpers.set(name, value);
+    function binding(node: ESTree.Node) {
+      if (node.type !== "Identifier") {
+        return null;
       }
+
+      for (
+        let scope: Scope | null = context.sourceCode.getScope(node);
+        scope !== null;
+        scope = scope.upper
+      ) {
+        const definition = scope.set.get(node.name)?.defs[0];
+
+        if (definition) {
+          return definition;
+        }
+      }
+
+      return null;
+    }
+
+    function lookup(node: ESTree.Node) {
+      const definition = binding(node);
+
+      if (!definition) {
+        return node.type === "Identifier" && node.name === "scheduler"
+          ? "scheduler"
+          : undefined;
+      }
+
+      const { node: importedNode, parent } = definition;
+
+      return parent?.type === "ImportDeclaration" &&
+        timerModules.has(parent.source.value)
+        ? importedTimer(importedNode)
+        : undefined;
     }
 
     function isSleep(node: ESTree.Node) {
-      if (node.type === "NewExpression") {
-        return (
-          node.callee.type === "Identifier" &&
-          node.callee.name === "Promise" &&
-          resolvesAfterTimeout(node)
-        );
-      }
+      return isSleepNode(node, lookup);
+    }
 
-      if (node.type !== "CallExpression") {
+    function awaitsTimedDeferred(node: ESTree.AwaitExpression) {
+      const statement = node.parent;
+      const body = statement.parent;
+      const fn = body?.parent;
+
+      if (
+        statement.type !== "ExpressionStatement" ||
+        body?.type !== "BlockStatement" ||
+        (fn?.type !== "ArrowFunctionExpression" &&
+          fn?.type !== "FunctionExpression")
+      ) {
         return false;
       }
 
+      let awaits = timedAwaitsOf.get(fn);
+
+      if (!awaits) {
+        awaits = timedAwaits(fn, lookup);
+        timedAwaitsOf.set(fn, awaits);
+      }
+
+      return awaits.has(node);
+    }
+
+    function helperSleeps(callee: ESTree.IdentifierReference) {
+      const definition = binding(callee);
+
+      if (!definition) {
+        return false;
+      }
+
+      const { node } = definition;
+
+      if (node.type === "FunctionDeclaration") {
+        return sleepsInHelper(node, lookup);
+      }
+
       return (
-        timerBinding(context.sourceCode, node.callee) === "setTimeout" ||
-        isMember(node.callee, "Bun", "sleep")
+        node.type === "VariableDeclarator" &&
+        node.id.type === "Identifier" &&
+        sleepsInHelper(node.init, lookup)
       );
     }
 
@@ -441,7 +323,7 @@ export const noFixedSleep = defineRule({
           isMember(node.callee, "vi", "useFakeTimers") ||
           isMember(node.callee, "jest", "useFakeTimers")
         ) {
-          fakeTimers.add(fakeTimerScope(node, runNow, isStory));
+          fakeTimers.add(fakeTimerScope(node, runNow, isStory, rootName));
         }
 
         if (isTimedWait(node)) {
@@ -450,7 +332,7 @@ export const noFixedSleep = defineRule({
 
         if (
           isMember(node.callee, "Bun", "sleepSync") &&
-          inTestBody(node, runNow, isStory)
+          inTestBody(node, runNow, isStory, rootName)
         ) {
           blockingSleeps.push(node);
         }
@@ -460,51 +342,42 @@ export const noFixedSleep = defineRule({
           timedWaits.push(node);
         }
       },
-      FunctionDeclaration(node) {
-        if (node.id) {
-          recordHelper(node.id.name, node);
-        }
-      },
-      VariableDeclarator(node) {
-        if (node.id.type === "Identifier") {
-          recordHelper(node.id.name, node.init);
-        }
-      },
       AwaitExpression(node) {
-        if (!inTestBody(node, runNow, isStory)) {
+        if (!inTestBody(node, runNow, isStory, rootName)) {
           return;
         }
 
         const { argument } = node;
 
-        if (isSleep(argument)) {
+        if (isSleep(argument) || awaitsTimedDeferred(node)) {
           sleeps.push(node);
         } else if (
           argument.type === "CallExpression" &&
           argument.callee.type === "Identifier"
         ) {
-          helperCalls.push([node, argument.callee.name]);
+          helperCalls.push([node, argument.callee]);
         }
       },
       ReturnStatement(node) {
         if (
           node.argument &&
           isSleep(node.argument) &&
-          inTestBody(node, runNow, isStory)
+          inTestBody(node, runNow, isStory, rootName)
         ) {
           sleeps.push(node.argument);
         }
       },
       ArrowFunctionExpression(node) {
-        if (isSleep(node.body) && inTestBody(node.body, runNow, isStory)) {
+        if (
+          isSleep(node.body) &&
+          inTestBody(node.body, runNow, isStory, rootName)
+        ) {
           sleeps.push(node.body);
         }
       },
       "Program:exit"(program) {
-        for (const [node, name] of helperCalls) {
-          const value = helpers.get(name);
-
-          if (value && isSleep(value)) {
+        for (const [node, callee] of helperCalls) {
+          if (helperSleeps(callee)) {
             sleeps.push(node);
           }
         }

@@ -25,7 +25,14 @@ function isSilentHandler(node: ESTree.Node | undefined) {
   const { body } = node;
 
   if (body?.type === "BlockStatement") {
-    return body.body.length === 0;
+    const [statement, ...rest] = body.body;
+
+    return (
+      statement === undefined ||
+      (rest.length === 0 &&
+        statement.type === "ReturnStatement" &&
+        (statement.argument === null || isEmptyValue(statement.argument)))
+    );
   }
 
   return body !== null && isEmptyValue(body);
@@ -34,13 +41,26 @@ function isSilentHandler(node: ESTree.Node | undefined) {
 function methodName(node: ESTree.Node | null) {
   if (
     node?.type !== "CallExpression" ||
-    node.callee.type !== "MemberExpression" ||
-    node.callee.property.type !== "Identifier"
+    node.callee.type !== "MemberExpression"
   ) {
     return;
   }
 
-  return node.callee.property.name;
+  const { computed, property } = node.callee;
+
+  if (!computed && property.type === "Identifier") {
+    return property.name;
+  }
+
+  if (
+    computed &&
+    property.type === "Literal" &&
+    typeof property.value === "string"
+  ) {
+    return property.value;
+  }
+
+  return;
 }
 
 function silencesRejection(node: ESTree.CallExpression) {

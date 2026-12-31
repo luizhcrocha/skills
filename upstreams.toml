@@ -183,12 +183,15 @@ map = [
 # merge on the next sync.
 [upstream.landmines]
 url = "https://github.com/interfere-inc/landmines.git"
-base = "abe23a5898f9823eebf57d63a323a5af8883e69b"
+base = "7bd057272d453548928ffb876549e74eab329c71"
 units = ["packages/landmines/src/*/*"]
 # Decided, not copied (Luiz, 2026-11-17): repo plumbing; the style, structure
 # and types plugins, their rules (no-comments, colocated-tests,
 # test-file-names, package-exports, no-explicit-return-types) and tests, and
-# lib/test-owner.ts, which only they use and which needs oxc-resolver and Babel.
+# lib/test-owner.ts, which needs oxc-resolver and Babel. For the same reason,
+# with 7bd0572: lib/local-module.ts and lib/sleep-module.ts, which read the
+# files a test imports (local patch 4 in UPSTREAM.md). lib/lint-ignores.ts and
+# test-inputs/helper-reads.ts serve rules not taken.
 ignore = [
   ".*", "LICENSE", "README.md", "bun.lock", "bunfig.toml", "package.json",
   "tsconfig.base.json", "turbo.json",
@@ -197,7 +200,12 @@ ignore = [
   "packages/landmines/src/plugins/style.ts",
   "packages/landmines/src/plugins/types.ts",
   "packages/landmines/src/lib/test-owner.ts",
+  "packages/landmines/src/lib/lint-ignores.ts",
+  "packages/landmines/src/lib/local-module.ts",
+  "packages/landmines/src/lib/sleep-module.ts",
+  "packages/landmines/src/test-inputs/helper-reads.ts",
   "packages/landmines/src/rules/colocated-tests.*",
+  "packages/landmines/src/rules/colocated-tests-lsp.test.ts",
   "packages/landmines/src/rules/no-comments.*",
   "packages/landmines/src/rules/no-explicit-return-types.*",
   "packages/landmines/src/rules/package-exports.*",
@@ -209,6 +217,11 @@ map = [
   { from = "packages/landmines/src/lib/test-file.ts", to = "lint/ts/landmines/lib/test-file.ts" },
   { from = "packages/landmines/src/lib/test-context.ts", to = "lint/ts/landmines/lib/test-context.ts" },
   { from = "packages/landmines/src/lib/size-policy.ts", to = "lint/ts/landmines/lib/size-policy.ts" },
+  { from = "packages/landmines/src/lib/cold-start.ts", to = "lint/ts/landmines/lib/cold-start.ts" },
+  { from = "packages/landmines/src/lib/import-binding.ts", to = "lint/ts/landmines/lib/import-binding.ts" },
+  { from = "packages/landmines/src/lib/local-helper.ts", to = "lint/ts/landmines/lib/local-helper.ts" },
+  { from = "packages/landmines/src/lib/project-path*", to = "lint/ts/landmines/lib/project-path{1}" },
+  { from = "packages/landmines/src/lib/sleep.ts", to = "lint/ts/landmines/lib/sleep.ts" },
   { from = "packages/landmines/src/rules/no-clipboard-read-text*", to = "lint/ts/landmines/rules/no-clipboard-read-text{1}" },
   { from = "packages/landmines/src/rules/no-cold-import-in-test*", to = "lint/ts/landmines/rules/no-cold-import-in-test{1}" },
   { from = "packages/landmines/src/rules/no-cold-start-in-test*", to = "lint/ts/landmines/rules/no-cold-start-in-test{1}" },
