@@ -13,10 +13,11 @@ RECORDS = ("handoff.md", "coordinator.md", "notes.md", "table.md", "page.html", 
            "research/r.md", "research/deep/r2.md", "page/design.html", "page/style.css", "page/app.js", "page/shot.png",
            "page/img/a.JPG", "page/img/b.jpeg", "page/img/c.webp", "page/d.svg", "old/o.md", "iris-lanes/notes.md",
            "lab/narrative/units/u.md", "proto/report.html", "gold/page/g.css")
-REST = ("rows.csv", "case.pdf", "t.py", "voice.env", "node_modules/x/README.md", "data/client.md", "bin/tool",
-        "page/node_modules/x/README.md", "page/dist/index.html", "page/rows.json", "research/rows.json", "shots/a.png",
-        "lib/app.js", "research/data/client.md", "pieces/x.xlsx", "lab/out/o.md", "lab/.cache/c.md", ".git/d.md",
-        "build/b.md", "target/t.md", "__pycache__/p.md", "venv/lib/v.md", "lab/site-packages/s.md", "research/raw.txt")
+REST = ("rows.csv", "case.pdf", "t.py", "voice.env", "node_modules/x/README.md", "data/client.csv", "bin/tool",
+        "page/node_modules/x/README.md", "page/dist/app.js", "page/rows.json", "research/rows.json", "shots/a.png",
+        "lib/app.js", "research/data/client.csv", "pieces/x.xlsx", "lab/out/o.txt", "lab/.cache/c.md", ".git/d.md",
+        "build/b.o", "build/node_modules/x/README.md", "build/.cache/c.md", "target/t.bin", "lab/mxbuild/data/m.html",
+        "__pycache__/p.md", "venv/lib/v.md", "lab/site-packages/s.md", "research/raw.txt")
 
 
 class WorkEnd(unittest.TestCase):
@@ -65,6 +66,60 @@ class WorkEnd(unittest.TestCase):
         self.assertIn("remove  research/r.md", out)
         self.assertIn("remove  shots/a.png", out)
         self.assertEqual(self.files(), {*RECORDS, *REST})
+
+    def add(self, *names):
+        for name in names:
+            path = self.folder / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+
+    def refused(self, *args):
+        """What a run says when it refuses, having changed nothing, with and without --dry-run."""
+        before = {p: p.lstat().st_mode for p in self.folder.rglob("*")}
+        dry, real = self.run_it("a-slug", "--dry-run", *args), self.run_it("a-slug", *args)
+        self.assertEqual((dry.returncode, real.returncode), (1, 1), real.stdout)
+        self.assertEqual(dry.stderr, real.stderr)
+        self.assertEqual({p: p.lstat().st_mode for p in self.folder.rglob("*")}, before)
+        return real.stderr
+
+    def test_a_plain_named_folder_holding_a_document_is_refused_by_name(self):
+        for folder, name in (("build", "architecture.md"), ("data", "deep/client.html"), ("lab/out", "o.MD"),
+                             ("page/dist", "index.html"), ("target", "t.md")):
+            with self.subTest(folder):
+                self.add(f"{folder}/{name}")
+                err = self.refused()
+                self.assertIn(f"{folder}/{name}", err)
+                self.assertIn(f"--keep {folder} or --remove {folder}", err)
+                (self.folder / folder / name).unlink()
+        self.ended()
+
+    def test_remove_takes_a_plain_named_folder_whole_or_the_documents_in_it(self):
+        self.add("build/a.md", "data/b.md", "data/c.md")
+        self.assertNotIn("build/a.md", self.refused("--remove", "build"))
+        self.ended("--remove", "build", "--remove", "data/b.md", "--remove", "data/c.md")
+        self.assertEqual(self.files(), {*RECORDS, "ended"})
+
+    def test_keep_keeps_a_folders_documents_and_removes_the_rest(self):
+        self.add("build/a.md", "build/deep/b.html")
+        self.ended("--keep", "build")
+        self.assertEqual(self.files(), {*RECORDS, "ended", "build/a.md", "build/deep/b.html"})
+
+    def test_a_data_folder_in_a_kept_one_is_named_on_its_own(self):
+        self.add("build/a.md", "build/data/client.md")
+        err = self.refused("--keep", "build")
+        self.assertIn("build/data/client.md", err)
+        self.assertNotIn("build/a.md", err)
+        self.assertIn("goes whole", self.refused("--keep", "build/data"))
+        self.ended("--keep", "build", "--remove", "build/data")
+        self.assertEqual(self.files(), {*RECORDS, "ended", "build/a.md"})
+
+    def test_a_bad_keep_is_refused(self):
+        self.add("build/a.md")
+        (self.folder / "out").symlink_to(self.folder / "build")
+        for path in ("", "..", "missing", "out", "node_modules", "research", "build/a.md", "lab/mxbuild/data"):
+            with self.subTest(path):
+                self.assertIn("--keep", self.refused("--keep", path))
+        self.assertIn("goes whole", self.refused("--keep", "build", "--remove", "build"))
 
     def test_a_bad_remove_is_refused_and_nothing_changes(self):
         other = self.home / "other"

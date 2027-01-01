@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 """End a piece of work: keep its records in ~/.local/state/tstack/work/<slug>/, remove every other file there.
 
-  work-end SLUG [--dry-run] [--remove PATH]...
+  work-end SLUG [--dry-run] [--remove PATH]... [--keep PATH]...
 
 Records stay where they are, so links to them keep working: documents (.md, .html) in any folder, and the images,
-styles and scripts under a page/ folder. Hidden folders and tool trees (SKIPPED) go whole, with any document in them.
+styles and scripts under a page/ folder. Hidden folders and the trees only a tool makes (TOOL_TREES: node_modules,
+venv) go whole, with any document in them. A folder with a plain name a tool also uses (PLAIN_NAMES: build, dist, out,
+target, data) goes whole too, but when it holds a document the run is refused before anything is removed, and names
+both: --remove PATH takes the folder whole, --keep PATH treats it like any other folder, so its documents stay and the
+rest of it goes. Each such folder inside a kept one is named on its own, and a later run asks for the names again.
 Every other file goes: data, scripts, logs, symlinks (the link itself, never what it points to), then folders left
 empty. --remove names client data the file type would keep, a file or folder by its path in the work folder. Kept
 files become mode 600 and folders 700, and the marker file `ended` says the work is finished. --dry-run prints the
-same list and changes nothing. Refused, exit 1 naming why: a SLUG that is not one plain name, a folder that is
-missing or that a symlink takes out of work/, and a --remove PATH that is missing, leaves the folder, or is or goes
-through a symlink. A second run finds nothing left to do and keeps the first run's date. The link in
+same list, or the same refusal, and changes nothing. Also refused, exit 1 naming why: a SLUG that is not one plain
+name, a folder that is missing or that a symlink takes out of work/, a --remove or --keep PATH that is missing, leaves
+the folder, or is or goes through a symlink, and a --keep PATH that is no PLAIN_NAMES folder or sits in a folder that
+goes whole. A second run finds nothing left to do and keeps the first run's date. The link in
 ~/.local/state/fleet/handoffs/ is not touched. Stdlib only.
 """
 import argparse
 import os
 import re
+import shlex
 import shutil
 import stat
 import sys
@@ -27,8 +33,10 @@ SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 MARKER = "ended"
 DOCUMENTS = frozenset({".md", ".html"})
 PAGE_ASSETS = frozenset({".css", ".svg", ".js", ".png", ".jpg", ".jpeg", ".webp"})
-SKIPPED = frozenset({"node_modules", "dist", "build", "target", "out", "data", "__pycache__", "venv", "site-packages",
-                     "bower_components", "mxbuild"})
+TOOL_TREES = frozenset({"node_modules", "__pycache__", "venv", "site-packages", "bower_components", "mxbuild"})
+# A tool's output or client data as often as a person's own folder: the name alone does not say.
+PLAIN_NAMES = frozenset({"build", "dist", "out", "target", "data"})
+SHOWN = 20
 
 
 class Refused(Exception):
@@ -54,18 +62,18 @@ def find_folder(slug: str) -> Path:
     return folder
 
 
-def named(folder: Path, names: list[str]) -> frozenset[Path]:
-    """The --remove paths, each one that is really inside the folder."""
+def named(folder: Path, option: str, names: list[str]) -> frozenset[Path]:
+    """The paths given to --remove or --keep, each one that is really inside the folder."""
     paths = set()
     for name in names:
         rel = Path(name)
         if rel.is_absolute() or ".." in rel.parts or not rel.parts:
-            raise Refused(f"--remove {name!r} is not a path inside {folder}")
+            raise Refused(f"{option} {name!r} is not a path inside {folder}")
         path = folder / rel
         if not os.path.lexists(path):
-            raise Refused(f"--remove {name!r}: {path} does not exist")
+            raise Refused(f"{option} {name!r}: {path} does not exist")
         if path.resolve() != path:
-            raise Refused(f"--remove {name!r} is or goes through a symlink")
+            raise Refused(f"{option} {name!r} is or goes through a symlink")
         paths.add(path)
     return frozenset(paths)
 
@@ -77,12 +85,40 @@ def is_record(rel: Path) -> bool:
     return rel.suffix.lower() in kinds
 
 
-def keeps_dir(rel: Path) -> bool:
-    return rel.name not in SKIPPED and not rel.name.startswith(".")
+def goes_whole(path: Path) -> bool:
+    return path.name in TOOL_TREES or path.name.startswith(".")
 
 
-def plan(folder: Path, removed: frozenset[Path]) -> Plan:
+def documents(directory: Path, removed: frozenset[Path]) -> list[Path]:
+    """The documents in a folder, without those in --remove, a tool tree or a hidden folder."""
+    found = []
+    for entry in sorted(os.scandir(directory), key=lambda e: e.name):
+        path = Path(entry.path)
+        if path in removed:
+            continue
+        if entry.is_dir(follow_symlinks=False):
+            if not goes_whole(path):
+                found += documents(path, removed)
+        elif entry.is_file(follow_symlinks=False) and path.suffix.lower() in DOCUMENTS:
+            found.append(path)
+    return found
+
+
+def unnamed(folder: Path, held: dict[Path, list[Path]]) -> Refused:
+    lines = ["nothing was removed: these folders would go whole, with documents in them"]
+    for directory, docs in held.items():
+        rel = directory.relative_to(folder)
+        lines.append(f"  {rel}/  (--keep {shlex.quote(str(rel))} or --remove {shlex.quote(str(rel))})")
+        lines += [f"    {doc.relative_to(folder)}" for doc in docs[:SHOWN]]
+        if len(docs) > SHOWN:
+            lines.append(f"    and {len(docs) - SHOWN} more")
+    lines.append("--keep PATH keeps a folder's documents and removes the rest of it; --remove PATH removes it whole")
+    return Refused("\n".join(lines))
+
+
+def plan(folder: Path, removed: frozenset[Path], kept: frozenset[Path]) -> Plan:
     found = Plan()
+    held: dict[Path, list[Path]] = {}
 
     def visit(directory: Path) -> None:
         found.dirs.append(directory)
@@ -92,16 +128,26 @@ def plan(folder: Path, removed: frozenset[Path]) -> Plan:
             if path in removed:
                 found.remove.append(path)
             elif entry.is_dir(follow_symlinks=False):
-                if keeps_dir(rel):
+                if path in kept or not (goes_whole(path) or path.name in PLAIN_NAMES):
                     visit(path)
-                else:
-                    found.remove.append(path)
+                    continue
+                found.remove.append(path)
+                if path.name in PLAIN_NAMES and (docs := documents(path, removed)):
+                    held[path] = docs
             elif entry.is_file(follow_symlinks=False) and is_record(rel):
                 found.keep.append(path)
             else:
                 found.remove.append(path)
 
+    for path in sorted(kept):
+        if path.name not in PLAIN_NAMES or not path.is_dir():
+            names = ", ".join(sorted(PLAIN_NAMES))
+            raise Refused(f"--keep {str(path.relative_to(folder))!r} is not a folder named one of {names}")
     visit(folder)
+    for path in sorted(kept.difference(found.dirs)):
+        raise Refused(f"--keep {str(path.relative_to(folder))!r} is in, or is, a folder that goes whole")
+    if held:
+        raise unnamed(folder, held)
     return found
 
 
@@ -112,8 +158,8 @@ def delete(path: Path) -> None:
         path.unlink()
 
 
-def end(folder: Path, removed: frozenset[Path], dry_run: bool) -> None:
-    found = plan(folder, removed)
+def end(folder: Path, removed: frozenset[Path], kept: frozenset[Path], dry_run: bool) -> None:
+    found = plan(folder, removed, kept)
     for path in found.keep:
         print(f"keep    {path.relative_to(folder)}")
     for path in found.remove:
@@ -145,10 +191,11 @@ def main(argv: list[str]) -> int:
     p.add_argument("slug")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--remove", action="append", default=[], metavar="PATH")
+    p.add_argument("--keep", action="append", default=[], metavar="PATH")
     a = p.parse_args(argv)
     try:
         folder = find_folder(a.slug)
-        end(folder, named(folder, a.remove), a.dry_run)
+        end(folder, named(folder, "--remove", a.remove), named(folder, "--keep", a.keep), a.dry_run)
     except (Refused, OSError) as e:
         print(f"work-end: refused: {e}" if isinstance(e, Refused) else f"work-end: failed: {e}", file=sys.stderr)
         return 1
