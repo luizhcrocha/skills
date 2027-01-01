@@ -127,6 +127,7 @@ test.each([
 
 test.each([
   'import { test as base } from "vitest"; const test = base.extend({ status: async ({}, use) => { await use(spawnSync("node").status); } });',
+  'import { test as base } from "vite-plus/test"; const test = base.extend({ status: async ({}, use) => { await use(spawnSync("node").status); } });',
   "test.extend({ browser: async ({}, use) => { await use(await chromium.launch()); } });",
   'import { test as base } from "@playwright/test"; base.extend({ server: [async ({}, use) => { await use(spawnSync("node")); }, { auto: true }] });',
   'test.extend({ server: [async ({}, use) => { await use(spawnSync("node")); }, { scope: "test" }] });',

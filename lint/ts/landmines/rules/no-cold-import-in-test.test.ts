@@ -76,6 +76,7 @@ test.each([
   'import "./a.ts"; test("x", async () => { await import("./a.js"); });',
   'vi.unmock(import("./a.js")); test("x", async () => { await import("./a.js"); });',
   'import { vi as mocks } from "vitest"; mocks.mock(import("./a.js"), () => ({})); test("x", async () => { await import("./a.js"); });',
+  'import { vi as mocks } from "vite-plus/test"; mocks.mock(import("./a.js"), () => ({})); test("x", async () => { await import("./a.js"); });',
 ])("reports a cold dynamic import only a test reaches: %s", (code) => {
   expect(messages(code)).toStrictEqual(["cold"]);
 });

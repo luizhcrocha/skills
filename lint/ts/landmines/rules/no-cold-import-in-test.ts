@@ -46,6 +46,8 @@ const hooks = new Set([
 
 const mocks = new Set(["mock", "unmock", "doMock", "doUnmock"]);
 
+const mockModules = new Set(["vitest", "vite-plus/test"]);
+
 const extension = /\.[cm]?[jt]sx?$/u;
 
 function calleeMember(node: ESTree.Node) {
@@ -161,7 +163,7 @@ function mockArgument(source: SourceCode, node: ESTree.ImportExpression) {
   const binding = imported(source, call.callee.object);
 
   return binding
-    ? binding.module === "vitest" && binding.name === "vi"
+    ? mockModules.has(binding.module) && binding.name === "vi"
     : call.callee.object.name === "vi";
 }
 

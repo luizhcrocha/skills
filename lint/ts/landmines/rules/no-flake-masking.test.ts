@@ -68,6 +68,8 @@ const retries = [
   'import { it as check } from "vitest";\ncheck("case", { retry: 2 }, async () => {});',
   'import { defineConfig as config } from "@playwright/test";\nexport default config({ retries: 2 });',
   'import * as vitest from "vitest";\nvitest.it("case", { retry: 2 }, async () => {});',
+  'import { it } from "vite-plus/test";\nit("case", { retry: 2 }, async () => {});',
+  'import { describe } from "vite-plus/test";\ndescribe("cases", { retry: 2 }, () => {});',
 ];
 
 const timeouts = [
@@ -118,6 +120,8 @@ const timeouts = [
   'import { it as check } from "vitest";\ncheck("case", { timeout: 60_000 }, async () => {});',
   'import { it as check } from "vitest";\ncheck("case", async () => {}, 60_000);',
   'import { describe as group } from "@jest/globals";\ngroup("cases", () => {}, 60_000);',
+  'import { it } from "vite-plus/test";\nit("case", async () => {}, 90_000);',
+  'import { describe } from "vite-plus/test";\ndescribe("cases", { timeout: 60_000 }, () => {});',
   'const options = { timeout: 60_000 };\nit("case", options, async () => {});',
   'const options = { concurrent: true, timeout: 60_000 } satisfies object;\nit("case", options, async () => {});',
   'const limit = 60_000;\nit("case", async () => {}, limit);',

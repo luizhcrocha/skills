@@ -10,6 +10,7 @@ const testTimeouts = new Set(["timeout"]);
 const playwrightConfigTimeouts = new Set(["timeout", "globalTimeout"]);
 const testModules = new Set([
   "vitest",
+  "vite-plus/test",
   "@jest/globals",
   "@playwright/test",
   "bun:test",

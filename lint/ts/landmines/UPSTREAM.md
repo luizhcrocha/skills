@@ -13,6 +13,7 @@ Upstream now ships one plugin, `plugin.ts` registered as `landmines`, with categ
 3. `rules/no-test-doubles.ts`: the check on a variable typed as native `fetch` (`const transport: typeof fetch = async () => Response.json({})`) is gone, with its helper `nativeFetchType` (Luiz, 2026-12-14, m73268). Such a fake reaches the code as a parameter, which is the seam the rule asks for. Patching the global `fetch` is still reported, and so is a fake given to Knock's client. The suite's cases for it now expect no report.
 4. No rule follows an import into another file. Since 7bd0572 upstream's `no-fixed-sleep`, `no-cold-start-in-test` and `no-cold-import-in-test` resolve a test's relative imports and parse those modules, with `oxc-resolver`, `@babel/parser` and `@babel/types`, which the repos that vendor the plugin don't have (patch 1's reason). Out: `importsSleep` in `no-fixed-sleep`, `coldExport` and what serves it in `lib/cold-start.ts` and `no-cold-start-in-test`, and the `coldCall` report in `no-cold-import-in-test`. A helper in the test's own file is still followed. The suites' cross-file cases now expect no report.
 5. `lib/project-path.test.ts` leaves out the three `max-*` rules, which are not taken.
+6. `vite-plus/test` counts as a test module beside `vitest` in `rules/no-flake-masking.ts`, `rules/no-cold-start-in-test.ts` (both `testModules`) and `rules/no-cold-import-in-test.ts` (`mockModules`, for a renamed `vi`). Without it a retry on `it` or `describe` from `vite-plus/test` goes unreported. Each suite has cases for it.
 
 ## Tests
 

@@ -36,7 +36,12 @@ const hooks = new Set([
 
 const harnessRestarts = new Set(["listen", "update", "reset"]);
 
-const testModules = new Set(["vitest", "@playwright/test", "playwright/test"]);
+const testModules = new Set([
+  "vitest",
+  "vite-plus/test",
+  "@playwright/test",
+  "playwright/test",
+]);
 
 const testcontainers = /^(?:testcontainers|@testcontainers\/.+)$/u;
 
