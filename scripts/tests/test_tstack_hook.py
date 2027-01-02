@@ -1509,6 +1509,69 @@ class LangSkillTest(HookCase):
         payload = {"session_id": "s", "cwd": str(self.repo), "tool_name": "Edit", "tool_input": {"file_path": "/r/a.go"}}
         self.assertSilent(self.hook("PreToolUse", payload))
 
+    def step(self, path="/r/main.go", tool="Edit", env=None, **fields):
+        """An edit made as a step of a `fleet script`: fleet's judge marks it with in_script."""
+        payload = {**self.base("PreToolUse"), "tool_name": tool, "tool_input": {"file_path": path}, "in_script": True,
+                   **fields}
+        return self.hook("PreToolUse", payload, env=env)
+
+    def assertSendsOutside(self, reason):
+        self.assertIn("outside the script", reason)
+        self.assertIn("run the script again", reason)
+        self.assertIn("tstack:lang-go with the Skill tool", reason)
+        self.assertIn(f"Read {ROOT / 'skills' / 'engineering' / 'lang-go' / 'SKILL.md'}", reason)
+        self.assertNotIn("<tstack-lang-skill", reason)
+        self.assertNotIn("loads them for you", reason)
+
+    def test_a_script_s_edit_before_the_skill_is_sent_to_load_it_outside(self):
+        for tool in ("Edit", "Write", "MultiEdit"):
+            with self.subTest(tool=tool):
+                self.assertSendsOutside(self.denied(self.step(tool=tool)))
+
+    def test_a_script_s_refusal_is_no_load(self):
+        self.transcribe(self.refusal(self.denied(self.step())))
+        self.denied(self.step())
+        self.denied(self.edit("/r/main.go"))
+
+    def test_inject_does_not_apply_in_a_script(self):
+        self.assertSendsOutside(self.denied(self.step(env={"TSTACK_LANG_GATE": "inject"})))
+
+    def test_a_script_s_edit_with_a_transcript_it_cannot_read_is_refused_and_logged(self):
+        for fields in ({"agent_id": "no-such-agent"}, {"transcript_path": None},
+                       {"transcript_path": str(self.tmp / "gone.jsonl")}):
+            with self.subTest(**fields):
+                (self.data / "hook.log").unlink(missing_ok=True)
+                reason = self.denied(self.step(**fields))
+                self.assertIn("transcript could not be read", reason)
+                self.assertIn("make this edit in a call outside the script", reason)
+                self.assertIn("lang_skill read no transcript; refused the script's edit", self.log())
+        self.transcript.write_text('["lang-go"]\n')
+        self.assertIn("transcript could not be read", self.denied(self.step()))
+
+    def test_a_script_that_reads_the_skill_file_itself_is_no_load(self):
+        read = "cat /p/skills/engineering/lang-go/SKILL.md"
+        for command in (f"fleet script <<'EOF'\n{read}\nEOF", f"cd /r && ~/.local/bin/fleet  script <<'EOF'\n{read}\nEOF",
+                        f"fleet \\\n  script <<'EOF'\n{read}\nEOF"):
+            with self.subTest(command=command):
+                self.transcript.write_text("")
+                self.transcribe(tool_use("Bash", command=command))
+                self.assertSendsOutside(self.denied(self.step()))
+
+    def test_a_skill_loaded_before_the_script_lets_its_edit_through(self):
+        skill = "/p/skills/engineering/lang-go/SKILL.md"
+        script = tool_use("Bash", command=f"fleet script <<'EOF'\ncat {skill}\nEOF")
+        for load in (tool_use("Skill", skill="tstack:lang-go"), tool_use("Read", file_path=skill),
+                     tool_use("Bash", command=f"cat {skill}"), self.refusal(self.denied(self.edit("/r/main.go")))):
+            with self.subTest(load=load["message"]["content"][0]):
+                self.transcript.write_text("")
+                self.transcribe(load, script)
+                self.assertSilent(self.step())
+
+    def test_a_script_s_edit_of_a_temp_file_or_another_language_passes(self):
+        for path in ("/tmp/probe.py", "/r/README.md", "/r/a.rs"):
+            with self.subTest(path=path):
+                self.assertSilent(self.step(path, transcript_path=None))
+
 
 class HooksJsonTest(unittest.TestCase):
     def test_every_registered_event_is_dispatched(self):

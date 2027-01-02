@@ -1996,11 +1996,17 @@ def _own_transcript(hook):
     return folder / f"agent-{agent}.jsonl"
 
 
-def _lang_loaded(transcript, skills):
+# The shell call that runs a `fleet script`, whose whole text stands in that one call's command.
+FLEET_SCRIPT = re.compile(r"\bfleet[\s\\]+script\b")
+
+
+def _lang_loaded(transcript, skills, in_script=False):
     """True when the agent itself loaded one of the skills: its own Skill call, its Read or shell read of the skill's
     SKILL.md, the slash command Luiz typed, or this guard's own delivery of the skill's text (a refusal that carried
     it, or context attached to an edit). A path or name in text it was only shown (a brief, a tool result, the
-    system reminder's skill list) is no load, so the cheap pattern only picks the lines worth parsing."""
+    system reminder's skill list) is no load, so the cheap pattern only picks the lines worth parsing. For a step of a
+    script (`in_script`), a shell call that runs `fleet script` is no load either: what the script reads goes to the
+    script, and the agent may never see it."""
     names = "|".join(re.escape(s) for s in skills)
     cheap = re.compile(rb"(?:" + names.encode() + rb")")
     skill_file = re.compile(r"skills/[^\s'\"]*(?:" + names + r")/SKILL\.md")
@@ -2029,6 +2035,8 @@ def _lang_loaded(transcript, skills):
                 continue
             if block.get("name") == "Skill" and re.fullmatch(rf"(?:[\w.-]+:)?(?:{names})", str(args.get("skill"))):
                 return True
+            if in_script and block.get("name") == "Bash" and FLEET_SCRIPT.search(str(args.get("command"))):
+                continue
             if block.get("name") in ("Read", "Bash") and skill_file.search(str(args.get("file_path") or args.get("command"))):
                 return True
     return False
@@ -2073,8 +2081,13 @@ def lang_skill(hook):
     Under TSTACK_LANG_GATE=inject the edit runs instead and the text arrives beside its result, asking the agent to
     check what it wrote: no turn, but the first edit is written without the rules; a text past HOOK_CONTEXT_MAX is
     refused as above, since Claude Code would cut it to a preview. Fails open: a transcript it cannot
-    read lets the edit through, logged. Reads the whole transcript (5 ms CPU a MB measured: 0.25 s at 55 MB, p99 of
-    main transcripts 100 MB), inside the guard deadline."""
+    read lets the edit through, logged.
+    With `in_script` true in the input, the edit is a step of a `fleet script` (fleet's fleet_judge.py sets it), so the
+    answer goes to the script and the agent may never see it. Then the refusal carries no rules and says to load the
+    skill outside the script, TSTACK_LANG_GATE doesn't apply, a transcript it cannot read refuses the edit, logged, and
+    the script's own read of the SKILL.md is no load.
+    Reads the whole transcript (5 ms CPU a MB measured: 0.25 s at 55 MB, p99 of main transcripts 100 MB), inside the
+    guard deadline."""
     args = hook.input.get("tool_input")
     if hook.input.get("tool_name") not in LANG_EDITS or not isinstance(args, dict):
         return None
@@ -2082,13 +2095,25 @@ def lang_skill(hook):
     skills = LANG_SKILLS.get(os.path.splitext(path)[1].lower()) if isinstance(path, str) else None
     if not skills or _scratch(path, hook.env):
         return None
+    in_script = hook.input.get("in_script") is True
     try:
-        if _lang_loaded(_own_transcript(hook), skills):
+        if _lang_loaded(_own_transcript(hook), skills, in_script):
             return None
-    except Exception:  # noqa: BLE001 - fail open
+    except Exception:  # noqa: BLE001 - fail open, but for a script's step
+        if in_script:
+            log(hook.data_dir, f"PreToolUse lang_skill read no transcript; refused the script's edit\n{traceback.format_exc()}")
+            return Deny(f"tstack: {os.path.basename(path)} is in a language with rules of its own, and this agent's "
+                        "transcript could not be read, so whether it loaded them is unknown. A script's edit is refused "
+                        "then: make this edit in a call outside the script.")
         log(hook.data_dir, f"PreToolUse lang_skill read no transcript; let the edit through\n{traceback.format_exc()}")
         return None
     names = " or ".join(f"tstack:{s}" for s in skills)
+    if in_script:
+        files = " or ".join(str(ROOT / "skills" / "engineering" / s / "SKILL.md") for s in skills)
+        return Deny(f"tstack: {os.path.basename(path)} is {names} code, and this agent has not loaded it. Load it in a "
+                    f"call outside the script: {names} with the Skill tool or, without that tool, Read {files}. Then run "
+                    "the script again. A read inside the script does not count, and a skill a parent loaded is not "
+                    "yours: every agent loads its own.")
     try:
         rules = "\n\n".join(_skill_text(s) for s in skills)
     except OSError:
